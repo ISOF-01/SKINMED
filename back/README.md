@@ -1,18 +1,31 @@
 # back · Backend
 
-Responsable: equipo de Backend. **Stack por definir** (llenar en Notion a más tardar el 26 de noviembre).
+Responsable: equipo de Backend. **Stack: Python + FastAPI + PostgreSQL 16** (SQLAlchemy 2.0 con psycopg 3).
 
-Cuando se defina, el código va en `src/` respetando la carpeta de cada módulo, y la configuración del proyecto (por ejemplo `package.json`) va aquí en `back/`.
+El código va en `src/` respetando la carpeta de cada módulo, y la configuración del proyecto (`requirements.txt`) va aquí en `back/`.
 
 ## Qué hay en esta carpeta
 
 ```
 back/
-├── src/modules/        # un módulo por área (ver tabla abajo)
-├── db/init/            # scripts SQL que crean el esquema
-├── docs/api/           # contratos de los endpoints
-├── docker-compose.yml  # PostgreSQL 16 local
-└── .env.example        # variables de entorno
+├── src/core/database.py      # conexión, Base y get_db() para FastAPI
+├── src/modules/<modulo>/     # un módulo por área (ver tabla abajo); models.py = sus tablas
+├── db/init/                  # scripts SQL: esquema y datos de prueba
+├── db/der.md                 # diagrama entidad-relación
+├── docs/api/                 # contratos de los endpoints
+├── tests/                    # pruebas (python -m pytest tests)
+├── requirements.txt
+├── docker-compose.yml        # PostgreSQL 16 local
+└── .env.example              # variables de entorno
+```
+
+## Preparar Python
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate        # Windows (en Mac/Linux: source .venv/bin/activate)
+pip install -r requirements.txt
+python -m pytest tests        # necesita la BD levantada
 ```
 
 ## Base de datos local
