@@ -1,5 +1,5 @@
 // Cliente para el backend. Todas las pantallas llaman al backend con estas funciones.
-const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api'
+const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api'
 
 export class ApiError extends Error {
   constructor(
