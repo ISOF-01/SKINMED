@@ -17,6 +17,7 @@ import { PerfilPage } from '@/features/perfil/PerfilPage'
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
+  { path: '/auth/login', element: <LoginPage /> },
   { path: '/registro', element: <RegistroPage /> },
   // Modo captura: pantalla completa, sin menú del sistema
   { path: '/captura/:pacienteId', element: <ModoCapturaPage /> },
