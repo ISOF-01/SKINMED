@@ -1,11 +1,11 @@
-"""Consentimientos firmados y fotografías clínicas. Los archivos van a disco; la base guarda solo la ruta."""
+"""Consentimientos firmados y fotografías clínicas. Los archivos van al bucket de Neon (o a disco); la base guarda solo la ruta."""
 import base64
 import binascii
 import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -20,7 +20,6 @@ router = APIRouter(tags=["Consentimientos y fotografías"])
 
 MAX_FIRMA = 2 * 1024 * 1024
 MAX_FOTO = 10 * 1024 * 1024
-TIPOS = {"png": "image/png", "jpg": "image/jpeg"}
 
 
 def _decodificar_firma(texto: str) -> bytes:
@@ -37,11 +36,11 @@ def _decodificar_firma(texto: str) -> bytes:
     return contenido
 
 
-def _enviar(ruta: str) -> FileResponse:
-    archivo = storage.ruta_absoluta(ruta)
-    if not archivo.is_file():
+def _enviar(ruta: str) -> Response:
+    contenido = storage.leer(ruta)
+    if contenido is None:
         raise HTTPException(404, "El archivo no está en el almacenamiento")
-    return FileResponse(archivo, media_type=TIPOS.get(archivo.suffix.lstrip("."), "application/octet-stream"))
+    return Response(contenido, media_type=storage.tipo_de(ruta), headers={"Cache-Control": "private, no-store"})
 
 
 # ---------- Consentimientos ----------

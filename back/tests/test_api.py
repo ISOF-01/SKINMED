@@ -46,6 +46,7 @@ def client(tmp_path, monkeypatch):
 
     app.dependency_overrides[get_db] = _get_db
     monkeypatch.setattr(storage, "STORAGE_DIR", tmp_path / "storage")
+    monkeypatch.setattr(storage, "STORAGE_BUCKET", "")  # las pruebas nunca escriben en el bucket real
     monkeypatch.setattr(auth_router, "CODIGO_REGISTRO", None)
     with TestClient(app, base_url="http://testserver/api") as c:  # las rutas cuelgan de /api
         yield c

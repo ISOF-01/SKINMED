@@ -10,3 +10,4 @@ tzdata
 pytest
 httpx
 alembic
+boto3
