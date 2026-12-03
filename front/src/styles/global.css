@@ -23,36 +23,6 @@ h3 {
   min-height: 100vh;
 }
 
-.riel {
-  width: 88px;
-  flex: none;
-  background: var(--gris-700);
-  color: var(--blanco);
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-4);
-  padding: var(--espacio-16) var(--espacio-8);
-}
-
-.riel__logo {
-  font: 700 14px var(--fuente-titulo);
-  text-align: center;
-  padding-bottom: var(--espacio-16);
-}
-
-.riel a {
-  color: inherit;
-  text-decoration: none;
-  text-align: center;
-  font-size: 14px;
-  padding: var(--espacio-8) var(--espacio-4);
-  border-radius: 6px;
-}
-
-.riel a.active {
-  background: rgb(255 255 255 / 0.12);
-}
-
 .contenido {
   flex: 1;
   padding: var(--espacio-24);
