@@ -13,6 +13,8 @@ FastAPI + PostgreSQL + SQLAlchemy 2.0. Base de datos: Gustavo Zavala, Eduardo Pe
 | `app/schemas.py` | Qué recibe y qué regresa cada endpoint |
 | `app/security.py` | Contraseñas con bcrypt y sesión con JWT |
 | `app/models.py`, `app/database.py` | Modelos y conexión |
+| `app/storage.py` | Dónde viven firmas y fotos: bucket de Neon Object Storage o disco |
+| `neon.ts` | Servicios de Neon del proyecto (declara el bucket `uploads`, privado) |
 | `tests/` | `test_schema.py` (base) y `test_api.py` (API) |
 
 ## Ponerlo a funcionar
@@ -30,6 +32,14 @@ Todas las rutas cuelgan de `/api` (ej. `POST /api/auth/login`; se cambia con `AP
 
 Usuario de prueba: `zaulo.alcaraz@skinmed.test` / `skinmed123`.
 
+## Fotos y firmas en Neon Object Storage
+Con la cuenta de Neon del equipo, dentro de `back/`:
+```bash
+neon login                                   # una vez por computadora
+neon link --project-id purple-brook-58364611 --branch production
+```
+`neon link` escribe en `.env` la `DATABASE_URL` y las credenciales del bucket. Nadie tiene que pasar llaves por chat. El bucket es **privado**: el navegador nunca lo ve directo, el backend revisa la sesión del médico y registra la consulta en la bitácora antes de entregar cada imagen. Las pruebas nunca escriben en el bucket.
+
 ## Variables de entorno
 | Variable | Para qué | Por defecto |
 |---|---|---|
@@ -37,7 +47,9 @@ Usuario de prueba: `zaulo.alcaraz@skinmed.test` / `skinmed123`.
 | `SECRET_KEY` (`JWT_SECRET` como alias) | Firma de los tokens. **Cámbiala al desplegar** | clave de desarrollo |
 | `CODIGO_REGISTRO` | Si se define, `/auth/registro` exige ese código (evita que cualquiera cree una cuenta de médico) | sin código |
 | `CORS_ORIGINS` (`CORS_ORIGIN` como alias) | Orígenes del frontend, separados por coma | `*` |
-| `STORAGE_DIR` | Carpeta donde se guardan firmas y fotos | `./storage` |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION` | Credenciales del bucket de Neon Object Storage. Las escribe `neon deploy` / `neon link`. Si faltan, los archivos van a `STORAGE_DIR` | sin bucket |
+| `STORAGE_BUCKET` | Bucket donde van firmas y fotos | `uploads` |
+| `STORAGE_DIR` | Carpeta para firmas y fotos cuando no hay bucket | `./storage` |
 | `TOKEN_HORAS` | Duración de la sesión | `8` |
 
 ## Pruebas
@@ -51,6 +63,6 @@ Crean y borran sus propios esquemas (`skinmed_test`, `skinmed_api_test`); no toc
 - Usar HTTPS: el expediente clínico es información sensible.
 - Todos los médicos ven todos los pacientes (el esquema no tiene roles ni asignación por médico).
 - No hay límite de intentos de login ni recuperación de contraseña.
-- `storage/` debe respaldarse junto con la base de datos (ahí viven firmas y fotos).
+- Firmas y fotos viven en el bucket privado `uploads` de Neon (rama `production`). El servidor necesita las 4 variables `AWS_*`; si usan `storage/` en disco, debe respaldarse junto con la base.
 
 Si cambias una tabla, cambia `schema.sql` **y** `models.py`, y crea una migración nueva (`alembic revision -m "descripción"`). No edites `migrations/versions/0001_*`. Las pruebas fallan si un modelo tiene una columna que no existe en el SQL.
