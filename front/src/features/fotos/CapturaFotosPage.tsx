@@ -89,7 +89,8 @@ export function CapturaFotosPage() {
         }
         s.subidas.add(valor)
       }
-      navigate(galeria, { state: { guardada: true } })
+      // replace: "Volver" desde la galería no regresa a una captura ya guardada.
+      navigate(galeria, { state: { guardada: true }, replace: true })
     } catch (e) {
       if (e instanceof ApiError && e.status === 403) setBloqueadaPorServidor(true)
       else setError(mensajeDeError(e, 'No se pudo guardar la sesión. Intenta de nuevo.'))
