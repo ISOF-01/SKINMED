@@ -15,7 +15,7 @@ npm run build    # revisa tipos y genera la versión de producción
 
 ### Datos de prueba de fotos
 
-Con `VITE_USAR_MOCK=true`, el paciente 142 tiene 3 sesiones de fotos (imágenes de relleno, no son fotos reales).
+Con `VITE_USAR_MOCK=true`, el paciente 142 tiene 3 sesiones de fotos con imágenes de prueba (`features/fotos/mock-fotos/`, una por sesión y ángulo: `s{sesión}-{ángulo}.jpg`). Solo se usan en modo mock; con el backend real las fotos vienen del servidor.
 
 La autorización de fotos sale del módulo de consentimientos (una sola fuente). Solo cuenta un **Sí**: un **No**, una respuesta que el servidor no guardó o la falta de firma bloquean la captura. En los datos de prueba de consentimientos la paciente 142 firmó que **no** autoriza, así que la captura empieza bloqueada. Para probar:
 

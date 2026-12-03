@@ -83,21 +83,24 @@ export async function subirFoto(sesionId: number, angulo: Angulo, archivo: Blob)
   return espera(nueva, 400)
 }
 
+/** Fotos de prueba de las 3 sesiones de la paciente 142 (mock-fotos/s{sesión}-{ángulo}.jpg). */
+const FOTOS_PRUEBA = import.meta.glob('./mock-fotos/*.jpg', { eager: true, query: '?url', import: 'default' }) as Record<
+  string,
+  string
+>
+
 export async function imagen(f: Fotografia): Promise<Blob> {
   const subida = SUBIDAS.get(f.id)
   if (subida) return espera(subida, 100)
-  // Sesiones más recientes se ven con la piel más clara (simula el "después").
-  const tono = f.sesion_id === 1 ? 0 : f.sesion_id === 2 ? 1 : 2
-  return new Promise((r) => setTimeout(() => r(new Blob([svgFoto(f.angulo, tono)], { type: 'image/svg+xml' })), 150))
+  const url = FOTOS_PRUEBA[`./mock-fotos/s${f.sesion_id}-${f.angulo}.jpg`]
+  if (url) return (await fetch(url)).blob()
+  // Sesiones sin foto de prueba: silueta de relleno.
+  return new Promise((r) => setTimeout(() => r(new Blob([svgFoto(f.angulo)], { type: 'image/svg+xml' })), 150))
 }
 
 /** Imagen de relleno: silueta sobre fondo cálido (no son fotos reales de pacientes). */
-function svgFoto(angulo: Angulo, tono: number): string {
-  const fondos = [
-    ['#e9b3a0', '#d49580'],
-    ['#efc2b0', '#dca793'],
-    ['#f4d3c4', '#e6b9a6'],
-  ][tono]
+function svgFoto(angulo: Angulo): string {
+  const fondos = ['#f4d3c4', '#e6b9a6']
   const cabeza =
     angulo === 'frente'
       ? '<ellipse cx="150" cy="170" rx="70" ry="92"/><rect x="118" y="250" width="64" height="70" rx="20"/>'
