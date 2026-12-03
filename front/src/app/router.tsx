@@ -1,8 +1,10 @@
 import { createBrowserRouter } from 'react-router'
 import { Layout } from './Layout'
-import { LoginPage, RegistroPage } from '@/features/acceso/AccesoPages'
+import { LoginPage } from '@/features/acceso/AccesoPages'
+import { RegistroPage } from '@/features/acceso/RegistroPage'
 import { PanelPage } from '@/features/inicio/PanelPage'
-import { AltaPacientePage, ListaPacientesPage } from '@/features/pacientes/PacientesPages'
+import { ListaPacientesPage } from '@/features/pacientes/PacientesPages'
+import { AltaPacientePage } from '@/features/pacientes/AltaPacientePage'
 import {
   ExpedientePage,
   HistoriaClinicaPage,
