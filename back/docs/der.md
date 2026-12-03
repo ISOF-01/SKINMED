@@ -97,6 +97,7 @@ erDiagram
         int medico_id FK
         varchar tipo "tratamiento fotografia"
         varchar tratamiento
+        varchar respuesta "acepta rechaza"
         text texto_carta
         varchar firma_ruta
         timestamptz fecha_firma
@@ -154,5 +155,5 @@ erDiagram
 ## Reglas
 - No se borran pacientes ni su expediente (`ON DELETE RESTRICT`; NOM-004 exige conservarlo). Para darlos de baja se usa `activo = false`.
 - Las firmas y fotos se guardan como archivos; la base de datos solo guarda la ruta.
-- La captura de fotos se bloquea si el paciente no tiene un consentimiento con `tipo='fotografia'`.
+- La captura de fotos se bloquea salvo que el consentimiento `tipo='fotografia'` más reciente tenga `respuesta='acepta'`.
 - Próxima revaloración: `SELECT min(fecha_hora) FROM citas WHERE paciente_id = ? AND tipo = 'revaloracion' AND estado = 'programada' AND fecha_hora > now()`.

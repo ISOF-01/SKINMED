@@ -16,7 +16,7 @@
 /pacientes/{id}/notas,POST,Nueva consulta con procedimientos (no se edita),"{ evolucion, signos?, diagnostico?, plan?, corrige_nota_id?, procedimientos[] } + token",Hecho,Nueva consulta y procedimientos,Alta
 /notas/{id},GET,Detalle de una nota,id + token,Hecho,Vista del expediente,Alta
 /pacientes/{id}/consentimientos,GET,Consentimientos firmados del paciente,id + token,Hecho,Consentimientos firmados,Alta
-/pacientes/{id}/consentimientos,POST,Registra consentimiento firmado,"{ tipo, tratamiento?, texto_carta, firma_base64 } + token",Hecho,"Consentimiento informado con firma, Autorización de fotografías",Alta
+/pacientes/{id}/consentimientos,POST,Registra consentimiento firmado,"{ tipo, tratamiento?, respuesta (obligatoria en fotografia), texto_carta, firma_base64 } + token",Hecho,"Consentimiento informado con firma, Autorización de fotografías",Alta
 /consentimientos/{id}/firma,GET,Imagen PNG de la firma,id + token,Hecho,Consentimientos firmados,Alta
 /pacientes/{id}/sesiones-foto,GET,Sesiones de fotos del paciente,id + token,Hecho,"Galería de fotos del paciente, Comparación antes y después",Alta
 /pacientes/{id}/sesiones-foto,POST,Abre sesión de fotos (exige consentimiento de fotografía),{ nota_id? } + token,Hecho,Captura de fotografías (3 ángulos),Alta

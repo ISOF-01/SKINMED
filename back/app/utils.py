@@ -1,7 +1,8 @@
 from fastapi import HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Bitacora, Paciente, Usuario
+from app.models import Bitacora, Consentimiento, Paciente, Usuario
 
 
 def obtener_paciente(db: Session, paciente_id: int, escritura: bool = False) -> Paciente:
@@ -12,6 +13,16 @@ def obtener_paciente(db: Session, paciente_id: int, escritura: bool = False) -> 
     if escritura and not paciente.activo:
         raise HTTPException(409, "El paciente está dado de baja")
     return paciente
+
+
+def exigir_autorizacion_fotos(db: Session, paciente_id: int) -> None:
+    """403 salvo que la autorización de fotografías más reciente del paciente sea 'acepta'."""
+    respuesta = db.scalar(select(Consentimiento.respuesta)
+                          .where(Consentimiento.paciente_id == paciente_id, Consentimiento.tipo == "fotografia")
+                          .order_by(Consentimiento.fecha_firma.desc(), Consentimiento.id.desc())
+                          .limit(1))
+    if respuesta != "acepta":
+        raise HTTPException(403, "El paciente no ha autorizado que se le tomen fotografías")
 
 
 def registrar(db: Session, usuario: Usuario, accion: str, tabla: str, registro_id: int | None = None,
