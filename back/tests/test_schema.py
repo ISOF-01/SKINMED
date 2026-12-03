@@ -55,6 +55,7 @@ def test_relationships(session):
     "INSERT INTO fotografias (sesion_id, angulo, ruta_archivo) VALUES (3, 'arriba', 'x.jpg')",  # invalid angle
     "DELETE FROM pacientes WHERE id = 1",                                                        # file must be kept
     "INSERT INTO consentimientos (paciente_id, medico_id, tipo, texto_carta, firma_ruta) VALUES (1, 1, 'tratamiento', 't', 'f.png')",  # treatment without name
+    "INSERT INTO consentimientos (paciente_id, medico_id, tipo, texto_carta, firma_ruta) VALUES (1, 1, 'fotografia', 't', 'f.png')",  # photo consent without answer
 ])
 def test_constraints_reject(session, stmt):
     with pytest.raises(IntegrityError):

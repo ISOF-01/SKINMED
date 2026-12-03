@@ -119,11 +119,17 @@ class Consentimiento(Base):
     medico_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
     tipo: Mapped[str]  # 'tratamiento' | 'fotografia'
     tratamiento: Mapped[str | None]
+    respuesta: Mapped[str | None]  # 'acepta' | 'rechaza'; obligatoria en fotografías
     texto_carta: Mapped[str]
     firma_ruta: Mapped[str]
     fecha_firma: Mapped[datetime] = mapped_column(server_default=text("now()"))
 
     paciente: Mapped[Paciente] = relationship(back_populates="consentimientos")
+    medico: Mapped["Usuario"] = relationship(lazy="joined")
+
+    @property
+    def medico_nombre(self) -> str:
+        return self.medico.nombre
 
 
 class SesionFoto(Base):

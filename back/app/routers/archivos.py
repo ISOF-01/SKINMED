@@ -14,7 +14,7 @@ from app.database import get_db
 from app.models import Consentimiento, Fotografia, NotaEvolucion, SesionFoto, Usuario
 from app.schemas import ConsentimientoIn, ConsentimientoOut, FotografiaOut, SesionFotoIn, SesionFotoOut
 from app.security import usuario_actual
-from app.utils import obtener_paciente, registrar
+from app.utils import exigir_autorizacion_fotos, obtener_paciente, registrar
 
 router = APIRouter(tags=["Consentimientos y fotografías"])
 
@@ -65,7 +65,8 @@ def crear_consentimiento(paciente_id: int, datos: ConsentimientoIn, db: Session 
     ruta = f"firmas/{paciente_id}/{uuid.uuid4().hex}.png"
     storage.guardar(ruta, firma)
     consentimiento = Consentimiento(paciente_id=paciente_id, medico_id=usuario.id, tipo=datos.tipo,
-                                    tratamiento=datos.tratamiento, texto_carta=datos.texto_carta, firma_ruta=ruta)
+                                    tratamiento=datos.tratamiento, respuesta=datos.respuesta,
+                                    texto_carta=datos.texto_carta, firma_ruta=ruta)
     db.add(consentimiento)
     db.flush()
     db.refresh(consentimiento)
@@ -102,10 +103,7 @@ def galeria(paciente_id: int, db: Session = Depends(get_db), usuario: Usuario = 
 def crear_sesion(paciente_id: int, datos: SesionFotoIn, db: Session = Depends(get_db),
                  usuario: Usuario = Depends(usuario_actual)):
     obtener_paciente(db, paciente_id, escritura=True)
-    autorizado = db.scalar(select(Consentimiento.id).where(Consentimiento.paciente_id == paciente_id,
-                                                           Consentimiento.tipo == "fotografia").limit(1))
-    if autorizado is None:
-        raise HTTPException(403, "El paciente no tiene un consentimiento de fotografía firmado")
+    exigir_autorizacion_fotos(db, paciente_id)
     if datos.nota_id is not None:
         nota = db.get(NotaEvolucion, datos.nota_id)
         if nota is None or nota.paciente_id != paciente_id:
@@ -132,6 +130,7 @@ async def subir_foto(
     if sesion is None:
         raise HTTPException(404, "Sesión de fotos no encontrada")
     obtener_paciente(db, sesion.paciente_id, escritura=True)
+    exigir_autorizacion_fotos(db, sesion.paciente_id)
     contenido = await archivo.read(MAX_FOTO + 1)
     if len(contenido) > MAX_FOTO:
         raise HTTPException(413, "La foto excede 10 MB")

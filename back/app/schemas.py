@@ -204,6 +204,7 @@ class NotaOut(Salida):
 class ConsentimientoIn(BaseModel):
     tipo: Literal["tratamiento", "fotografia"]
     tratamiento: str | None = Field(None, max_length=150)
+    respuesta: Literal["acepta", "rechaza"] | None = Field(None, description="Obligatoria cuando tipo = 'fotografia'")
     texto_carta: str = Field(min_length=1)
     firma_base64: str = Field(min_length=1, description="PNG en base64; acepta el prefijo 'data:image/png;base64,'")
 
@@ -211,6 +212,8 @@ class ConsentimientoIn(BaseModel):
     def _tratamiento_obligatorio(self):
         if self.tipo == "tratamiento" and not self.tratamiento:
             raise ValueError("'tratamiento' es obligatorio cuando tipo = 'tratamiento'")
+        if self.tipo == "fotografia" and self.respuesta is None:
+            raise ValueError("'respuesta' es obligatoria cuando tipo = 'fotografia'")
         return self
 
 
@@ -218,8 +221,10 @@ class ConsentimientoOut(Salida):
     id: int
     paciente_id: int
     medico_id: int
+    medico_nombre: str
     tipo: str
     tratamiento: str | None
+    respuesta: str | None
     texto_carta: str
     fecha_firma: datetime
 

@@ -21,7 +21,7 @@ La documentación interactiva (probar cada endpoint) está en `http://localhost:
 | `/pacientes/{id}/notas` | POST | Nueva consulta (no se edita después) | `{ evolucion, signos?, diagnostico?, plan?, corrige_nota_id?, procedimientos: [{ zona, producto, cantidad, unidad, observaciones? }] }` | nota | Nueva consulta y procedimientos |
 | `/notas/{id}` | GET | Detalle de una nota | id | nota | Vista del expediente |
 | `/pacientes/{id}/consentimientos` | GET | Consentimientos firmados | id | lista | Consentimientos firmados |
-| `/pacientes/{id}/consentimientos` | POST | Registra consentimiento | `{ tipo: tratamiento\|fotografia, tratamiento?, texto_carta, firma_base64 }` | consentimiento | Consentimiento informado, Autorización de fotografías |
+| `/pacientes/{id}/consentimientos` | POST | Registra consentimiento | `{ tipo: tratamiento\|fotografia, tratamiento?, respuesta: acepta\|rechaza (obligatoria en fotografia), texto_carta, firma_base64 }` | consentimiento | Consentimiento informado, Autorización de fotografías |
 | `/consentimientos/{id}/firma` | GET | Imagen de la firma | id | PNG | Consentimientos firmados |
 | `/pacientes/{id}/sesiones-foto` | GET | Galería (antes y después) | id | sesiones con sus fotos | Galería, Comparación |
 | `/pacientes/{id}/sesiones-foto` | POST | Abre sesión (exige consentimiento de fotografía) | `{ nota_id? }` | sesión | Captura de fotografías |
@@ -36,7 +36,7 @@ La documentación interactiva (probar cada endpoint) está en `http://localhost:
 ## Reglas que aplica la API
 - Los pacientes nunca se borran (no hay DELETE): se dan de baja con `activo=false`, y ya no admiten notas, citas ni fotos.
 - Las notas no se editan: una corrección es una nota nueva con `corrige_nota_id` (del mismo paciente).
-- No se abre sesión de fotos si el paciente no tiene un consentimiento `tipo='fotografia'`; solo una foto por ángulo en cada sesión.
+- No se abren sesiones ni se suben fotos salvo que la autorización `tipo='fotografia'` más reciente sea `respuesta='acepta'`; solo una foto por ángulo en cada sesión.
 - Cada consulta, alta o modificación del expediente queda en `bitacora` (se guarda qué campo cambió, nunca el valor).
 - Fechas: se devuelven en UTC; si el front manda una hora sin zona, se toma como hora de Sinaloa (America/Mazatlan).
 - Errores: 401 sin sesión, 403 sin permiso o sin consentimiento, 404 no existe, 409 conflicto (duplicado, paciente de baja), 422 datos inválidos.
