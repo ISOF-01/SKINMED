@@ -1,7 +1,8 @@
 import { api } from '@/lib/api'
+import { consentimientosApi } from '@/features/consentimientos/api'
 import { expedienteApi } from '@/features/expediente/api'
-import type { Consentimiento } from '@/features/expediente/tipos'
-import type { Angulo, Fotografia, SesionFoto, SesionFotoInput } from './tipos'
+import type { Consulta, Pagina } from '@/features/expediente/tipos'
+import type { Angulo, EstadoAutorizacion, Fotografia, SesionFoto, SesionFotoInput } from './tipos'
 import * as mock from './mock'
 
 /** Con VITE_USAR_MOCK=true las pantallas usan datos de prueba mientras el backend no está listo. */
@@ -19,6 +20,10 @@ export const fotosApi = {
       ? mock.crearSesion(pacienteId, body)
       : api.post<SesionFoto>(`/pacientes/${pacienteId}/sesiones-foto`, body),
 
+  /** Consultas del paciente, para agrupar las fotos por procedimiento (en mock incluye historial extra). */
+  consultas: (pacienteId: number): Promise<Pagina<Consulta>> =>
+    USA_MOCK ? mock.consultas(pacienteId) : expedienteApi.consultas(pacienteId, 200),
+
   /** Sube la foto de un ángulo (multipart). Una foto por ángulo en cada sesión (409 si se repite). */
   subirFoto: (sesionId: number, angulo: Angulo, archivo: Blob) => {
     if (USA_MOCK) return mock.subirFoto(sesionId, angulo, archivo)
@@ -31,9 +36,19 @@ export const fotosApi = {
   /** Imagen de una foto. Se descarga con el token porque el archivo solo se ve con sesión iniciada. */
   imagen: (foto: Fotografia) => (USA_MOCK ? mock.imagen(foto) : api.blob(foto.archivo_url)),
 
-  /** Autorización de fotografías firmada (o null). Sin ella no se pueden tomar fotos. */
-  autorizacion: async (pacienteId: number): Promise<Consentimiento | null> => {
-    const lista = USA_MOCK ? await mock.consentimientos(pacienteId) : await expedienteApi.consentimientos(pacienteId)
-    return lista.find((c) => c.tratamiento === 'fotografias') ?? null
+  /**
+   * Autorización de fotografías más reciente, leída del módulo consentimientos (una sola fuente).
+   * Si el paciente firmó varias, cuenta la última. Hoy el backend no guarda la respuesta (issue #6),
+   * así que con el servidor real queda 'sin-respuesta' y la captura se bloquea por seguridad.
+   */
+  autorizacion: async (pacienteId: number): Promise<EstadoAutorizacion> => {
+    if (USA_MOCK && mock.autorizacionForzada()) return { estado: 'autorizada', firmado_en: new Date().toISOString() }
+    const ultima = (await consentimientosApi.listar(pacienteId))
+      .filter((c) => c.tipo === 'fotografia')
+      .sort((a, b) => b.firmado_en.localeCompare(a.firmado_en))[0]
+    if (!ultima) return { estado: 'sin-firma' }
+    if (ultima.respuesta === 'acepta') return { estado: 'autorizada', firmado_en: ultima.firmado_en }
+    if (ultima.respuesta === 'rechaza') return { estado: 'rechazada', firmado_en: ultima.firmado_en }
+    return { estado: 'sin-respuesta', firmado_en: ultima.firmado_en }
   },
 }

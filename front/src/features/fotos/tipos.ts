@@ -56,3 +56,14 @@ export const ANGULO_CORTO: Record<Angulo, string> = {
   perfil_derecho: 'Perfil der.',
   perfil_izquierdo: 'Perfil izq.',
 }
+
+/**
+ * Autorización de fotografías más reciente del paciente (módulo consentimientos).
+ * Solo 'autorizada' permite tomar fotos: un "No", una respuesta que el servidor no guardó
+ * o la falta de firma bloquean la captura.
+ */
+export type EstadoAutorizacion =
+  | { estado: 'autorizada'; firmado_en: string }
+  | { estado: 'rechazada'; firmado_en: string }
+  | { estado: 'sin-respuesta'; firmado_en: string }
+  | { estado: 'sin-firma' }
