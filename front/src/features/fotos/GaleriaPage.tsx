@@ -7,9 +7,10 @@ import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados'
 import { PacienteHeader } from '@/features/expediente/componentes/PacienteHeader'
 import { ExpedienteTabs } from '@/features/expediente/componentes/ExpedienteTabs'
 import { fotosApi } from '@/features/fotos/api'
-import type { Angulo, Fotografia, SesionFoto } from '@/features/fotos/tipos'
+import { DIAS_REVALORACION, agruparPorProcedimiento, type GrupoProcedimiento } from '@/features/fotos/agrupar'
+import type { Angulo, Fotografia } from '@/features/fotos/tipos'
 import { ANGULO_LABEL, ANGULOS } from '@/features/fotos/tipos'
-import { SesionCard } from '@/features/fotos/componentes/SesionCard'
+import { ProcedimientoCard, fotosEnOrden } from '@/features/fotos/componentes/ProcedimientoCard'
 import { Miniatura } from '@/features/fotos/componentes/Miniatura'
 import { VisorAmpliado } from '@/features/fotos/componentes/VisorAmpliado'
 import { BadgeAutorizacion, motivoBloqueo } from '@/features/fotos/componentes/Autorizacion'
@@ -26,10 +27,17 @@ const FILTROS: { value: Filtro; label: string }[] = [
   ...ANGULOS.map((a) => ({ value: a.valor as Filtro, label: a.label })),
 ]
 
-/** Revaloración = sesión dentro de los 30 días siguientes a la anterior (se suele citar a los 15 días). */
-const DIAS_REVALORACION = 30
+/** Etiqueta corta de cada sesión dentro de su procedimiento ("Antes", "Revaloración"…) */
+function etapas(grupos: GrupoProcedimiento[]): Map<number, string> {
+  const m = new Map<number, string>()
+  for (const g of grupos) {
+    if (g.antes) m.set(g.antes.id, 'Antes')
+    g.revaloraciones.forEach((s, i) => m.set(s.id, g.consulta ? (i === 0 ? 'Reval.' : 'Seguim.') : 'Sesión'))
+  }
+  return m
+}
 
-/** Pestaña Fotos del expediente: sesiones de fotos del paciente (Evelyn Rendón). */
+/** Pestaña Fotos del expediente: fotos agrupadas por procedimiento (Evelyn Rendón). */
 export function GaleriaPage() {
   const id = Number(useParams().id)
   const guardada = (useLocation().state as { guardada?: boolean } | null)?.guardada === true
@@ -47,40 +55,22 @@ export function GaleriaPage() {
       ]),
     [id],
   )
-
   const datos = estado.status === 'ok' ? estado.data : null
 
-  // Más reciente primero, con su tipo y la consulta a la que pertenece.
-  const sesiones = useMemo(() => {
-    if (!datos) return []
-    const [, lista, , consultas] = datos
-    const motivoPorNota = new Map(consultas.items.map((c) => [c.nota.id, c.motivo]))
-    const ascendente = [...lista].sort((a, b) => a.fecha.localeCompare(b.fecha))
-    return ascendente
-      .map((s, i) => {
-        const anterior = ascendente[i - 1]
-        const dias = anterior ? (Date.parse(s.fecha) - Date.parse(anterior.fecha)) / 86_400_000 : Infinity
-        const tipo: 'Inicial' | 'Revaloración' = dias <= DIAS_REVALORACION ? 'Revaloración' : 'Inicial'
-        const motivo = s.nota_id ? motivoPorNota.get(s.nota_id) : undefined
-        const detalle = motivo
-          ? `${tipo === 'Inicial' ? 'Antes del procedimiento' : 'Revaloración'} · ${motivo}`
-          : tipo === 'Revaloración'
-            ? `Revaloración · ${Math.round(dias)} días después de la sesión anterior`
-            : 'Sesión sin consulta ligada'
-        return { sesion: s, tipo, detalle }
-      })
-      .reverse()
-  }, [datos])
+  const grupos = useMemo(
+    () => (datos ? agruparPorProcedimiento(datos[1], datos[3].items) : []),
+    [datos],
+  )
+  const etapaDe = useMemo(() => etapas(grupos), [grupos])
 
-  // Fotos visibles, en el mismo orden que se muestran (para anterior/siguiente en la vista ampliada).
+  // Fotos visibles en el mismo orden en que se muestran (anterior/siguiente en la vista ampliada).
   const visibles = useMemo<Fotografia[]>(
     () =>
-      sesiones.flatMap(({ sesion }) =>
-        ANGULOS.map((a) => sesion.fotografias.find((f) => f.angulo === a.valor)).filter(
-          (f): f is Fotografia => Boolean(f) && (filtro === 'todos' || f!.angulo === filtro),
-        ),
-      ),
-    [sesiones, filtro],
+      grupos
+        .flatMap((g) => [...(g.antes ? [g.antes] : []), ...g.revaloraciones])
+        .flatMap((s) => fotosEnOrden(s))
+        .filter((f) => filtro === 'todos' || f.angulo === filtro),
+    [grupos, filtro],
   )
   const abrir = useCallback((f: Fotografia) => setAbierta(visibles.findIndex((v) => v.id === f.id)), [visibles])
   const cerrar = useCallback(() => setAbierta(null), [])
@@ -88,9 +78,11 @@ export function GaleriaPage() {
   if (estado.status === 'loading') return <Cargando texto="Cargando fotos…" />
   if (estado.status === 'error') return <ErrorCarga error={estado.error} onReintentar={estado.recargar} />
 
-  const [paciente, , autorizacion] = estado.data
-  const totalFotos = sesiones.reduce((n, s) => n + s.sesion.fotografias.length, 0)
-  const vacia = sesiones.length === 0
+  const [paciente, sesiones, autorizacion] = estado.data
+  const totalFotos = sesiones.reduce((n, s) => n + s.fotografias.length, 0)
+  const procedimientos = grupos.filter((g) => g.consulta)
+  const faltan = procedimientos.filter((g) => g.revaloracion?.estado === 'vencida')
+  const vacia = sesiones.length === 0 && procedimientos.length === 0
 
   return (
     <>
@@ -115,25 +107,18 @@ export function GaleriaPage() {
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-semibold">Sesiones de fotos</h2>
+          <h2 className="font-display text-xl font-semibold">Fotos por procedimiento</h2>
           <p className="text-sm text-gris-500">
             {vacia
               ? 'Sin sesiones registradas'
-              : `${sesiones.length} ${sesiones.length === 1 ? 'sesión' : 'sesiones'} · ${totalFotos} fotos · solo uso clínico`}
+              : `${procedimientos.length} ${procedimientos.length === 1 ? 'procedimiento' : 'procedimientos'} · ${sesiones.length} ${sesiones.length === 1 ? 'sesión' : 'sesiones'} · ${totalFotos} fotos · solo uso clínico`}
           </p>
         </div>
-        <div className="flex gap-3">
-          {!vacia && (
-            <Button variant="outline" asChild>
-              <Link to={`/pacientes/${id}/fotos/comparar`}>Comparar antes y después</Link>
-            </Button>
-          )}
-          <Button asChild>
-            <Link to={`/pacientes/${id}/fotos/captura`}>
-              <Plus aria-hidden /> Tomar fotos
-            </Link>
-          </Button>
-        </div>
+        <Button asChild>
+          <Link to={`/pacientes/${id}/fotos/captura`}>
+            <Plus aria-hidden /> Tomar fotos
+          </Link>
+        </Button>
       </div>
 
       {vacia ? (
@@ -143,7 +128,7 @@ export function GaleriaPage() {
           </div>
           <p className="font-display text-lg font-semibold">Aún no hay fotografías</p>
           <p className="max-w-sm text-sm text-gris-500">
-            Toma las fotos de frente y de ambos perfiles después de que el paciente firme su consentimiento.
+            Toma las fotos de frente y de ambos perfiles antes del procedimiento y en la revaloración.
           </p>
           <Button asChild className="mt-2">
             <Link to={`/pacientes/${id}/fotos/captura`}>Tomar fotos</Link>
@@ -151,6 +136,18 @@ export function GaleriaPage() {
         </Card>
       ) : (
         <>
+          {faltan.length > 0 && (
+            <Callout
+              tipo="aviso"
+              className="mt-4"
+              titulo={faltan.length === 1 ? 'Falta 1 revaloración' : `Faltan ${faltan.length} revaloraciones`}
+            >
+              {faltan
+                .map((g) => `${g.titulo} (debía ser el ${g.revaloracion?.estado === 'vencida' ? formatFecha(g.revaloracion.fecha) : ''})`)
+                .join(' · ')}
+            </Callout>
+          )}
+
           <div className="mt-4">
             <PillGroup value={filtro} onChange={setFiltro} options={FILTROS} ariaLabel="Filtrar por ángulo" />
           </div>
@@ -158,18 +155,23 @@ export function GaleriaPage() {
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <div className="flex min-w-0 flex-col gap-6">
               {filtro === 'todos' ? (
-                sesiones.map(({ sesion, tipo, detalle }) => (
-                  <SesionCard
-                    key={sesion.id}
-                    sesion={sesion}
-                    tipo={tipo}
-                    detalle={detalle}
-                    folio={paciente.folio}
-                    onAbrir={abrir}
-                  />
+                grupos.map((g) => (
+                  <ProcedimientoCard key={g.clave} grupo={g} pacienteId={id} folio={paciente.folio} onAbrir={abrir} />
                 ))
               ) : (
-                <AnguloEnElTiempo angulo={filtro} sesiones={sesiones.map((s) => s.sesion)} onAbrir={abrir} />
+                <Card>
+                  <CardTitle className="mb-4">{ANGULO_LABEL[filtro]} en el tiempo</CardTitle>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {visibles.map((f) => (
+                      <Miniatura
+                        key={f.id}
+                        foto={f}
+                        etiqueta={`${etapaDe.get(f.sesion_id) ?? ''} ${formatFecha(f.creado_en)}`.trim()}
+                        onAbrir={() => abrir(f)}
+                      />
+                    ))}
+                  </div>
+                </Card>
               )}
             </div>
 
@@ -181,8 +183,8 @@ export function GaleriaPage() {
                 </div>
                 {autorizacion.estado === 'autorizada' ? (
                   <p className="text-sm text-gris-700">
-                    Firmada el <span className="font-mono">{formatFecha(autorizacion.firmado_en)}</span>. Las
-                    fotos son solo para uso clínico y no se usan con fines publicitarios.
+                    Firmada el <span className="font-mono">{formatFecha(autorizacion.firmado_en)}</span>. Las fotos son
+                    solo para uso clínico y no se usan con fines publicitarios.
                   </p>
                 ) : (
                   <>
@@ -195,24 +197,11 @@ export function GaleriaPage() {
               </Card>
 
               <Card>
-                <CardTitle className="mb-3">Próxima revaloración</CardTitle>
-                {paciente.proxima_revaloracion ? (
-                  <>
-                    <p className="font-mono">{formatFecha(paciente.proxima_revaloracion)}</p>
-                    <p className="mt-2 text-sm text-gris-700">
-                      Toma los mismos 3 ángulos con la misma luz para poder comparar con la sesión anterior.
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-sm text-gris-500">Sin revaloración programada.</p>
-                )}
-              </Card>
-
-              <Card>
-                <CardTitle className="mb-3">Cómo comparar</CardTitle>
+                <CardTitle className="mb-3">Cómo se agrupan</CardTitle>
                 <p className="text-sm text-gris-700">
-                  Toca “Comparar” en una sesión para verla lado a lado con otra fecha del mismo ángulo. Para ver la
-                  evolución de un solo ángulo, usa los filtros de arriba.
+                  Cada procedimiento muestra las fotos de <strong>antes</strong> (la sesión ligada a su consulta) y la
+                  de <strong>revaloración</strong> (la siguiente sesión, a los {DIAS_REVALORACION} días). Al tomar fotos antes de un
+                  procedimiento, elige su consulta para que quede en el grupo correcto.
                 </p>
               </Card>
             </div>
@@ -224,30 +213,5 @@ export function GaleriaPage() {
         <VisorAmpliado fotos={visibles} indice={abierta} onCambiar={setAbierta} onCerrar={cerrar} />
       )}
     </>
-  )
-}
-
-/** Con un ángulo filtrado: la misma vista en cada sesión, de la más reciente a la más antigua. */
-function AnguloEnElTiempo({
-  angulo,
-  sesiones,
-  onAbrir,
-}: {
-  angulo: Angulo
-  sesiones: SesionFoto[]
-  onAbrir: (f: Fotografia) => void
-}) {
-  const fotos = sesiones
-    .map((s) => s.fotografias.find((f) => f.angulo === angulo))
-    .filter((f): f is Fotografia => Boolean(f))
-  return (
-    <Card>
-      <CardTitle className="mb-4">{ANGULO_LABEL[angulo]} en el tiempo</CardTitle>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {fotos.map((f) => (
-          <Miniatura key={f.id} foto={f} etiqueta={formatFecha(f.creado_en)} onAbrir={() => onAbrir(f)} />
-        ))}
-      </div>
-    </Card>
   )
 }
