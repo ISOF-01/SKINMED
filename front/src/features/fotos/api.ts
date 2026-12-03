@@ -1,5 +1,7 @@
 import { api } from '@/lib/api'
 import { consentimientosApi } from '@/features/consentimientos/api'
+import { expedienteApi } from '@/features/expediente/api'
+import type { Consulta, Pagina } from '@/features/expediente/tipos'
 import type { Angulo, EstadoAutorizacion, Fotografia, SesionFoto, SesionFotoInput } from './tipos'
 import * as mock from './mock'
 
@@ -17,6 +19,10 @@ export const fotosApi = {
     USA_MOCK
       ? mock.crearSesion(pacienteId, body)
       : api.post<SesionFoto>(`/pacientes/${pacienteId}/sesiones-foto`, body),
+
+  /** Consultas del paciente, para agrupar las fotos por procedimiento (en mock incluye historial extra). */
+  consultas: (pacienteId: number): Promise<Pagina<Consulta>> =>
+    USA_MOCK ? mock.consultas(pacienteId) : expedienteApi.consultas(pacienteId, 200),
 
   /** Sube la foto de un ángulo (multipart). Una foto por ángulo en cada sesión (409 si se repite). */
   subirFoto: (sesionId: number, angulo: Angulo, archivo: Blob) => {
