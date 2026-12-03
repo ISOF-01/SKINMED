@@ -17,6 +17,8 @@ npm run build    # revisa tipos y genera la versión de producción
 
 Con `VITE_USAR_MOCK=true`, el paciente 142 tiene 3 sesiones de fotos con imágenes de prueba (`features/fotos/mock-fotos/`, una por sesión y ángulo: `s{sesión}-{ángulo}.jpg`). Solo se usan en modo mock; con el backend real las fotos vienen del servidor.
 
+Para probar la galería con muchos procedimientos, el mock de fotos agrega 7 procedimientos de 2025-2026 a la paciente 142 (en total 9, dos con la revaloración vencida). Ese historial solo existe en `features/fotos/mock.ts`; no aparece en las pantallas del expediente.
+
 La autorización de fotos sale del módulo de consentimientos (una sola fuente). Solo cuenta un **Sí**: un **No**, una respuesta que el servidor no guardó o la falta de firma bloquean la captura. En los datos de prueba de consentimientos la paciente 142 firmó que **no** autoriza, así que la captura empieza bloqueada. Para probar:
 
 - `/pacientes/142/fotos/captura?escenario=autorizada`: permite tomar fotos sin pasar por la firma de prueba.

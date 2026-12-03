@@ -24,7 +24,7 @@ export function CapturaFotosPage() {
   const id = Number(useParams().id)
   const navigate = useNavigate()
   const estado = useAsync(
-    () => Promise.all([expedienteApi.paciente(id), fotosApi.autorizacion(id), expedienteApi.consultas(id, 10)]),
+    () => Promise.all([expedienteApi.paciente(id), fotosApi.autorizacion(id), fotosApi.consultas(id)]),
     [id],
   )
 
@@ -211,6 +211,7 @@ export function CapturaFotosPage() {
                   <option value="">Revaloración o seguimiento</option>
                   {consultas.items
                     .filter((c) => c.procedimientos.length > 0)
+                    .slice(0, 5)
                     .map((c) => (
                       <option key={c.id} value={c.nota.id}>
                         Antes de: {c.procedimientos.map((p) => p.nombre).join(' y ')} ({formatFecha(c.fecha_hora)})

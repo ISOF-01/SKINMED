@@ -99,3 +99,49 @@ export function agruparPorProcedimiento(
   }
   return resultado
 }
+
+// ---------- Filtros de la galería ----------
+
+export type FiltroEstado = 'todos' | 'falta' | 'proxima' | 'completo'
+
+export function estadoDe(g: GrupoProcedimiento): Exclude<FiltroEstado, 'todos'> | null {
+  switch (g.revaloracion?.estado) {
+    case 'vencida':
+      return 'falta'
+    case 'pendiente':
+      return 'proxima'
+    case 'hecha':
+      return 'completo'
+    default:
+      return null
+  }
+}
+
+export const tiposDe = (g: GrupoProcedimiento) => [...new Set(g.consulta?.procedimientos.map((p) => p.tipo) ?? [])]
+
+export const anioDe = (g: GrupoProcedimiento) =>
+  g.consulta ? new Date(g.consulta.fecha_hora).getFullYear() : null
+
+/** Texto sin acentos y en minúsculas, para buscar "acido" y encontrar "Ácido". */
+export const normalizar = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+
+/** Busca en el nombre del procedimiento, el motivo, la zona y el producto. */
+export function coincide(g: GrupoProcedimiento, busqueda: string): boolean {
+  const q = normalizar(busqueda.trim())
+  if (!q) return true
+  const c = g.consulta
+  const texto = [g.titulo, c?.motivo, ...(c?.procedimientos.flatMap((p) => [p.zona, p.producto]) ?? [])].join(' ')
+  return normalizar(texto).includes(q)
+}
+
+/** Las revaloraciones vencidas primero; después, del más reciente al más antiguo; las sesiones sueltas al final. */
+export function ordenar(grupos: GrupoProcedimiento[]): GrupoProcedimiento[] {
+  const peso = (g: GrupoProcedimiento) => (!g.consulta ? 2 : g.revaloracion?.estado === 'vencida' ? 0 : 1)
+  return [...grupos].sort(
+    (a, b) => peso(a) - peso(b) || (b.consulta?.fecha_hora ?? '').localeCompare(a.consulta?.fecha_hora ?? ''),
+  )
+}

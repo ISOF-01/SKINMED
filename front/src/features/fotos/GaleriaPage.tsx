@@ -1,13 +1,24 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
-import { Images, Plus } from 'lucide-react'
+import { Images, Plus, Search } from 'lucide-react'
 import { expedienteApi } from '@/features/expediente/api'
+import type { TipoProcedimiento } from '@/features/expediente/tipos'
 import { Breadcrumb } from '@/features/expediente/componentes/Breadcrumb'
 import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados'
 import { PacienteHeader } from '@/features/expediente/componentes/PacienteHeader'
 import { ExpedienteTabs } from '@/features/expediente/componentes/ExpedienteTabs'
 import { fotosApi } from '@/features/fotos/api'
-import { DIAS_REVALORACION, agruparPorProcedimiento, type GrupoProcedimiento } from '@/features/fotos/agrupar'
+import {
+  DIAS_REVALORACION,
+  agruparPorProcedimiento,
+  anioDe,
+  coincide,
+  estadoDe,
+  ordenar,
+  tiposDe,
+  type FiltroEstado,
+  type GrupoProcedimiento,
+} from '@/features/fotos/agrupar'
 import type { Angulo, Fotografia } from '@/features/fotos/tipos'
 import { ANGULO_LABEL, ANGULOS } from '@/features/fotos/tipos'
 import { ProcedimientoCard, fotosEnOrden } from '@/features/fotos/componentes/ProcedimientoCard'
@@ -21,13 +32,16 @@ import { PillGroup } from '@/components/ui/segmented'
 import { useAsync } from '@/lib/useAsync'
 import { formatFecha } from '@/lib/utils'
 
-type Filtro = 'todos' | Angulo
-const FILTROS: { value: Filtro; label: string }[] = [
-  { value: 'todos', label: 'Todos los ángulos' },
-  ...ANGULOS.map((a) => ({ value: a.valor as Filtro, label: a.label })),
-]
+type FiltroAngulo = 'todos' | Angulo
 
-/** Etiqueta corta de cada sesión dentro de su procedimiento ("Antes", "Revaloración"…) */
+const TIPO_LABEL: Record<TipoProcedimiento, string> = { botox: 'Toxina', relleno: 'Relleno', laser: 'Láser', otro: 'Otro' }
+
+/** El buscador aparece solo con muchos procedimientos; con pocos, bastan los filtros. */
+const MINIMO_PARA_BUSCAR = 8
+
+const selectCls = 'h-11 rounded-md border border-gris-300 bg-blanco px-3 text-base'
+
+/** Etiqueta corta de cada sesión dentro de su procedimiento ("Antes", "Reval."…) */
 function etapas(grupos: GrupoProcedimiento[]): Map<number, string> {
   const m = new Map<number, string>()
   for (const g of grupos) {
@@ -42,35 +56,62 @@ export function GaleriaPage() {
   const id = Number(useParams().id)
   const guardada = (useLocation().state as { guardada?: boolean } | null)?.guardada === true
   const [avisoVisible, setAvisoVisible] = useState(guardada)
-  const [filtro, setFiltro] = useState<Filtro>('todos')
+  const [angulo, setAngulo] = useState<FiltroAngulo>('todos')
+  const [estadoFiltro, setEstadoFiltro] = useState<FiltroEstado>('todos')
+  const [tipo, setTipo] = useState<'todos' | TipoProcedimiento>('todos')
+  const [anio, setAnio] = useState<'todos' | number>('todos')
+  const [busqueda, setBusqueda] = useState('')
+  // null = el médico no ha abierto ni cerrado nada: se muestran el más reciente y los que tienen revaloración vencida.
+  const [abiertos, setAbiertos] = useState<Set<string> | null>(null)
   const [abierta, setAbierta] = useState<number | null>(null)
 
   const estado = useAsync(
     () =>
-      Promise.all([
-        expedienteApi.paciente(id),
-        fotosApi.sesiones(id),
-        fotosApi.autorizacion(id),
-        expedienteApi.consultas(id, 50),
-      ]),
+      Promise.all([expedienteApi.paciente(id), fotosApi.sesiones(id), fotosApi.autorizacion(id), fotosApi.consultas(id)]),
     [id],
   )
   const datos = estado.status === 'ok' ? estado.data : null
 
+  const todos = useMemo(() => (datos ? ordenar(agruparPorProcedimiento(datos[1], datos[3].items)) : []), [datos])
   const grupos = useMemo(
-    () => (datos ? agruparPorProcedimiento(datos[1], datos[3].items) : []),
-    [datos],
+    () =>
+      todos.filter(
+        (g) =>
+          (estadoFiltro === 'todos' || estadoDe(g) === estadoFiltro) &&
+          (tipo === 'todos' || tiposDe(g).includes(tipo)) &&
+          (anio === 'todos' || anioDe(g) === anio) &&
+          coincide(g, busqueda),
+      ),
+    [todos, estadoFiltro, tipo, anio, busqueda],
   )
-  const etapaDe = useMemo(() => etapas(grupos), [grupos])
+  const etapaDe = useMemo(() => etapas(todos), [todos])
 
-  // Fotos visibles en el mismo orden en que se muestran (anterior/siguiente en la vista ampliada).
+  const abiertosPorDefecto = useMemo(() => {
+    const masReciente = todos
+      .filter((g) => g.consulta)
+      .reduce<GrupoProcedimiento | null>(
+        (m, g) => (!m || g.consulta!.fecha_hora > m.consulta!.fecha_hora ? g : m),
+        null,
+      )
+    return new Set(todos.filter((g) => g === masReciente || g.revaloracion?.estado === 'vencida').map((g) => g.clave))
+  }, [todos])
+  const abiertosActuales = abiertos ?? abiertosPorDefecto
+  const alternar = (clave: string) => {
+    const nuevo = new Set(abiertosActuales)
+    if (nuevo.has(clave)) nuevo.delete(clave)
+    else nuevo.add(clave)
+    setAbiertos(nuevo)
+  }
+
+  // Fotos visibles en el orden en que se muestran (anterior/siguiente en la vista ampliada).
   const visibles = useMemo<Fotografia[]>(
     () =>
       grupos
+        .filter((g) => angulo !== 'todos' || abiertosActuales.has(g.clave))
         .flatMap((g) => [...(g.antes ? [g.antes] : []), ...g.revaloraciones])
         .flatMap((s) => fotosEnOrden(s))
-        .filter((f) => filtro === 'todos' || f.angulo === filtro),
-    [grupos, filtro],
+        .filter((f) => angulo === 'todos' || f.angulo === angulo),
+    [grupos, angulo, abiertosActuales],
   )
   const abrir = useCallback((f: Fotografia) => setAbierta(visibles.findIndex((v) => v.id === f.id)), [visibles])
   const cerrar = useCallback(() => setAbierta(null), [])
@@ -80,9 +121,28 @@ export function GaleriaPage() {
 
   const [paciente, sesiones, autorizacion] = estado.data
   const totalFotos = sesiones.reduce((n, s) => n + s.fotografias.length, 0)
-  const procedimientos = grupos.filter((g) => g.consulta)
+  const procedimientos = todos.filter((g) => g.consulta)
   const faltan = procedimientos.filter((g) => g.revaloracion?.estado === 'vencida')
   const vacia = sesiones.length === 0 && procedimientos.length === 0
+
+  const cuenta = (e: FiltroEstado) => (e === 'todos' ? todos.length : todos.filter((g) => estadoDe(g) === e).length)
+  const ESTADOS: { value: FiltroEstado; label: string }[] = [
+    { value: 'todos', label: `Todos (${cuenta('todos')})` },
+    { value: 'falta', label: `Falta revaloración (${cuenta('falta')})` },
+    { value: 'proxima', label: `Revaloración próxima (${cuenta('proxima')})` },
+    { value: 'completo', label: `Completos (${cuenta('completo')})` },
+  ]
+  const tipos = [...new Set(procedimientos.flatMap(tiposDe))]
+  const anios = [...new Set(procedimientos.map(anioDe))]
+    .filter((a): a is number => a !== null)
+    .sort((a, b) => b - a)
+  const hayFiltros = estadoFiltro !== 'todos' || tipo !== 'todos' || anio !== 'todos' || busqueda.trim() !== ''
+  const quitarFiltros = () => {
+    setEstadoFiltro('todos')
+    setTipo('todos')
+    setAnio('todos')
+    setBusqueda('')
+  }
 
   return (
     <>
@@ -141,26 +201,123 @@ export function GaleriaPage() {
               tipo="aviso"
               className="mt-4"
               titulo={faltan.length === 1 ? 'Falta 1 revaloración' : `Faltan ${faltan.length} revaloraciones`}
+              accion={
+                estadoFiltro !== 'falta' ? (
+                  <Button variant="ghost" size="sm" onClick={() => setEstadoFiltro('falta')}>
+                    Ver
+                  </Button>
+                ) : undefined
+              }
             >
               {faltan
-                .map((g) => `${g.titulo} (debía ser el ${g.revaloracion?.estado === 'vencida' ? formatFecha(g.revaloracion.fecha) : ''})`)
+                .map(
+                  (g) =>
+                    `${g.titulo} del ${formatFecha(g.consulta!.fecha_hora)} (debía ser el ${
+                      g.revaloracion?.estado === 'vencida' ? formatFecha(g.revaloracion.fecha) : ''
+                    })`,
+                )
                 .join(' · ')}
             </Callout>
           )}
 
-          <div className="mt-4">
-            <PillGroup value={filtro} onChange={setFiltro} options={FILTROS} ariaLabel="Filtrar por ángulo" />
+          <div className="mt-4 flex flex-col gap-3">
+            <PillGroup value={estadoFiltro} onChange={setEstadoFiltro} options={ESTADOS} ariaLabel="Filtrar por revaloración" />
+            <div className="flex flex-wrap items-center gap-3">
+              {procedimientos.length > MINIMO_PARA_BUSCAR && (
+                <label className="relative min-w-56 flex-1">
+                  <span className="sr-only">Buscar procedimiento, zona o producto</span>
+                  <Search
+                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gris-500"
+                    aria-hidden
+                  />
+                  <input
+                    type="search"
+                    value={busqueda}
+                    onChange={(e) => setBusqueda(e.target.value)}
+                    placeholder="Buscar procedimiento, zona o producto"
+                    className="h-11 w-full rounded-md border border-gris-300 bg-blanco pl-9 pr-3 text-base"
+                  />
+                </label>
+              )}
+              {tipos.length > 1 && (
+                <select
+                  aria-label="Tipo de procedimiento"
+                  value={tipo}
+                  onChange={(e) => setTipo(e.target.value as typeof tipo)}
+                  className={selectCls}
+                >
+                  <option value="todos">Todos los tipos</option>
+                  {tipos.map((t) => (
+                    <option key={t} value={t}>
+                      {TIPO_LABEL[t]}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {anios.length > 1 && (
+                <select
+                  aria-label="Año"
+                  value={anio}
+                  onChange={(e) => setAnio(e.target.value === 'todos' ? 'todos' : Number(e.target.value))}
+                  className={selectCls}
+                >
+                  <option value="todos">Todos los años</option>
+                  {anios.map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <select
+                aria-label="Ángulo"
+                value={angulo}
+                onChange={(e) => setAngulo(e.target.value as FiltroAngulo)}
+                className={selectCls}
+              >
+                <option value="todos">Todos los ángulos</option>
+                {ANGULOS.map((a) => (
+                  <option key={a.valor} value={a.valor}>
+                    Solo {a.label.toLowerCase()}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <div className="flex min-w-0 flex-col gap-6">
-              {filtro === 'todos' ? (
+            <div className="flex min-w-0 flex-col gap-4">
+              {hayFiltros && grupos.length > 0 && (
+                <p className="text-sm text-gris-500">
+                  {grupos.length} de {todos.length} ·{' '}
+                  <button type="button" onClick={quitarFiltros} className="font-semibold text-azul-600 hover:underline">
+                    Quitar filtros
+                  </button>
+                </p>
+              )}
+              {grupos.length === 0 ? (
+                <Card className="flex flex-col items-center gap-3 py-10 text-center">
+                  <p className="font-display text-lg font-semibold">Ningún procedimiento coincide</p>
+                  <p className="text-sm text-gris-500">Prueba con otro filtro o con otras palabras.</p>
+                  <Button variant="outline" onClick={quitarFiltros}>
+                    Quitar filtros
+                  </Button>
+                </Card>
+              ) : angulo === 'todos' ? (
                 grupos.map((g) => (
-                  <ProcedimientoCard key={g.clave} grupo={g} pacienteId={id} folio={paciente.folio} onAbrir={abrir} />
+                  <ProcedimientoCard
+                    key={g.clave}
+                    grupo={g}
+                    pacienteId={id}
+                    folio={paciente.folio}
+                    abierto={abiertosActuales.has(g.clave)}
+                    onAlternar={() => alternar(g.clave)}
+                    onAbrir={abrir}
+                  />
                 ))
               ) : (
                 <Card>
-                  <CardTitle className="mb-4">{ANGULO_LABEL[filtro]} en el tiempo</CardTitle>
+                  <CardTitle className="mb-4">{ANGULO_LABEL[angulo]} en el tiempo</CardTitle>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {visibles.map((f) => (
                       <Miniatura
@@ -200,8 +357,8 @@ export function GaleriaPage() {
                 <CardTitle className="mb-3">Cómo se agrupan</CardTitle>
                 <p className="text-sm text-gris-700">
                   Cada procedimiento muestra las fotos de <strong>antes</strong> (la sesión ligada a su consulta) y la
-                  de <strong>revaloración</strong> (la siguiente sesión, a los {DIAS_REVALORACION} días). Al tomar fotos antes de un
-                  procedimiento, elige su consulta para que quede en el grupo correcto.
+                  de <strong>revaloración</strong> (la siguiente sesión, a los {DIAS_REVALORACION} días). Toca un
+                  procedimiento para abrirlo o cerrarlo. Los que tienen la revaloración vencida aparecen primero.
                 </p>
               </Card>
             </div>

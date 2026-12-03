@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { ChevronDown } from 'lucide-react'
 import type { Fotografia, SesionFoto } from '@/features/fotos/tipos'
 import { ANGULOS } from '@/features/fotos/tipos'
 import type { GrupoProcedimiento } from '@/features/fotos/agrupar'
@@ -7,7 +8,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Callout } from '@/components/ui/callout'
 import { Card } from '@/components/ui/card'
-import { formatFecha, formatHora } from '@/lib/utils'
+import { cn, formatFecha, formatHora } from '@/lib/utils'
+import { FotoImagen } from './FotoImagen'
 import { Miniatura } from './Miniatura'
 
 export const fotosEnOrden = (s: SesionFoto): Fotografia[] =>
@@ -63,33 +65,70 @@ export function ProcedimientoCard({
   grupo,
   pacienteId,
   folio,
+  abierto,
+  onAlternar,
   onAbrir,
 }: {
   grupo: GrupoProcedimiento
   pacienteId: number
   folio: string
+  abierto: boolean
+  onAlternar: () => void
   onAbrir: (f: Fotografia) => void
 }) {
   const { consulta, antes, revaloraciones, revaloracion } = grupo
   const captura = `/pacientes/${pacienteId}/fotos/captura`
   const ultima = revaloraciones[revaloraciones.length - 1]
+  const frenteAntes = antes?.fotografias.find((f) => f.angulo === 'frente')
+  const frenteDespues = ultima?.fotografias.find((f) => f.angulo === 'frente')
+  const panel = `procedimiento-${grupo.clave}`
 
   return (
-    <Card>
-      <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="font-display text-xl font-semibold">{grupo.titulo}</h3>
-          {consulta && (
-            <p className="mt-1 text-sm text-gris-500">
+    <Card className="p-0">
+      <button
+        type="button"
+        aria-expanded={abierto}
+        aria-controls={panel}
+        onClick={onAlternar}
+        className="flex w-full items-center gap-4 rounded-lg p-4 text-left hover:bg-gris-50 md:px-6"
+      >
+        <span className="flex shrink-0 items-center gap-1" aria-hidden>
+          {[frenteAntes, frenteDespues].map((f, i) => (
+            <span
+              key={i}
+              className={cn(
+                'h-14 w-11 overflow-hidden rounded-sm',
+                f ? 'bg-rosa-50' : 'border border-dashed border-gris-300 bg-gris-50',
+              )}
+            >
+              {f && <FotoImagen foto={f} alt="" />}
+            </span>
+          ))}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-lg font-semibold">{grupo.titulo}</span>
+          {consulta ? (
+            <span className="block truncate text-sm text-gris-500">
               <span className="font-mono">{formatFecha(consulta.fecha_hora)}</span> · {consulta.motivo}
-            </p>
+            </span>
+          ) : (
+            <span className="block text-sm text-gris-500">{revaloraciones.length} sesiones sin consulta ligada</span>
           )}
-        </div>
-        <span className="shrink-0">
+        </span>
+        <span className="hidden shrink-0 sm:block">
           <BadgeRevaloracion grupo={grupo} />
         </span>
-      </header>
+        <ChevronDown
+          className={cn('size-5 shrink-0 text-gris-500 transition-transform', abierto && 'rotate-180')}
+          aria-hidden
+        />
+      </button>
 
+      {abierto && (
+      <div id={panel} className="border-t border-gris-100 px-4 pb-4 md:px-6">
+      <div className="mt-4 sm:hidden">
+        <BadgeRevaloracion grupo={grupo} />
+      </div>
       <div className="mt-4 flex flex-col gap-5">
         {consulta &&
           (antes ? (
@@ -152,6 +191,8 @@ export function ProcedimientoCard({
           </Link>
         )}
       </footer>
+      </div>
+      )}
     </Card>
   )
 }
