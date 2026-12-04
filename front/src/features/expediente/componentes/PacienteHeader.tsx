@@ -9,17 +9,11 @@ import { formatFecha, iniciales } from '@/lib/utils'
 const SEXO = { F: 'Femenino', M: 'Masculino', O: 'Otro' } as const
 
 /** Encabezado del paciente con alergias siempre visibles (guía: Encabezado de expediente + Chip de alergias) */
-export function PacienteHeader({
-  paciente,
-  acciones = true,
-}: {
-  paciente: Paciente
-  acciones?: boolean
-}) {
+export function PacienteHeader({ paciente, acciones = true }: { paciente: Paciente; acciones?: boolean }) {
   const nombre = nombreCompleto(paciente)
   const anios = edad(paciente.fecha_nacimiento)
   return (
-    <Card className="flex flex-col gap-5 md:flex-row md:items-start">
+    <Card className="flex flex-wrap items-start gap-5">
       <div
         className="flex size-14 shrink-0 items-center justify-center rounded-full bg-rosa-100 font-display text-lg font-bold text-rosa-700"
         aria-hidden
@@ -40,15 +34,20 @@ export function PacienteHeader({
             Alta: <span className="font-mono">{formatFecha(paciente.fecha_registro)}</span>
           </span>
         </p>
-        {paciente.alergias?.trim() && (
+        {/* Chip de alergias (Figma 162:759): siempre visible. Vacío = no se capturó, no "sin alergias". */}
+        {paciente.alergias?.trim() ? (
           <Badge variant="error" className="mt-3">
             <TriangleAlert className="size-3.5" aria-hidden />
             Alergias: {paciente.alergias}
           </Badge>
+        ) : (
+          <Badge variant="aviso" className="mt-3">
+            <TriangleAlert className="size-3.5" aria-hidden /> Alergias no registradas
+          </Badge>
         )}
       </div>
       {acciones && (
-        <div className="flex gap-3 md:shrink-0">
+        <div className="flex basis-full gap-3 lg:basis-auto lg:shrink-0">
           <Button variant="outline" asChild>
             <Link to={`/captura/${paciente.id}`}>Modo captura</Link>
           </Button>

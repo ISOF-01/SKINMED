@@ -6,8 +6,10 @@ import { PanelPage } from '@/features/inicio/PanelPage'
 import { ListaPacientesPage } from '@/features/pacientes/PacientesPages'
 import { AltaPacientePage } from '@/features/pacientes/AltaPacientePage'
 import {
+  ConsultasPage,
   ExpedientePage,
   HistoriaClinicaPage,
+  HistorialPage,
   NuevaConsultaPage,
 } from '@/features/expediente/ExpedientePages'
 import { ModoCapturaPage } from '@/features/captura/ModoCapturaPage'
@@ -37,7 +39,9 @@ export const router = createBrowserRouter([
       { path: 'pacientes/nuevo', element: <AltaPacientePage /> },
       { path: 'pacientes/:id', element: <ExpedientePage /> },
       { path: 'pacientes/:id/historia-clinica', element: <HistoriaClinicaPage /> },
+      { path: 'pacientes/:id/consultas', element: <ConsultasPage /> },
       { path: 'pacientes/:id/consultas/nueva', element: <NuevaConsultaPage /> },
+      { path: 'pacientes/:id/historial', element: <HistorialPage /> },
       { path: 'pacientes/:id/consentimientos', element: <ConsentimientosPage /> },
       { path: 'pacientes/:id/fotos', element: <GaleriaPage /> },
       { path: 'pacientes/:id/fotos/captura', element: <CapturaFotosPage /> },

@@ -1,4 +1,4 @@
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { expedienteApi } from '@/features/expediente/api'
 import { useAsync } from '@/lib/useAsync'
 import { Breadcrumb } from '@/features/expediente/componentes/Breadcrumb'
@@ -9,7 +9,7 @@ import { NotaCard } from '@/features/expediente/componentes/NotaCard'
 import { UltimasFotos } from '@/features/fotos/componentes/UltimasFotos'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
-import { diasHasta, fechaLocal, formatFecha } from '@/lib/utils'
+import { diasHasta, fechaLocal, formatFecha, formatHora } from '@/lib/utils'
 import { tituloDe } from '@/features/consentimientos/tipos'
 import type { Nota } from '@/features/expediente/tipos'
 
@@ -46,6 +46,9 @@ export function VistaExpedientePage() {
     .flatMap((c) => c.procedimientos.map((p) => ({ ...p, fecha: c.fecha })))
   // Día local (AAAA-MM-DD) de la revaloración programada en la agenda.
   const proxima = revaloracion ? fechaLocal(new Date(revaloracion.fecha_hora)) : null
+  const diaSemana = revaloracion
+    ? new Date(revaloracion.fecha_hora).toLocaleDateString('es-MX', { weekday: 'long' })
+    : ''
 
   return (
     <>
@@ -58,7 +61,14 @@ export function VistaExpedientePage() {
           <Card>
             <CardHeader>
               <CardTitle>Última consulta</CardTitle>
-              <span className="text-sm text-gris-500">{consultas.length} en total</span>
+              {consultas.length > 0 && (
+                <Link
+                  to={`/pacientes/${id}/consultas`}
+                  className="text-sm font-semibold text-azul-600 hover:underline"
+                >
+                  Ver todas ({consultas.length})
+                </Link>
+              )}
             </CardHeader>
             {ultima ? (
               <NotaCard consulta={ultima} />
@@ -110,15 +120,16 @@ export function VistaExpedientePage() {
                   <p className="bg-rosa-700 py-0.5 text-xs font-semibold text-blanco">
                     {MESES[Number(proxima.slice(5, 7)) - 1]}
                   </p>
-                  <p className="py-1 font-display text-2xl font-bold">
-                    {proxima.slice(8, 10)}
-                  </p>
+                  <p className="py-1 font-display text-2xl font-bold">{proxima.slice(8, 10)}</p>
                 </div>
                 <div>
                   <p className="font-display font-semibold">Revaloración</p>
                   <p className="text-sm text-gris-700">
-                    {formatFecha(proxima)} ·{' '}
-                    {textoDias(diasHasta(proxima))}
+                    <span className="capitalize">{diaSemana}</span> {formatFecha(proxima)} ·{' '}
+                    <span className="font-mono font-semibold text-rosa-700">
+                      {formatHora(revaloracion!.fecha_hora)}
+                    </span>{' '}
+                    · {textoDias(diasHasta(proxima))}
                   </p>
                 </div>
               </div>
@@ -131,7 +142,9 @@ export function VistaExpedientePage() {
 
           <Card>
             <CardTitle className="mb-2">Consentimientos</CardTitle>
-            {consentimientos.length === 0 && <p className="text-sm text-gris-500">Sin consentimientos firmados.</p>}
+            {consentimientos.length === 0 && (
+              <p className="text-sm text-gris-500">Sin consentimientos firmados.</p>
+            )}
             <ul>
               {consentimientos.map((c) => (
                 <li
