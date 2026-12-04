@@ -14,8 +14,8 @@ FastAPI + PostgreSQL + SQLAlchemy 2.0. Base de datos: Gustavo Zavala, Eduardo Pe
 | `app/security.py` | Contraseñas con bcrypt y sesión con JWT |
 | `app/models.py`, `app/database.py` | Modelos y conexión |
 | `app/storage.py` | Dónde viven firmas y fotos: bucket de Neon Object Storage o disco |
-| `neon.ts` | Servicios de Neon del proyecto (declara el bucket `uploads`, privado) |
-| `tests/` | `test_schema.py` (base) y `test_api.py` (API) |
+| `neon.ts`, `package.json` | Servicios de Neon del proyecto (declara el bucket `uploads`, privado). Node solo se usa para que `neon deploy` lea este archivo; el backend no lo necesita para correr |
+| `tests/` | `test_schema.py` (base), `test_api.py` (API), `test_storage.py` (bucket) y `bd.py` (conexión de las pruebas) |
 
 ## Ponerlo a funcionar
 ```bash
@@ -49,14 +49,17 @@ neon link --project-id purple-brook-58364611 --branch production
 | `CORS_ORIGINS` (`CORS_ORIGIN` como alias) | Orígenes del frontend, separados por coma | `*` |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION` | Credenciales del bucket de Neon Object Storage. Las escribe `neon deploy` / `neon link`. Si faltan, los archivos van a `STORAGE_DIR` | sin bucket |
 | `STORAGE_BUCKET` | Bucket donde van firmas y fotos | `uploads` |
-| `STORAGE_DIR` | Carpeta para firmas y fotos cuando no hay bucket | `./storage` |
+| `STORAGE_DIR` | Carpeta para firmas y fotos cuando no hay bucket. Al arrancar, el log avisa si se está usando | `./storage` |
+| `TEST_DATABASE_URL` | Base para las pruebas, con conexión directa. Si no está, se usa `DATABASE_URL_UNPOOLED` | sin definir |
 | `TOKEN_HORAS` | Duración de la sesión | `8` |
 
 ## Pruebas
 ```bash
-python -m pytest tests          # necesita DATABASE_URL y PostgreSQL arriba
+python -m pytest tests          # necesita PostgreSQL con conexión directa (sin pooler)
 ```
 Crean y borran sus propios esquemas (`skinmed_test`, `skinmed_api_test`); no tocan tus datos.
+
+**Nunca por el pooler.** Las pruebas usan `TEST_DATABASE_URL` o, si no existe, `DATABASE_URL_UNPOOLED` (la escribe `neon link`), y se niegan a correr si el host termina en `-pooler`. Con el pooler de Neon, el esquema de prueba se quedaría pegado en las conexiones que usa la app y, al borrarse, la app dejaría de encontrar sus tablas. De preferencia apunta `TEST_DATABASE_URL` a una rama de Neon aparte (se crea desde la consola de Neon), no a `production`.
 
 ## Antes de entregar / desplegar
 - Definir `SECRET_KEY` y `CODIGO_REGISTRO`, y poner `CORS_ORIGINS` con la dirección real del frontend.
