@@ -1,27 +1,21 @@
 """Loads db/schema.sql + db/seed.sql into a fresh schema and checks the models and constraints.
-Needs a reachable PostgreSQL: set DATABASE_URL. It creates and drops its own schema `skinmed_test`."""
+Needs a direct (non-pooled) PostgreSQL connection: see tests/bd.py. It creates and drops its own schema `skinmed_test`."""
 from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine, event, select, text
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import models
-from app.database import DATABASE_URL
+from tests.bd import engine_de_pruebas
 
 DB_DIR = Path(__file__).resolve().parent.parent / "db"
 
 
 @pytest.fixture(scope="module")
 def session():
-    engine = create_engine(DATABASE_URL)
-
-    @event.listens_for(engine, "connect")
-    def _search_path(dbapi_conn, _):
-        with dbapi_conn.cursor() as cur:
-            cur.execute("SET search_path TO skinmed_test")
-
+    engine = engine_de_pruebas("skinmed_test")
     with engine.begin() as conn:
         conn.execute(text("DROP SCHEMA IF EXISTS skinmed_test CASCADE; CREATE SCHEMA skinmed_test"))
         conn.exec_driver_sql((DB_DIR / "schema.sql").read_text(encoding="utf-8").replace("%", "%%"))
