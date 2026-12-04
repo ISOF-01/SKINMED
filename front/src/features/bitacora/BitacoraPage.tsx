@@ -20,11 +20,21 @@ type Evento = {
 const demo = import.meta.env.VITE_USAR_MOCK === 'true'
 const porPagina = 50
 const acciones: Record<string, string> = { consulta: 'Consultó', alta: 'Agregó', modificacion: 'Modificó' }
+const nombresTabla: ReadonlyMap<string, string> = new Map([
+  ['notas_evolucion', 'Nota de evolución'],
+  ['sesiones_foto', 'Sesión de fotos'],
+  ['historias_clinicas', 'Historia clínica'],
+  ['fotografias', 'Fotografía'],
+  ['consentimientos', 'Consentimiento'],
+  ['pacientes', 'Paciente'],
+  ['citas', 'Cita'],
+  ['usuarios', 'Usuario'],
+])
 const formato = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short' })
 const ejemplos: Evento[] = [
   { id: 3, usuario_id: 1, paciente_id: 142, accion: 'alta', tabla: 'fotografias', registro_id: 3, fecha: '2026-11-16T17:42:00Z' },
   { id: 2, usuario_id: 1, paciente_id: 142, accion: 'consulta', tabla: 'pacientes', registro_id: 142, fecha: '2026-11-16T16:36:00Z' },
-  { id: 1, usuario_id: 1, paciente_id: 142, accion: 'modificacion', tabla: 'notas', registro_id: 1, fecha: '2026-09-17T19:15:00Z' },
+  { id: 1, usuario_id: 1, paciente_id: 142, accion: 'modificacion', tabla: 'notas_evolucion', registro_id: 1, fecha: '2026-09-17T19:15:00Z' },
 ]
 
 export function BitacoraPage() {
@@ -85,12 +95,12 @@ export function BitacoraPage() {
       <h2 className="text-xl font-semibold">Actividad del expediente</h2>
       {resultado.data.visibles.length === 0 && <p role="status">No hay eventos para los filtros seleccionados.</p>}
       <ul className="divide-y divide-gris-100">
-        {resultado.data.visibles.map(evento => <li key={evento.id} className="grid gap-1 py-3 text-sm lg:grid-cols-5 lg:gap-3">
+        {resultado.data.visibles.map(evento => <li key={evento.id} className="grid gap-1 py-3 text-sm md:grid-cols-5 md:gap-3 md:[overflow-wrap:anywhere]">
           <time dateTime={evento.fecha}>{formato.format(new Date(evento.fecha))}</time>
           <span>{resultado.data.usuarios.get(evento.usuario_id)}</span>
           <span>{nombrePaciente(evento.paciente_id)}</span>
           <span className="font-semibold text-azul-600">{acciones[evento.accion] ?? evento.accion}</span>
-          <span>{evento.tabla.replaceAll('_', ' ')} {evento.registro_id === null ? '' : `#${evento.registro_id}`}</span>
+          <span>{nombresTabla.get(evento.tabla) ?? evento.tabla.replaceAll('_', ' ')} {evento.registro_id === null ? '' : `#${evento.registro_id}`}</span>
         </li>)}
       </ul>
       {(pagina > 0 || resultado.data.siguiente) && <div className="flex items-center gap-3">
