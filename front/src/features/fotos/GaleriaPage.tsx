@@ -2,7 +2,6 @@ import { useCallback, useMemo, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { Images, Plus, Search } from 'lucide-react'
 import { expedienteApi } from '@/features/expediente/api'
-import type { TipoProcedimiento } from '@/features/expediente/tipos'
 import { Breadcrumb } from '@/features/expediente/componentes/Breadcrumb'
 import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados'
 import { PacienteHeader } from '@/features/expediente/componentes/PacienteHeader'
@@ -34,7 +33,6 @@ import { formatFecha } from '@/lib/utils'
 
 type FiltroAngulo = 'todos' | Angulo
 
-const TIPO_LABEL: Record<TipoProcedimiento, string> = { botox: 'Toxina', relleno: 'Relleno', laser: 'Láser', otro: 'Otro' }
 
 /** El buscador aparece solo con muchos procedimientos; con pocos, bastan los filtros. */
 const MINIMO_PARA_BUSCAR = 8
@@ -58,7 +56,7 @@ export function GaleriaPage() {
   const [avisoVisible, setAvisoVisible] = useState(guardada)
   const [angulo, setAngulo] = useState<FiltroAngulo>('todos')
   const [estadoFiltro, setEstadoFiltro] = useState<FiltroEstado>('todos')
-  const [tipo, setTipo] = useState<'todos' | TipoProcedimiento>('todos')
+  const [tipo, setTipo] = useState<string>('todos')
   const [anio, setAnio] = useState<'todos' | number>('todos')
   const [busqueda, setBusqueda] = useState('')
   // null = el médico no ha abierto ni cerrado nada: se muestran el más reciente y los que tienen revaloración vencida.
@@ -72,7 +70,7 @@ export function GaleriaPage() {
   )
   const datos = estado.status === 'ok' ? estado.data : null
 
-  const todos = useMemo(() => (datos ? ordenar(agruparPorProcedimiento(datos[1], datos[3].items)) : []), [datos])
+  const todos = useMemo(() => (datos ? ordenar(agruparPorProcedimiento(datos[1], datos[3])) : []), [datos])
   const grupos = useMemo(
     () =>
       todos.filter(
@@ -90,7 +88,7 @@ export function GaleriaPage() {
     const masReciente = todos
       .filter((g) => g.consulta)
       .reduce<GrupoProcedimiento | null>(
-        (m, g) => (!m || g.consulta!.fecha_hora > m.consulta!.fecha_hora ? g : m),
+        (m, g) => (!m || g.consulta!.fecha > m.consulta!.fecha ? g : m),
         null,
       )
     return new Set(todos.filter((g) => g === masReciente || g.revaloracion?.estado === 'vencida').map((g) => g.clave))
@@ -212,7 +210,7 @@ export function GaleriaPage() {
               {faltan
                 .map(
                   (g) =>
-                    `${g.titulo} del ${formatFecha(g.consulta!.fecha_hora)} (debía ser el ${
+                    `${g.titulo} del ${formatFecha(g.consulta!.fecha)} (debía ser el ${
                       g.revaloracion?.estado === 'vencida' ? formatFecha(g.revaloracion.fecha) : ''
                     })`,
                 )
@@ -243,13 +241,13 @@ export function GaleriaPage() {
                 <select
                   aria-label="Tipo de procedimiento"
                   value={tipo}
-                  onChange={(e) => setTipo(e.target.value as typeof tipo)}
+                  onChange={(e) => setTipo(e.target.value)}
                   className={selectCls}
                 >
-                  <option value="todos">Todos los tipos</option>
+                  <option value="todos">Todos los productos</option>
                   {tipos.map((t) => (
                     <option key={t} value={t}>
-                      {TIPO_LABEL[t]}
+                      {t}
                     </option>
                   ))}
                 </select>

@@ -1,59 +1,42 @@
-import { api, ApiError } from '@/lib/api'
-import type {
-  Alergia,
-  Consentimiento,
-  Consulta,
-  ConsultaInput,
-  HistoriaClinica,
-  HistoriaClinicaInput,
-  Medico,
-  Pagina,
-  PacienteResumen,
-} from './tipos'
-import * as mock from './mock'
+import { ApiError } from '@/lib/api'
+import { backend } from '@/lib/backend'
+import type { HistoriaIn, NotaIn } from '@/lib/esquemas'
 
-/** Con VITE_USAR_MOCK=true las pantallas usan datos de prueba mientras el backend no está listo. */
-const USA_MOCK = import.meta.env.VITE_USAR_MOCK === 'true'
+export { mensajeDeError } from '@/lib/api'
 
-/** Servicios que consumen las pantallas del expediente: un método por endpoint (back/docs/api/expediente.md). */
+/** Servicios de las pantallas del expediente (lib/backend.ts, con los datos tal como los da el backend). */
 export const expedienteApi = {
-  paciente: (id: number) => (USA_MOCK ? mock.paciente(id) : api.get<PacienteResumen>(`/pacientes/${id}`)),
+  paciente: (id: number) => backend.pacientes.ver(id),
 
-  consultas: (id: number, limit = 20, offset = 0) =>
-    USA_MOCK
-      ? mock.consultas(id)
-      : api.get<Pagina<Consulta>>(`/pacientes/${id}/consultas?limit=${limit}&offset=${offset}`),
+  /** Notas de evolución (consultas), de la más reciente a la más antigua. */
+  consultas: (id: number) => backend.notas.listar(id),
 
-  alergias: (id: number) => (USA_MOCK ? mock.alergias(id) : api.get<Alergia[]>(`/pacientes/${id}/alergias`)),
+  consentimientos: (id: number) => backend.consentimientos.listar(id),
 
-  consentimientos: (id: number) =>
-    USA_MOCK
-      ? mock.consentimientos(id)
-      : api.get<Consentimiento[]>(`/pacientes/${id}/consentimientos?vigente=true`),
+  crearConsulta: (id: number, body: NotaIn) => backend.notas.crear(id, body),
 
-  crearConsulta: (id: number, body: ConsultaInput) =>
-    USA_MOCK ? mock.crearConsulta(id, body) : api.post<Consulta>(`/pacientes/${id}/consultas`, body),
+  /** Próxima revaloración programada del paciente (agenda), o null. */
+  proximaRevaloracion: async (id: number) => {
+    const ahora = new Date().toISOString()
+    const citas = await backend.citas.listar({ paciente_id: id, estado: 'programada', desde: ahora })
+    return citas.find((c) => c.tipo === 'revaloracion') ?? null
+  },
 
-  historiaClinica: (id: number) =>
-    USA_MOCK ? mock.historia(id) : api.get<HistoriaClinica>(`/pacientes/${id}/historia-clinica`),
+  programarRevaloracion: (pacienteId: number, fecha_hora: string) =>
+    backend.citas.crear({ paciente_id: pacienteId, fecha_hora, tipo: 'revaloracion' }),
 
-  guardarHistoriaClinica: (id: number, body: HistoriaClinicaInput) =>
-    USA_MOCK
-      ? mock.guardarHistoria(id, body)
-      : api.put<HistoriaClinica>(`/pacientes/${id}/historia-clinica`, body),
+  /** null si el paciente todavía no tiene historia clínica (el backend responde 404). */
+  historiaClinica: async (id: number) => {
+    try {
+      return await backend.historiaClinica.ver(id)
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) return null
+      throw err
+    }
+  },
 
-  medicoActual: () => (USA_MOCK ? mock.medico() : api.get<Medico>('/usuarios/me')),
-}
+  guardarHistoriaClinica: (id: number, body: HistoriaIn, existe: boolean) =>
+    existe ? backend.historiaClinica.editar(id, body) : backend.historiaClinica.crear(id, body),
 
-/** Texto para el usuario a partir de un error de la API ({ "detail": "..." } o texto plano). */
-export function mensajeDeError(err: unknown, porDefecto: string): string {
-  if (!(err instanceof ApiError)) return porDefecto
-  try {
-    const cuerpo = JSON.parse(err.message) as { detail?: unknown }
-    if (typeof cuerpo.detail === 'string') return cuerpo.detail
-    if (Array.isArray(cuerpo.detail)) return 'Revisa los campos marcados.'
-  } catch {
-    /* el backend respondió texto plano */
-  }
-  return err.message || porDefecto
+  medicoActual: () => backend.auth.yo(),
 }

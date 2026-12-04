@@ -1,0 +1,138 @@
+/**
+ * Un método por endpoint del backend, con los tipos del backend (lib/esquemas.ts).
+ * Las pantallas llaman a estos métodos; no se usa `fetch` directo ni se traducen datos.
+ * Rutas: back/docs/api/openapi.json (o http://localhost:8000/docs con el backend corriendo).
+ */
+import { api } from './api'
+import type {
+  Angulo,
+  Cita,
+  CitaIn,
+  CitaUpdate,
+  Consentimiento,
+  ConsentimientoIn,
+  EventoBitacora,
+  Fotografia,
+  HistoriaClinica,
+  HistoriaIn,
+  LoginIn,
+  Nota,
+  NotaIn,
+  Paciente,
+  PacienteIn,
+  PacienteListItem,
+  PacienteUpdate,
+  RegistroIn,
+  SesionFoto,
+  SesionFotoIn,
+  TokenOut,
+  Usuario,
+  UsuarioUpdate,
+} from './esquemas'
+
+/** Arma "?a=1&b=2" omitiendo los valores vacíos. */
+function consulta(params: Record<string, string | number | boolean | null | undefined>): string {
+  const q = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') q.set(k, String(v))
+  const texto = q.toString()
+  return texto ? `?${texto}` : ''
+}
+
+export const backend = {
+  auth: {
+    login: (datos: LoginIn) => api.post<TokenOut>('/auth/login', datos),
+    registro: (datos: RegistroIn) => api.post<Usuario>('/auth/registro', datos),
+    /** Médico con sesión iniciada. */
+    yo: () => api.get<Usuario>('/auth/me'),
+    /** 403 si la contraseña no es la del médico con sesión (salir del modo captura, cambiar contraseña). */
+    verificarContrasena: (contraseña: string) => api.post<{ valida: boolean }>('/auth/verificar-contrasena', { contraseña }),
+  },
+
+  usuarios: {
+    ver: (id: number) => api.get<Usuario>(`/usuarios/${id}`),
+    /** Solo el propio perfil. Incluye `contraseña` para cambiarla. */
+    editar: (id: number, cambios: UsuarioUpdate) => api.patch<Usuario>(`/usuarios/${id}`, cambios),
+  },
+
+  pacientes: {
+    /** `activo`: true = activos (por defecto en el backend), false = dados de baja. */
+    listar: (filtros: { q?: string; activo?: boolean; limit?: number; offset?: number } = {}) =>
+      api.get<PacienteListItem[]>(`/pacientes${consulta(filtros)}`),
+    ver: (id: number) => api.get<Paciente>(`/pacientes/${id}`),
+    crear: (datos: PacienteIn) => api.post<Paciente>('/pacientes', datos),
+    /** `activo: false` da de baja (nunca se borra). */
+    editar: (id: number, cambios: PacienteUpdate) => api.patch<Paciente>(`/pacientes/${id}`, cambios),
+  },
+
+  historiaClinica: {
+    /** 404 si el paciente todavía no tiene historia clínica. */
+    ver: (pacienteId: number) => api.get<HistoriaClinica>(`/pacientes/${pacienteId}/historia-clinica`),
+    crear: (pacienteId: number, datos: HistoriaIn) =>
+      api.post<HistoriaClinica>(`/pacientes/${pacienteId}/historia-clinica`, datos),
+    editar: (pacienteId: number, datos: HistoriaIn) =>
+      api.patch<HistoriaClinica>(`/pacientes/${pacienteId}/historia-clinica`, datos),
+  },
+
+  notas: {
+    /** Notas de evolución (consultas) del paciente, de la más reciente a la más antigua. */
+    listar: (pacienteId: number) => api.get<Nota[]>(`/pacientes/${pacienteId}/notas`),
+    ver: (id: number) => api.get<Nota>(`/notas/${id}`),
+    /** Las notas no se editan: una corrección es una nota nueva con `corrige_nota_id`. */
+    crear: (pacienteId: number, datos: NotaIn) => api.post<Nota>(`/pacientes/${pacienteId}/notas`, datos),
+  },
+
+  consentimientos: {
+    listar: (pacienteId: number) => api.get<Consentimiento[]>(`/pacientes/${pacienteId}/consentimientos`),
+    crear: (pacienteId: number, datos: ConsentimientoIn) =>
+      api.post<Consentimiento>(`/pacientes/${pacienteId}/consentimientos`, datos),
+    /** PNG de la firma (`firma_url` del consentimiento). Solo con sesión iniciada. */
+    firma: (consentimiento: Consentimiento) => api.blob(consentimiento.firma_url),
+  },
+
+  fotos: {
+    /** Sesiones con sus fotos, de la más antigua a la más nueva. */
+    sesiones: (pacienteId: number) => api.get<SesionFoto[]>(`/pacientes/${pacienteId}/sesiones-foto`),
+    /** 403 si el paciente no autorizó fotografías. */
+    crearSesion: (pacienteId: number, datos: SesionFotoIn) =>
+      api.post<SesionFoto>(`/pacientes/${pacienteId}/sesiones-foto`, datos),
+    /** Una foto por ángulo en cada sesión (409 si se repite). */
+    subir: (sesionId: number, angulo: Angulo, archivo: Blob) => {
+      const datos = new FormData()
+      datos.append('angulo', angulo)
+      datos.append('archivo', archivo, `${angulo}.jpg`)
+      return api.post<Fotografia>(`/sesiones-foto/${sesionId}/fotografias`, datos)
+    },
+    /** Imagen (`archivo_url` de la foto). Solo con sesión iniciada; queda en la bitácora. */
+    imagen: (foto: Fotografia) => api.blob(foto.archivo_url),
+  },
+
+  citas: {
+    listar: (filtros: { desde?: string; hasta?: string; paciente_id?: number; estado?: string; limit?: number; offset?: number } = {}) =>
+      api.get<Cita[]>(`/citas${consulta(filtros)}`),
+    revaloracionesPendientes: () => api.get<Cita[]>('/citas/revaloraciones-pendientes'),
+    crear: (datos: CitaIn) => api.post<Cita>('/citas', datos),
+    editar: (id: number, cambios: CitaUpdate) => api.patch<Cita>(`/citas/${id}`, cambios),
+  },
+
+  bitacora: {
+    listar: (filtros: {
+      paciente_id?: number
+      usuario_id?: number
+      accion?: 'consulta' | 'alta' | 'modificacion'
+      desde?: string
+      hasta?: string
+      limit?: number
+      offset?: number
+    } = {}) => api.get<EventoBitacora[]>(`/bitacora${consulta(filtros)}`),
+  },
+
+  captura: {
+    /** El médico entrega la tablet al paciente. */
+    iniciar: (pacienteId: number) =>
+      api.post<{ sesion_id: string; paciente: Paciente }>(`/captura/sesiones/${pacienteId}/iniciar`),
+    guardarFicha: (sesionId: string, ficha: PacienteUpdate) => api.put<Paciente>(`/captura/sesiones/${sesionId}/ficha`, ficha),
+    /** El médico recupera la tablet con su contraseña (403 si es incorrecta). */
+    finalizar: (sesionId: string, contraseña: string) =>
+      api.post<unknown>(`/captura/sesiones/${sesionId}/finalizar`, { contraseña }),
+  },
+}

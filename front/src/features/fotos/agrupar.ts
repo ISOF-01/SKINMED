@@ -1,5 +1,4 @@
-import type { Consulta } from '@/features/expediente/tipos'
-import type { SesionFoto } from './tipos'
+import type { Nota, SesionFoto } from '@/lib/esquemas'
 import { diasHasta, fechaLocal, sumarDias } from '@/lib/utils'
 
 /** La revaloración se programa a los 15 días del procedimiento (regla del consultorio). */
@@ -12,8 +11,8 @@ export type EstadoRevaloracion =
 
 export interface GrupoProcedimiento {
   clave: string
-  /** Consulta con procedimientos; null = sesiones que no se pueden ligar a ningún procedimiento */
-  consulta: Consulta | null
+  /** Consulta (nota de evolución) con procedimientos; null = sesiones que no se pueden ligar a ningún procedimiento */
+  consulta: Nota | null
   titulo: string
   /** Fotos de antes del procedimiento (la sesión ligada a su consulta) */
   antes: SesionFoto | null
@@ -34,12 +33,12 @@ const MS_DIA = 86_400_000
  */
 export function agruparPorProcedimiento(
   sesiones: SesionFoto[],
-  consultas: Consulta[],
+  consultas: Nota[],
   hoy: Date = new Date(),
 ): GrupoProcedimiento[] {
   const procedimientos = consultas
     .filter((c) => c.procedimientos.length > 0)
-    .sort((a, b) => a.fecha_hora.localeCompare(b.fecha_hora))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha))
 
   const grupos = new Map<number, GrupoProcedimiento>(
     procedimientos.map((c) => [
@@ -47,7 +46,7 @@ export function agruparPorProcedimiento(
       {
         clave: `consulta-${c.id}`,
         consulta: c,
-        titulo: [...new Set(c.procedimientos.map((p) => p.nombre))].join(' · '),
+        titulo: [...new Set(c.procedimientos.map((p) => p.producto))].join(' · '),
         antes: null,
         revaloraciones: [],
         revaloracion: null,
@@ -57,25 +56,25 @@ export function agruparPorProcedimiento(
   const sueltas: SesionFoto[] = []
 
   for (const s of [...sesiones].sort((a, b) => a.fecha.localeCompare(b.fecha))) {
-    const ligada = procedimientos.find((c) => s.nota_id !== null && c.nota.id === s.nota_id)
+    const ligada = procedimientos.find((c) => s.nota_id !== null && c.id === s.nota_id)
     if (ligada) {
       const g = grupos.get(ligada.id)!
       if (!g.antes) g.antes = s
       else g.revaloraciones.push(s)
       continue
     }
-    const anterior = [...procedimientos].reverse().find((c) => dia(c.fecha_hora) <= dia(s.fecha))
+    const anterior = [...procedimientos].reverse().find((c) => dia(c.fecha) <= dia(s.fecha))
     if (!anterior) {
       sueltas.push(s)
       continue
     }
     const g = grupos.get(anterior.id)!
-    if (!g.antes && dia(anterior.fecha_hora) === dia(s.fecha)) g.antes = s
+    if (!g.antes && dia(anterior.fecha) === dia(s.fecha)) g.antes = s
     else g.revaloraciones.push(s)
   }
 
   for (const g of grupos.values()) {
-    const fechaProc = new Date(g.consulta!.fecha_hora)
+    const fechaProc = new Date(g.consulta!.fecha)
     const primera = g.revaloraciones[0]
     if (primera) {
       g.revaloracion = { estado: 'hecha', dias: Math.round((Date.parse(primera.fecha) - fechaProc.getTime()) / MS_DIA) }
@@ -117,10 +116,11 @@ export function estadoDe(g: GrupoProcedimiento): Exclude<FiltroEstado, 'todos'> 
   }
 }
 
-export const tiposDe = (g: GrupoProcedimiento) => [...new Set(g.consulta?.procedimientos.map((p) => p.tipo) ?? [])]
+/** Productos aplicados (toxina, ácido hialurónico, láser…), para los filtros de la galería. */
+export const tiposDe = (g: GrupoProcedimiento) => [...new Set(g.consulta?.procedimientos.map((p) => p.producto) ?? [])]
 
 export const anioDe = (g: GrupoProcedimiento) =>
-  g.consulta ? new Date(g.consulta.fecha_hora).getFullYear() : null
+  g.consulta ? new Date(g.consulta.fecha).getFullYear() : null
 
 /** Texto sin acentos y en minúsculas, para buscar "acido" y encontrar "Ácido". */
 export const normalizar = (t: string) =>
@@ -129,12 +129,12 @@ export const normalizar = (t: string) =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
 
-/** Busca en el nombre del procedimiento, el motivo, la zona y el producto. */
+/** Busca en el nombre del procedimiento, el diagnóstico, la zona y el producto. */
 export function coincide(g: GrupoProcedimiento, busqueda: string): boolean {
   const q = normalizar(busqueda.trim())
   if (!q) return true
   const c = g.consulta
-  const texto = [g.titulo, c?.motivo, ...(c?.procedimientos.flatMap((p) => [p.zona, p.producto]) ?? [])].join(' ')
+  const texto = [g.titulo, c?.diagnostico, ...(c?.procedimientos.flatMap((p) => [p.zona, p.producto]) ?? [])].join(' ')
   return normalizar(texto).includes(q)
 }
 
@@ -142,6 +142,6 @@ export function coincide(g: GrupoProcedimiento, busqueda: string): boolean {
 export function ordenar(grupos: GrupoProcedimiento[]): GrupoProcedimiento[] {
   const peso = (g: GrupoProcedimiento) => (!g.consulta ? 2 : g.revaloracion?.estado === 'vencida' ? 0 : 1)
   return [...grupos].sort(
-    (a, b) => peso(a) - peso(b) || (b.consulta?.fecha_hora ?? '').localeCompare(a.consulta?.fecha_hora ?? ''),
+    (a, b) => peso(a) - peso(b) || (b.consulta?.fecha ?? '').localeCompare(a.consulta?.fecha ?? ''),
   )
 }

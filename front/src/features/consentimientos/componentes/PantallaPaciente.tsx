@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { USA_MOCK } from '../api'
 
 /** Marco del modo paciente: pantalla completa, sin menú; encabezado y botones siempre visibles. */
 export function PantallaPaciente({ paso, children, acciones }: { paso: string; children: ReactNode; acciones: ReactNode }) {
@@ -10,7 +9,6 @@ export function PantallaPaciente({ paso, children, acciones }: { paso: string; c
           SKIN<span className="text-rosa-700">MED</span>
         </span>
         <span className="text-sm text-gris-700">
-          {USA_MOCK && <span className="mr-3 rounded-full bg-aviso-bg px-2.5 py-0.5 text-xs text-aviso">Datos de prueba</span>}
           {paso}
         </span>
       </header>

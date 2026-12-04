@@ -1,6 +1,17 @@
 import type { Tratamiento } from './tipos'
 
 /**
+ * Nombre con el que se guarda el tratamiento en el backend (ConsentimientoIn.tratamiento y
+ * ProcedimientoIn.producto). Una sola lista para que la consulta encuentre su consentimiento.
+ */
+export const TRATAMIENTO: Record<Tratamiento, string> = {
+  botox: 'Toxina botulínica',
+  relleno: 'Ácido hialurónico',
+  laser: 'Láser fraccionado',
+  otro: 'Otro procedimiento',
+}
+
+/**
  * Textos DE EJEMPLO tomados del prototipo. El Dr. Alcaraz todavía no los aprueba:
  * no deben usarse con pacientes reales.
  */
