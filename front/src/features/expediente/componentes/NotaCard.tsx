@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { Lock } from 'lucide-react'
 import type { Nota } from '@/features/expediente/tipos'
 import { Badge } from '@/components/ui/badge'
@@ -30,6 +31,8 @@ export function NotaCard({
     consulta.temperatura_c && `${consulta.temperatura_c} °C`,
     consulta.peso_kg && `${consulta.peso_kg} kg`,
   ].filter(Boolean)
+  // Las notas ligadas se abren en la pestaña Consultas (ConsultasPage hace scroll a `#nota-N`).
+  const enlaceNota = (n: number) => `/pacientes/${consulta.paciente_id}/consultas#nota-${n}`
   return (
     <article id={`nota-${consulta.id}`} className="scroll-mt-6 rounded-md border border-gris-100 p-4">
       <header className="flex flex-wrap items-start justify-between gap-2 border-b border-gris-100 pb-3">
@@ -47,13 +50,9 @@ export function NotaCard({
       {consulta.corrige_nota_id && (
         <p className="mt-3 text-xs font-semibold text-aviso">
           Corrige la nota{' '}
-          {compacta ? (
-            <>#{consulta.corrige_nota_id}</>
-          ) : (
-            <a href={`#nota-${consulta.corrige_nota_id}`} className="underline">
-              #{consulta.corrige_nota_id}
-            </a>
-          )}
+          <Link to={enlaceNota(consulta.corrige_nota_id)} className="underline">
+            #{consulta.corrige_nota_id}
+          </Link>
         </p>
       )}
       {corregidaPor.length > 0 && (
@@ -62,9 +61,9 @@ export function NotaCard({
           {corregidaPor.map((n, i) => (
             <span key={n}>
               {i > 0 && ', '}
-              <a href={`#nota-${n}`} className="underline">
+              <Link to={enlaceNota(n)} className="underline">
                 nota #{n}
-              </a>
+              </Link>
             </span>
           ))}
         </p>

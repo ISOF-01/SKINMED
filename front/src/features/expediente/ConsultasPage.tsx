@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router'
+import { useEffect } from 'react'
+import { Link, useLocation, useParams } from 'react-router'
 import { PenLine } from 'lucide-react'
 import { expedienteApi } from '@/features/expediente/api'
 import { useAsync } from '@/lib/useAsync'
@@ -17,6 +18,13 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 export function ConsultasPage() {
   const id = Number(useParams().id)
   const estado = useAsync(() => Promise.all([expedienteApi.paciente(id), expedienteApi.consultas(id)]), [id])
+  const { hash } = useLocation()
+
+  // Enlaces "Corrige la nota #N" / "Corregida por": al cargar las notas, lleva a la nota indicada en `#nota-N`.
+  useEffect(() => {
+    if (estado.status === 'ok' && hash)
+      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' })
+  }, [estado.status, hash])
 
   if (estado.status === 'loading') return <Cargando />
   if (estado.status === 'error') return <ErrorCarga error={estado.error} onReintentar={estado.recargar} />

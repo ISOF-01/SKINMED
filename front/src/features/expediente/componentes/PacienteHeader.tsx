@@ -34,14 +34,16 @@ export function PacienteHeader({ paciente, acciones = true }: { paciente: Pacien
             Alta: <span className="font-mono">{formatFecha(paciente.fecha_registro)}</span>
           </span>
         </p>
-        {/* Chip de alergias (Figma 162:759): siempre visible, también cuando no hay. */}
+        {/* Chip de alergias (Figma 162:759): siempre visible. Vacío = no se capturó, no "sin alergias". */}
         {paciente.alergias?.trim() ? (
           <Badge variant="error" className="mt-3">
             <TriangleAlert className="size-3.5" aria-hidden />
             Alergias: {paciente.alergias}
           </Badge>
         ) : (
-          <Badge className="mt-3 uppercase tracking-wide">Sin alergias conocidas</Badge>
+          <Badge variant="aviso" className="mt-3">
+            <TriangleAlert className="size-3.5" aria-hidden /> Alergias no registradas
+          </Badge>
         )}
       </div>
       {acciones && (
