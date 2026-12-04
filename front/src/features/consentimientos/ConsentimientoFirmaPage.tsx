@@ -6,9 +6,10 @@ import { Callout } from '@/components/ui/callout'
 import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados'
 import { expedienteApi } from '@/features/expediente/api'
 import { useAsync } from '@/lib/useAsync'
+import { nombreCompleto } from '@/features/expediente/tipos'
 import { formatFecha } from '@/lib/utils'
 import { consentimientosApi } from './api'
-import { CARTAS, textoDeCarta } from './cartas'
+import { CARTAS, textoDeCarta, TRATAMIENTO } from './cartas'
 import { PanelFirma } from './componentes/PanelFirma'
 import { PantallaPaciente } from './componentes/PantallaPaciente'
 import type { Firma, Tratamiento } from './tipos'
@@ -43,6 +44,7 @@ export function ConsentimientoFirmaPage() {
     )
   }
   const carta = CARTAS[tratamiento]
+  const nombreTratamiento = TRATAMIENTO[tratamiento]
 
   if (datos.status === 'loading') return <Cargando texto="Cargando tu carta…" />
   if (datos.status === 'error') return <ErrorCarga error={datos.error} onReintentar={datos.recargar} />
@@ -58,11 +60,10 @@ export function ConsentimientoFirmaPage() {
     try {
       await consentimientosApi.guardar(id, {
         tipo: 'tratamiento',
-        tratamiento,
-        titulo: carta.titulo,
+        tratamiento: nombreTratamiento,
         texto_carta: textoDeCarta(carta),
         respuesta: 'acepta',
-        firma: firma.imagen,
+        firma_base64: firma.imagen,
       })
       // replace: el botón "Atrás" no regresa a una carta ya firmada.
       navigate(`/captura/${id}/autorizacion-fotos${window.location.search}`, { replace: true })
@@ -129,7 +130,7 @@ export function ConsentimientoFirmaPage() {
         <div className="flex flex-col gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-gris-700">Paciente</p>
-            <p>{paciente.nombre_completo}</p>
+            <p>{nombreCompleto(paciente)}</p>
           </div>
           <label className="flex min-h-14 cursor-pointer items-center gap-3 text-sm">
             <input
@@ -152,7 +153,7 @@ export function ConsentimientoFirmaPage() {
         </div>
         <PanelFirma
           documento="Consentimiento informado"
-          firmante={paciente.nombre_completo}
+          firmante={nombreCompleto(paciente)}
           firma={firma}
           onChange={setFirma}
           bloqueado={guardando}

@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Callout } from '@/components/ui/callout'
 import { Card, CardTitle } from '@/components/ui/card'
 import { useAsync } from '@/lib/useAsync'
+import { nombreCompleto } from '@/features/expediente/tipos'
 import { cn, fechaLocal, formatFecha } from '@/lib/utils'
 
 type Tomada = { blob: Blob; url: string }
@@ -103,7 +104,7 @@ export function CapturaFotosPage() {
       <div className="min-w-0">
         <h1 className="text-[28px] font-bold">Captura de fotografías</h1>
         <p className="mt-1 text-sm text-gris-500">
-          {paciente.nombre_completo} · <span className="font-mono">{paciente.folio}</span> ·{' '}
+          {nombreCompleto(paciente)} · <span className="font-mono">{paciente.folio}</span> ·{' '}
           {formatFecha(fechaLocal(new Date()))}
         </p>
       </div>
@@ -209,12 +210,12 @@ export function CapturaFotosPage() {
                   className="h-11 rounded-md border border-gris-300 bg-blanco px-3 text-base"
                 >
                   <option value="">Revaloración o seguimiento</option>
-                  {consultas.items
+                  {consultas
                     .filter((c) => c.procedimientos.length > 0)
                     .slice(0, 5)
                     .map((c) => (
-                      <option key={c.id} value={c.nota.id}>
-                        Antes de: {c.procedimientos.map((p) => p.nombre).join(' y ')} ({formatFecha(c.fecha_hora)})
+                      <option key={c.id} value={c.id}>
+                        Antes de: {c.procedimientos.map((p) => `${p.producto} en ${p.zona.toLowerCase()}`).join(' y ')} ({formatFecha(c.fecha)})
                       </option>
                     ))}
                 </select>

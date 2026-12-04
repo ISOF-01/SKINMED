@@ -11,152 +11,101 @@ import { Callout } from '@/components/ui/callout'
 import { Card, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Field } from '@/components/ui/label'
-import { PillGroup, Segmented } from '@/components/ui/segmented'
 import { Textarea } from '@/components/ui/textarea'
-import { cn, formatFecha, parseDecimal } from '@/lib/utils'
+import { formatFecha, parseDecimal } from '@/lib/utils'
 import { errorDeRango } from '@/features/expediente/rangos'
-import type {
-  Antecedente,
-  ExploracionFisica,
-  Fototipo,
-  HistoriaClinicaInput,
-  Pronostico,
-  TipoPiel,
-} from '@/features/expediente/tipos'
+import type { HistoriaClinica, HistoriaIn } from '@/features/expediente/tipos'
 
-type GrupoAntecedentes = 'heredofamiliares' | 'personales_patologicos' | 'no_patologicos'
-const SI_NO = [
-  { value: 'si' as const, label: 'Sí' },
-  { value: 'no' as const, label: 'No' },
-]
-const FOTOTIPOS: Fototipo[] = ['I', 'II', 'III', 'IV', 'V', 'VI']
-const PIELES: { value: TipoPiel; label: string }[] = [
-  { value: 'normal', label: 'Normal' },
-  { value: 'seca', label: 'Seca' },
-  { value: 'grasa', label: 'Grasa' },
-  { value: 'mixta', label: 'Mixta' },
-  { value: 'sensible', label: 'Sensible' },
-]
+/**
+ * Historia clínica (GET/POST/PATCH /pacientes/{id}/historia-clinica). Los campos son los de HistoriaIn del
+ * backend. Los antecedentes son texto libre mientras el backend no tenga la estructura del formato en papel
+ * (ver el issue de backend).
+ */
+type CampoTexto =
+  | 'antecedentes_heredofamiliares'
+  | 'antecedentes_patologicos'
+  | 'antecedentes_no_patologicos'
+  | 'antecedentes_gineco_obstetricos'
+  | 'padecimiento_actual'
+  | 'presion_arterial'
+  | 'exploracion_fisica'
+  | 'diagnostico'
+  | 'plan_tratamiento'
+  | 'pronostico'
+type CampoNum = 'frecuencia_cardiaca' | 'frecuencia_respiratoria' | 'temperatura_c' | 'peso_kg' | 'talla_cm'
 
-/** Campos numéricos de la exploración: se editan como texto y se convierten al guardar. */
-type CampoNum = 'frecuencia_cardiaca' | 'frecuencia_respiratoria' | 'temperatura_c' | 'peso_kg' | 'talla_m'
+const ANTECEDENTES: { clave: CampoTexto; label: string; ayuda?: string }[] = [
+  { clave: 'antecedentes_heredofamiliares', label: 'Heredofamiliares', ayuda: 'Diabetes, hipertensión, cáncer… y en quién.' },
+  { clave: 'antecedentes_patologicos', label: 'Personales patológicos', ayuda: 'Enfermedades, cirugías, alergias, medicamentos.' },
+  { clave: 'antecedentes_no_patologicos', label: 'Personales no patológicos', ayuda: 'Tabaquismo, alcohol, actividad física, exposición solar.' },
+  { clave: 'antecedentes_gineco_obstetricos', label: 'Gineco-obstétricos', ayuda: 'Embarazo y lactancia contraindican toxina y rellenos.' },
+]
 const CAMPOS_NUM: { clave: CampoNum; label: string; unidad: string; entero?: boolean }[] = [
   { clave: 'frecuencia_cardiaca', label: 'Frec. cardiaca', unidad: 'lpm', entero: true },
   { clave: 'frecuencia_respiratoria', label: 'Frec. respiratoria', unidad: 'rpm', entero: true },
   { clave: 'temperatura_c', label: 'Temperatura', unidad: '°C' },
   { clave: 'peso_kg', label: 'Peso', unidad: 'kg' },
-  { clave: 'talla_m', label: 'Talla', unidad: 'm' },
+  { clave: 'talla_cm', label: 'Talla', unidad: 'cm', entero: true },
 ]
-const textosNum = (e: ExploracionFisica) =>
-  Object.fromEntries(
-    CAMPOS_NUM.map((c) => [c.clave, e[c.clave] === null ? '' : String(e[c.clave])]),
-  ) as Record<CampoNum, string>
+const TEXTOS: CampoTexto[] = [
+  ...ANTECEDENTES.map((a) => a.clave),
+  'padecimiento_actual',
+  'presion_arterial',
+  'exploracion_fisica',
+  'diagnostico',
+  'plan_tratamiento',
+  'pronostico',
+]
 
-const siNo = (v: boolean | null) => (v === null ? null : v ? 'si' : 'no')
+type Formulario = Record<CampoTexto | CampoNum, string>
 
-function ListaAntecedentes({
-  items,
-  onChange,
-  alergiasEncabezado,
-}: {
-  items: Antecedente[]
-  onChange: (i: number, a: Antecedente) => void
-  /** Alergias registradas del paciente (las que muestra el encabezado), para cotejar. */
-  alergiasEncabezado?: string
-}) {
-  return (
-    <div className="divide-y divide-gris-100">
-      {items.map((a, i) => (
-        <div key={a.clave} className="py-3 first:pt-0 last:pb-0">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-semibold">{a.etiqueta}</span>
-            <Segmented
-              ariaLabel={a.etiqueta}
-              options={SI_NO}
-              value={siNo(a.presente)}
-              onChange={(v) =>
-                onChange(i, { ...a, presente: v === 'si', detalle: v === 'si' ? a.detalle : null })
-              }
-            />
-          </div>
-          {a.presente && (
-            <Input
-              aria-label={`Detalle de ${a.etiqueta}`}
-              placeholder="Especifica"
-              value={a.detalle ?? ''}
-              className={cn('mt-2', a.clave === 'alergias' && 'border-error')}
-              onChange={(e) => onChange(i, { ...a, detalle: e.target.value })}
-            />
-          )}
-          {a.clave === 'alergias' && a.presente && (
-            <p className="mt-1 text-xs text-gris-700">
-              Registradas en el expediente: {alergiasEncabezado || 'ninguna'}. Verifica que coincidan.
-            </p>
-          )}
-        </div>
-      ))}
-    </div>
-  )
+function aFormulario(h: HistoriaClinica | null): Formulario {
+  const f = {} as Formulario
+  for (const c of TEXTOS) f[c] = h?.[c] ?? ''
+  for (const c of CAMPOS_NUM) f[c.clave] = h?.[c.clave] == null ? '' : String(h[c.clave])
+  return f
+}
+
+function aHistoriaIn(f: Formulario): HistoriaIn {
+  const body: HistoriaIn = {}
+  for (const c of TEXTOS) body[c] = f[c].trim() || null
+  for (const c of CAMPOS_NUM) body[c.clave] = parseDecimal(f[c.clave])
+  return body
 }
 
 export function HistoriaClinicaPage() {
   const id = Number(useParams().id)
   const navigate = useNavigate()
-  const datos = useAsync(
-    () => Promise.all([expedienteApi.paciente(id), expedienteApi.historiaClinica(id)]),
-    [id],
-  )
-  const [form, setForm] = useState<HistoriaClinicaInput | null>(null)
-  const [estado, setEstado] = useState<{ tipo: 'idle' | 'guardando' | 'ok' | 'error'; msg?: string }>({
-    tipo: 'idle',
-  })
+  const datos = useAsync(() => Promise.all([expedienteApi.paciente(id), expedienteApi.historiaClinica(id)]), [id])
+  const [form, setForm] = useState<Formulario | null>(null)
+  const [guardada, setGuardada] = useState<HistoriaClinica | null>(null)
+  const [estado, setEstado] = useState<{ tipo: 'idle' | 'guardando' | 'ok' | 'error'; msg?: string }>({ tipo: 'idle' })
   const [intentado, setIntentado] = useState(false)
-  const [nums, setNums] = useState<Record<CampoNum, string> | null>(null)
 
-  // Depende de `historia` (referencia estable), no de `datos`: así el formulario se llena una sola vez
-  // por carga y lo que escribe el médico no se sobrescribe.
-  const historia = datos.status === 'ok' ? datos.data[1] : null
+  // El formulario se llena una sola vez por carga; lo que escribe el médico no se sobrescribe.
+  const cargada = datos.status === 'ok' ? datos.data : null
   useEffect(() => {
-    if (historia) {
-      const h = historia
-      setNums(textosNum(h.exploracion_fisica))
-      setForm({
-        heredofamiliares: h.heredofamiliares,
-        personales_patologicos: h.personales_patologicos,
-        no_patologicos: h.no_patologicos,
-        gineco_obstetricos: h.gineco_obstetricos,
-        exploracion_fisica: h.exploracion_fisica,
-        diagnostico: h.diagnostico,
-        plan_tratamiento: h.plan_tratamiento,
-        pronostico: h.pronostico,
-      })
+    if (cargada) {
+      setGuardada(cargada[1])
+      setForm(aFormulario(cargada[1]))
     }
-  }, [historia])
+  }, [cargada])
 
-  if (datos.status === 'loading' || (datos.status === 'ok' && (!form || !nums)))
-    return <Cargando texto="Cargando historia clínica…" />
+  if (datos.status === 'loading' || (datos.status === 'ok' && !form)) return <Cargando texto="Cargando historia clínica…" />
   if (datos.status === 'error') return <ErrorCarga error={datos.error} onReintentar={datos.recargar} />
   const [paciente] = datos.data
-  const h = historia!
   const f = form!
-  const n = nums!
 
-  const setGrupo = (g: GrupoAntecedentes) => (i: number, a: Antecedente) =>
-    setForm({ ...f, [g]: f[g].map((x, j) => (j === i ? a : x)) })
-  const setExp = (cambio: Partial<ExploracionFisica>) =>
-    setForm({ ...f, exploracion_fisica: { ...f.exploracion_fisica, ...cambio } })
-  const numInvalidos = CAMPOS_NUM.filter((c) => errorDeRango(c.clave, n[c.clave]) !== null)
-  const peso_kg = parseDecimal(n.peso_kg)
-  const talla_m = parseDecimal(n.talla_m)
-  const imc =
-    peso_kg && talla_m && Number.isFinite(peso_kg) && Number.isFinite(talla_m)
-      ? (peso_kg / (talla_m * talla_m)).toFixed(1)
-      : ''
-  const faltantes =
-    !f.diagnostico.trim() ||
-    !f.plan_tratamiento.trim() ||
-    !f.exploracion_fisica.descripcion.trim() ||
-    numInvalidos.length > 0
+  const cambiar = (campo: keyof Formulario, valor: string) => {
+    setForm({ ...f, [campo]: valor })
+    if (estado.tipo === 'ok') setEstado({ tipo: 'idle' })
+  }
+  const numInvalidos = CAMPOS_NUM.filter((c) => errorDeRango(c.clave, f[c.clave]) !== null)
+  const peso = parseDecimal(f.peso_kg)
+  const talla = parseDecimal(f.talla_cm)
+  const imc = peso && talla && Number.isFinite(peso) && Number.isFinite(talla) ? (peso / (talla / 100) ** 2).toFixed(1) : ''
+  const presionInvalida = f.presion_arterial.trim() !== '' && !/^\d{2,3}\/\d{2,3}$/.test(f.presion_arterial.trim())
+  const faltantes = !f.diagnostico.trim() || !f.plan_tratamiento.trim() || numInvalidos.length > 0 || presionInvalida
 
   async function guardar(e: FormEvent) {
     e.preventDefault()
@@ -164,14 +113,22 @@ export function HistoriaClinicaPage() {
     if (faltantes) return
     setEstado({ tipo: 'guardando' })
     try {
-      const exploracion_fisica = { ...f.exploracion_fisica }
-      for (const c of CAMPOS_NUM) exploracion_fisica[c.clave] = parseDecimal(n[c.clave])
-      await expedienteApi.guardarHistoriaClinica(id, { ...f, exploracion_fisica })
+      setGuardada(await expedienteApi.guardarHistoriaClinica(id, aHistoriaIn(f), guardada !== null))
       setEstado({ tipo: 'ok' })
     } catch (err) {
       setEstado({ tipo: 'error', msg: mensajeDeError(err, 'No se pudo guardar.') })
     }
   }
+
+  const areaTexto = (campo: CampoTexto, rows = 3, invalido = false) => (
+    <Textarea
+      rows={rows}
+      value={f[campo]}
+      onChange={(e) => cambiar(campo, e.target.value)}
+      aria-invalid={invalido}
+      className="aria-invalid:border-error"
+    />
+  )
 
   return (
     <>
@@ -185,13 +142,13 @@ export function HistoriaClinicaPage() {
       <PacienteHeader paciente={paciente} />
       <ExpedienteTabs pacienteId={id} />
 
-      {h.capturada_por_paciente_en && (
-        <Callout
-          tipo="exito"
-          className="mt-4"
-          titulo={`Capturada por el paciente en tablet el ${formatFecha(h.capturada_por_paciente_en)}`}
-        >
-          Revisada por {h.actualizado_por.nombre}. Cada cambio queda en la bitácora.
+      {guardada ? (
+        <Callout tipo="info" className="mt-4" titulo={`Elaborada el ${formatFecha(guardada.fecha)} por ${guardada.medico.nombre}`}>
+          Cada cambio queda en la bitácora.
+        </Callout>
+      ) : (
+        <Callout tipo="aviso" className="mt-4" titulo="Este paciente todavía no tiene historia clínica">
+          Llénala y guárdala para crearla.
         </Callout>
       )}
 
@@ -199,73 +156,24 @@ export function HistoriaClinicaPage() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-6">
             <Card>
-              <CardTitle className="mb-4">Antecedentes heredofamiliares</CardTitle>
-              <ListaAntecedentes items={f.heredofamiliares} onChange={setGrupo('heredofamiliares')} />
-            </Card>
-            <Card>
-              <CardTitle className="mb-4">Antecedentes personales patológicos</CardTitle>
-              <ListaAntecedentes
-                items={f.personales_patologicos}
-                onChange={setGrupo('personales_patologicos')}
-                alergiasEncabezado={paciente.alergias.map((a) => a.sustancia).join(', ')}
-              />
-            </Card>
-            <Card>
-              <CardTitle className="mb-4">Antecedentes no patológicos</CardTitle>
-              <ListaAntecedentes items={f.no_patologicos} onChange={setGrupo('no_patologicos')} />
-            </Card>
-            {f.gineco_obstetricos && (
-              <Card>
-                <CardTitle className="mb-4">Gineco-obstétricos</CardTitle>
-                <div className="flex flex-wrap gap-6">
-                  <Field label="Última menstruación">
-                    <Input
-                      type="date"
-                      className="font-mono"
-                      value={f.gineco_obstetricos.fecha_ultima_menstruacion ?? ''}
-                      onChange={(e) =>
-                        setForm({
-                          ...f,
-                          gineco_obstetricos: {
-                            ...f.gineco_obstetricos!,
-                            fecha_ultima_menstruacion: e.target.value || null,
-                          },
-                        })
-                      }
-                    />
+              <CardTitle className="mb-4">Antecedentes</CardTitle>
+              <div className="flex flex-col gap-4">
+                {ANTECEDENTES.map((a) => (
+                  <Field key={a.clave} label={a.label} ayuda={a.ayuda}>
+                    {areaTexto(a.clave, 2)}
                   </Field>
-                  <Field label="Embarazo actual">
-                    <Segmented
-                      ariaLabel="Embarazo actual"
-                      options={SI_NO}
-                      value={siNo(f.gineco_obstetricos.embarazo_actual)}
-                      onChange={(v) =>
-                        setForm({
-                          ...f,
-                          gineco_obstetricos: { ...f.gineco_obstetricos!, embarazo_actual: v === 'si' },
-                        })
-                      }
-                    />
-                  </Field>
-                  <Field label="Lactancia">
-                    <Segmented
-                      ariaLabel="Lactancia"
-                      options={SI_NO}
-                      value={siNo(f.gineco_obstetricos.lactancia)}
-                      onChange={(v) =>
-                        setForm({
-                          ...f,
-                          gineco_obstetricos: { ...f.gineco_obstetricos!, lactancia: v === 'si' },
-                        })
-                      }
-                    />
-                  </Field>
-                </div>
-                <p className="mt-3 text-xs text-gris-500">
-                  Embarazo y lactancia contraindican toxina y rellenos.
+                ))}
+              </div>
+              {paciente.alergias && (
+                <p className="mt-3 text-xs text-gris-700">
+                  Alergias registradas en el expediente: {paciente.alergias}. Verifica que coincidan.
                 </p>
-              </Card>
-            )}
+              )}
+            </Card>
+            <Card>
+              <CardTitle className="mb-4">Padecimiento actual</CardTitle>
+              {areaTexto('padecimiento_actual', 4)}
+            </Card>
           </div>
 
           <div className="flex min-w-0 flex-col gap-6">
@@ -275,8 +183,10 @@ export function HistoriaClinicaPage() {
                 <Field label="Tensión arterial">
                   <Input
                     unidad="mmHg"
-                    value={f.exploracion_fisica.tension_arterial ?? ''}
-                    onChange={(e) => setExp({ tension_arterial: e.target.value || null })}
+                    placeholder="120/80"
+                    value={f.presion_arterial}
+                    invalid={presionInvalida}
+                    onChange={(e) => cambiar('presion_arterial', e.target.value)}
                   />
                 </Field>
                 {CAMPOS_NUM.map((c) => (
@@ -284,9 +194,9 @@ export function HistoriaClinicaPage() {
                     <Input
                       unidad={c.unidad}
                       inputMode={c.entero ? 'numeric' : 'decimal'}
-                      value={n[c.clave]}
-                      invalid={errorDeRango(c.clave, n[c.clave]) !== null}
-                      onChange={(e) => setNums({ ...n, [c.clave]: e.target.value })}
+                      value={f[c.clave]}
+                      invalid={errorDeRango(c.clave, f[c.clave]) !== null}
+                      onChange={(e) => cambiar(c.clave, e.target.value)}
                     />
                   </Field>
                 ))}
@@ -294,65 +204,29 @@ export function HistoriaClinicaPage() {
                   <Input readOnly value={imc} className="font-mono" />
                 </Field>
               </div>
-              <Field label="Fototipo (Fitzpatrick)" className="mt-4">
-                <PillGroup
-                  ariaLabel="Fototipo"
-                  value={f.exploracion_fisica.fototipo}
-                  onChange={(v) => setExp({ fototipo: v })}
-                  options={FOTOTIPOS.map((x) => ({ value: x, label: x }))}
-                />
-              </Field>
-              <Field label="Tipo de piel" className="mt-4">
-                <PillGroup
-                  ariaLabel="Tipo de piel"
-                  value={f.exploracion_fisica.tipo_piel}
-                  onChange={(v) => setExp({ tipo_piel: v })}
-                  options={PIELES}
-                />
-              </Field>
-              <Field label="Exploración de la zona" requerido className="mt-4">
-                <Textarea
-                  rows={4}
-                  value={f.exploracion_fisica.descripcion}
-                  onChange={(e) => setExp({ descripcion: e.target.value })}
-                  aria-invalid={intentado && !f.exploracion_fisica.descripcion.trim()}
-                  className="aria-invalid:border-error"
-                />
+              <Field label="Exploración de la zona" className="mt-4" ayuda="Fototipo, tipo de piel y hallazgos.">
+                {areaTexto('exploracion_fisica', 4)}
               </Field>
             </Card>
 
             <Card>
               <CardTitle className="mb-4">Diagnóstico y tratamiento</CardTitle>
               <Field label="Diagnóstico" requerido>
-                <Textarea
-                  rows={2}
-                  className="min-h-0 aria-invalid:border-error"
-                  value={f.diagnostico}
-                  aria-invalid={intentado && !f.diagnostico.trim()}
-                  onChange={(e) => setForm({ ...f, diagnostico: e.target.value })}
-                />
+                {areaTexto('diagnostico', 2, intentado && !f.diagnostico.trim())}
               </Field>
               <Field label="Plan de tratamiento" requerido className="mt-4">
-                <Textarea
-                  rows={4}
-                  className="aria-invalid:border-error"
-                  value={f.plan_tratamiento}
-                  aria-invalid={intentado && !f.plan_tratamiento.trim()}
-                  onChange={(e) => setForm({ ...f, plan_tratamiento: e.target.value })}
-                />
+                {areaTexto('plan_tratamiento', 4, intentado && !f.plan_tratamiento.trim())}
               </Field>
               <Field label="Pronóstico" className="mt-4">
                 <select
                   className="h-11 w-full rounded-md border border-gris-300 bg-blanco px-3 text-sm focus:border-azul-600 focus:outline-none focus:ring-2 focus:ring-azul-100"
-                  value={f.pronostico ?? ''}
-                  onChange={(e) =>
-                    setForm({ ...f, pronostico: (e.target.value || null) as Pronostico | null })
-                  }
+                  value={f.pronostico}
+                  onChange={(e) => cambiar('pronostico', e.target.value)}
                 >
                   <option value="">Sin definir</option>
-                  <option value="bueno">Bueno</option>
-                  <option value="reservado">Reservado</option>
-                  <option value="malo">Malo</option>
+                  <option value="Bueno">Bueno</option>
+                  <option value="Reservado">Reservado</option>
+                  <option value="Malo">Malo</option>
                 </select>
               </Field>
             </Card>
@@ -360,9 +234,7 @@ export function HistoriaClinicaPage() {
         </div>
 
         <div className="mt-6 flex flex-col items-end gap-3">
-          {estado.tipo === 'ok' && (
-            <Callout tipo="exito" titulo="Historia clínica guardada" className="w-full lg:w-1/2" />
-          )}
+          {estado.tipo === 'ok' && <Callout tipo="exito" titulo="Historia clínica guardada" className="w-full lg:w-1/2" />}
           {estado.tipo === 'error' && (
             <Callout tipo="aviso" titulo="No se guardó" className="w-full lg:w-1/2">
               {estado.msg}
@@ -370,9 +242,11 @@ export function HistoriaClinicaPage() {
           )}
           {intentado && faltantes && (
             <p className="text-sm text-error">
-              {numInvalidos.length > 0
-                ? `Revisa ${numInvalidos.map((c) => `${c.label.toLowerCase()} (${errorDeRango(c.clave, n[c.clave])})`).join(', ')}.`
-                : 'Completa exploración de la zona, diagnóstico y plan de tratamiento.'}
+              {presionInvalida
+                ? 'Escribe la tensión arterial como 120/80.'
+                : numInvalidos.length > 0
+                  ? `Revisa ${numInvalidos.map((c) => `${c.label.toLowerCase()} (${errorDeRango(c.clave, f[c.clave])})`).join(', ')}.`
+                  : 'Completa diagnóstico y plan de tratamiento.'}
             </p>
           )}
           <div className="flex gap-3">
