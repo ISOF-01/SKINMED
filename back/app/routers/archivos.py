@@ -5,6 +5,7 @@ import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -139,7 +140,7 @@ async def subir_foto(
     if db.scalar(select(Fotografia.id).where(Fotografia.sesion_id == sesion_id, Fotografia.angulo == angulo)):
         raise HTTPException(409, f"Esta sesión ya tiene la foto de '{angulo}'")
     ruta = f"fotos/{sesion.paciente_id}/{sesion.id}/{angulo}.{extension}"
-    storage.guardar(ruta, contenido)
+    await run_in_threadpool(storage.guardar, ruta, contenido)  # la subida al bucket no bloquea al servidor
     foto = Fotografia(sesion_id=sesion_id, angulo=angulo, ruta_archivo=ruta)
     db.add(foto)
     db.flush()
