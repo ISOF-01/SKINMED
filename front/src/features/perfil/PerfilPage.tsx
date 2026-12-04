@@ -4,11 +4,11 @@ import { Card, CardTitle } from '@/components/ui/card'
 import { Callout } from '@/components/ui/callout'
 import { Field } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
-import { api, ApiError } from '@/lib/api'
+import { ApiError } from '@/lib/api'
 import { useAsync } from '@/lib/useAsync'
-import type { UsuarioRegistrado } from '@/features/acceso/api'
+import { backend } from '@/lib/backend'
+import type { Usuario } from '@/lib/esquemas'
 
-const demo = import.meta.env.VITE_USAR_MOCK === 'true'
 const campos = [
   ['actual', 'Contraseña actual'],
   ['nueva', 'Nueva contraseña'],
@@ -16,9 +16,7 @@ const campos = [
 ] as const
 
 export function PerfilPage() {
-  const perfil = useAsync(() => demo
-    ? Promise.resolve({ id: 1, nombre: 'Dr. Zaulo Alcaraz', cedula_profesional: '5833903' })
-    : api.get<Pick<UsuarioRegistrado, 'id' | 'nombre' | 'cedula_profesional'>>('/auth/me'), [])
+  const perfil = useAsync<Usuario>(backend.auth.yo, [])
   const [guardando, setGuardando] = useState(false)
   const [exito, setExito] = useState(false)
   const [error, setError] = useState('')
@@ -28,7 +26,8 @@ export function PerfilPage() {
     if (perfil.status !== 'ok' || guardando || exito) return
     const formulario = event.currentTarget
     const datos = new FormData(formulario)
-    const nueva = datos.get('nueva')
+    const nueva = String(datos.get('nueva') ?? '')
+    const actual = String(datos.get('actual') ?? '')
     setError('')
     if (nueva !== datos.get('confirmacion')) {
       setError('Las contraseñas nuevas deben coincidir.')
@@ -36,10 +35,8 @@ export function PerfilPage() {
     }
     setGuardando(true)
     try {
-      if (!demo) {
-        await api.post('/auth/verificar-contrasena', { contraseña: datos.get('actual') })
-        await api.put(`/usuarios/${perfil.data.id}/contrasena`, { contraseña: nueva })
-      }
+      await backend.auth.verificarContrasena(actual)
+      await backend.usuarios.editar(perfil.data.id, { contraseña: nueva })
       formulario.reset()
       setExito(true)
     } catch (fallo) {
@@ -75,7 +72,7 @@ export function PerfilPage() {
           </fieldset>
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" disabled={guardando || exito}>{guardando ? 'Actualizando…' : 'Actualizar contraseña'}</Button>
-            {exito && <Callout tipo="exito" titulo={demo ? 'Contraseña actualizada (simulación)' : 'Contraseña actualizada'} />}
+            {exito && <Callout tipo="exito" titulo="Contraseña actualizada" />}
           </div>
           {error && <p role="alert" className="text-sm text-error">{error}</p>}
         </form>
