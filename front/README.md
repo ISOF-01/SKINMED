@@ -11,7 +11,7 @@ npm run dev      # http://localhost:5173 (también accesible desde la tablet en 
 npm run build    # revisa tipos y genera la versión de producción
 ```
 
-`VITE_API_URL` en `.env` apunta al backend (por defecto `http://localhost:8000/api`). No hay datos de prueba en el frontend: todas las pantallas usan el backend real. Para trabajar, levanta el backend (`back/README.md`) o apunta `VITE_API_URL` al backend compartido, e inicia sesión con la cuenta de pruebas que comparte el PM.
+`VITE_API_URL` en `.env` apunta al backend (por defecto `http://localhost:8000/api`). No hay datos de prueba en el frontend: todas las pantallas usan el backend real. Se trabaja con el **backend y la base de producción**: pídele a **Jorge** la URL del backend (para `VITE_API_URL`) y la **cuenta de pruebas del médico**. Como es la base real, usa solo la cuenta de pruebas y pacientes de prueba, y nunca corras `pytest` contra producción.
 
 ## Mismo esquema que el backend
 
