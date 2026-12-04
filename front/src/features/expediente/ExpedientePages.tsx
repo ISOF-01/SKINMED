@@ -2,3 +2,5 @@
 export { VistaExpedientePage as ExpedientePage } from './VistaExpedientePage'
 export { HistoriaClinicaPage } from './HistoriaClinicaPage'
 export { NuevaConsultaPage } from './NuevaConsultaPage'
+export { ConsultasPage } from './ConsultasPage'
+export { HistorialPage } from './HistorialPage'
