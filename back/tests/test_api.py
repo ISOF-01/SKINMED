@@ -1,18 +1,19 @@
 """Pruebas de la API contra PostgreSQL real (schema.sql + seed.sql en un esquema temporal por prueba).
-Necesita DATABASE_URL, igual que test_schema.py."""
+Necesita una conexión directa (sin pooler), igual que test_schema.py: ver tests/bd.py."""
 import base64
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event, text
+from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
 
 from app import storage
-from app.database import DATABASE_URL, get_db
+from app.database import get_db
 from app.main import app
 from app.routers import auth as auth_router
 from app.security import hash_password
+from tests.bd import engine_de_pruebas
 
 DB_DIR = Path(__file__).resolve().parent.parent / "db"
 PNG = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 32).decode()
@@ -22,13 +23,7 @@ SCHEMA = "skinmed_api_test"
 
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
-    engine = create_engine(DATABASE_URL)
-
-    @event.listens_for(engine, "connect")
-    def _search_path(dbapi_conn, _):
-        with dbapi_conn.cursor() as cur:
-            cur.execute(f"SET search_path TO {SCHEMA}")
-
+    engine = engine_de_pruebas(SCHEMA)
     with engine.begin() as conn:
         conn.execute(text(f"DROP SCHEMA IF EXISTS {SCHEMA} CASCADE; CREATE SCHEMA {SCHEMA}"))
         for nombre in ("schema.sql", "seed.sql"):

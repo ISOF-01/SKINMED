@@ -4,6 +4,7 @@ Si hay credenciales de Neon Object Storage (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS
 AWS_REGION, que pone `neon deploy`), los archivos van al bucket STORAGE_BUCKET ("uploads"). Si no, van a
 STORAGE_DIR en disco, para que nadie del equipo se quede bloqueado sin cuenta de Neon.
 """
+import logging
 import os
 from pathlib import Path, PurePosixPath
 
@@ -18,6 +19,8 @@ STORAGE_BUCKET = os.getenv("STORAGE_BUCKET", "uploads")
 PNG = b"\x89PNG\r\n\x1a\n"
 JPEG = b"\xff\xd8\xff"
 TIPOS = {"png": "image/png", "jpg": "image/jpeg"}
+
+VARIABLES_BUCKET = ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_ENDPOINT_URL_S3")
 
 _cliente_s3 = None
 
@@ -36,7 +39,21 @@ def tipo_de(ruta_relativa: str) -> str:
 
 
 def usa_bucket() -> bool:
-    return bool(STORAGE_BUCKET and os.getenv("AWS_ENDPOINT_URL_S3") and os.getenv("AWS_ACCESS_KEY_ID"))
+    return bool(STORAGE_BUCKET) and all(os.getenv(v) for v in VARIABLES_BUCKET)
+
+
+def avisar_configuracion() -> None:
+    """Se llama al arrancar: deja en el log si los archivos van a disco y por qué."""
+    if usa_bucket():
+        return
+    log = logging.getLogger("uvicorn.error")
+    faltan = [v for v in VARIABLES_BUCKET if not os.getenv(v)]
+    if len(faltan) < len(VARIABLES_BUCKET):
+        log.warning("Bucket a medio configurar, faltan %s: firmas y fotos se guardan en disco (%s).",
+                    ", ".join(faltan), STORAGE_DIR)
+    else:
+        log.warning("Sin credenciales del bucket: firmas y fotos se guardan en disco (%s). "
+                    "Si el servidor borra su disco al reiniciar, se pierden.", STORAGE_DIR)
 
 
 def _s3():

@@ -27,6 +27,7 @@ def s3(monkeypatch):
     monkeypatch.setattr(storage, "STORAGE_BUCKET", "uploads")
     monkeypatch.setenv("AWS_ENDPOINT_URL_S3", "https://s3.ejemplo.invalid")
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "llave-de-prueba")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "secreto-de-prueba")
     monkeypatch.setattr(storage, "_s3", lambda: falso)
     return falso
 
@@ -53,3 +54,17 @@ def test_sin_credenciales_usa_disco(tmp_path, monkeypatch):
     assert not storage.usa_bucket()
     storage.guardar("firmas/1/a.png", b"\x89PNG\r\n\x1a\n")
     assert (tmp_path / "firmas/1/a.png").is_file() and storage.leer("firmas/1/a.png").startswith(b"\x89PNG")
+
+
+def test_sin_llave_secreta_usa_disco(s3, monkeypatch):
+    monkeypatch.delenv("AWS_SECRET_ACCESS_KEY", raising=False)
+    assert not storage.usa_bucket()
+
+
+def test_avisa_si_el_bucket_esta_a_medias(monkeypatch, caplog):
+    monkeypatch.setattr(storage, "STORAGE_BUCKET", "uploads")
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "llave-de-prueba")
+    monkeypatch.delenv("AWS_SECRET_ACCESS_KEY", raising=False)
+    monkeypatch.delenv("AWS_ENDPOINT_URL_S3", raising=False)
+    storage.avisar_configuracion()
+    assert "AWS_SECRET_ACCESS_KEY, AWS_ENDPOINT_URL_S3" in caplog.text

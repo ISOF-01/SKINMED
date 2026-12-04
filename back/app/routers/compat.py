@@ -2,6 +2,7 @@ import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -148,7 +149,7 @@ async def crear_sesion_con_fotos(
         if extension is None:
             raise HTTPException(422, f"La foto '{angulo}' debe ser JPG o PNG")
         ruta = f"fotos/{paciente_id}/{sesion.id}/{angulo}.{extension}"
-        storage.guardar(ruta, contenido)
+        await run_in_threadpool(storage.guardar, ruta, contenido)  # la subida al bucket no bloquea al servidor
         db.add(Fotografia(sesion_id=sesion.id, angulo=angulo, ruta_archivo=ruta))
 
     registrar(db, usuario, "alta", "sesiones_foto", sesion.id, paciente_id)
