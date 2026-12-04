@@ -9,7 +9,7 @@ import { useAsync } from '@/lib/useAsync'
 import { nombreCompleto } from '@/features/expediente/tipos'
 import { formatFecha } from '@/lib/utils'
 import { consentimientosApi } from './api'
-import { CARTAS, textoDeCarta, TRATAMIENTO } from './cartas'
+import { CARTAS, ENCABEZADO_CARTA, parrafosDeCarta, textoDeCarta, TRATAMIENTO, type DatosCarta } from './cartas'
 import { PanelFirma } from './componentes/PanelFirma'
 import { PantallaPaciente } from './componentes/PantallaPaciente'
 import type { Firma, Tratamiento } from './tipos'
@@ -49,6 +49,12 @@ export function ConsentimientoFirmaPage() {
   if (datos.status === 'loading') return <Cargando texto="Cargando tu carta…" />
   if (datos.status === 'error') return <ErrorCarga error={datos.error} onReintentar={datos.recargar} />
   const [paciente, medico] = datos.data
+  const datosCarta: DatosCarta = {
+    paciente: nombreCompleto(paciente),
+    medico: medico.nombre,
+    cedula: medico.cedula_profesional,
+    tratamiento: nombreTratamiento,
+  }
 
   const guardando = envio === 'guardando'
   const puedeEnviar = leida && firma.estado === 'confirmada' && !guardando
@@ -61,7 +67,7 @@ export function ConsentimientoFirmaPage() {
       await consentimientosApi.guardar(id, {
         tipo: 'tratamiento',
         tratamiento: nombreTratamiento,
-        texto_carta: textoDeCarta(carta),
+        texto_carta: textoDeCarta(datosCarta),
         respuesta: 'acepta',
         firma_base64: firma.imagen,
       })
@@ -111,18 +117,15 @@ export function ConsentimientoFirmaPage() {
         aria-label="Carta de consentimiento"
         className="overflow-y-auto rounded-lg border border-gris-100 bg-blanco p-6"
       >
-        <h1 className="text-2xl font-bold">Consentimiento informado</h1>
-        <p className="mt-2 text-sm text-gris-700">
-          {carta.procedimiento} · {medico.nombre}
+        <h1 className="text-2xl font-bold">{ENCABEZADO_CARTA.titulo}</h1>
+        <p className="mt-1 font-semibold">{ENCABEZADO_CARTA.subtitulo}</p>
+        <p className="mt-2 font-mono text-sm text-gris-700">
+          {carta.procedimiento} · {paciente.folio} · {formatFecha(new Date().toISOString())}
         </p>
-        <p className="mt-1 font-mono text-sm">
-          {paciente.folio} · {formatFecha(new Date().toISOString())}
-        </p>
-        {carta.secciones.map((s) => (
-          <section key={s.titulo} className="mt-4">
-            <h2 className="text-lg font-semibold">{s.titulo}</h2>
-            <p className="mt-1">{s.texto}</p>
-          </section>
+        {parrafosDeCarta(datosCarta).map((texto, i) => (
+          <p key={i} className="mt-3 leading-relaxed">
+            {texto}
+          </p>
         ))}
       </article>
 

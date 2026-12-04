@@ -13,7 +13,7 @@ import { useAsync } from '@/lib/useAsync'
 import { cn, formatFecha, formatHora } from '@/lib/utils'
 import { backend } from '@/lib/backend'
 import { consentimientosApi } from './api'
-import { CARTAS, TEXTO_PENDIENTE, textoDeCarta } from './cartas'
+import { CARTAS } from './cartas'
 import { tituloDe, type CartaFirmada, type Tratamiento } from './tipos'
 
 /** Una etiqueta "Firmada" no basta: una autorización firmada puede ser un "No". */
@@ -62,16 +62,11 @@ function FirmarEnTablet({ pacienteId }: { pacienteId: number }) {
           value={tratamiento}
           onChange={(e) => setTratamiento(e.target.value as Tratamiento)}
         >
-          {Object.entries(CARTAS).map(([clave, c]) => {
-            // No se firma una carta sin texto aprobado por el médico.
-            const pendiente = textoDeCarta(c).includes(TEXTO_PENDIENTE)
-            return (
-              <option key={clave} value={clave} disabled={pendiente}>
-                {c.procedimiento}
-                {pendiente && ' · pendiente de aprobar'}
-              </option>
-            )
-          })}
+          {Object.entries(CARTAS).map(([clave, c]) => (
+            <option key={clave} value={clave}>
+              {c.procedimiento}
+            </option>
+          ))}
         </select>
       </label>
       <Button
