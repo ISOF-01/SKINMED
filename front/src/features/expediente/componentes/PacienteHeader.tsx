@@ -1,58 +1,53 @@
 import { Link } from 'react-router'
 import { Plus, TriangleAlert } from 'lucide-react'
-import type { PacienteResumen } from '@/features/expediente/tipos'
+import { edad, nombreCompleto, type Paciente } from '@/features/expediente/tipos'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { formatFecha, iniciales } from '@/lib/utils'
 
-const SEXO = { F: 'Femenino', M: 'Masculino', Otro: 'Otro' } as const
-const ESTADO = {
-  activo: { label: 'Activo', variant: 'exito' },
-  revaloracion: { label: 'Revaloración', variant: 'aviso' },
-  alta: { label: 'Alta', variant: 'neutral' },
-} as const
+const SEXO = { F: 'Femenino', M: 'Masculino', O: 'Otro' } as const
 
 /** Encabezado del paciente con alergias siempre visibles (guía: Encabezado de expediente + Chip de alergias) */
-export function PacienteHeader({
-  paciente,
-  acciones = true,
-}: {
-  paciente: PacienteResumen
-  acciones?: boolean
-}) {
-  const estado = ESTADO[paciente.estado]
+export function PacienteHeader({ paciente, acciones = true }: { paciente: Paciente; acciones?: boolean }) {
+  const nombre = nombreCompleto(paciente)
+  const anios = edad(paciente.fecha_nacimiento)
   return (
-    <Card className="flex flex-col gap-5 md:flex-row md:items-start">
+    <Card className="flex flex-wrap items-start gap-5">
       <div
         className="flex size-14 shrink-0 items-center justify-center rounded-full bg-rosa-100 font-display text-lg font-bold text-rosa-700"
         aria-hidden
       >
-        {iniciales(paciente.nombre_completo)}
+        {iniciales(nombre)}
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-bold md:text-[28px]">{paciente.nombre_completo}</h1>
-          <Badge variant={estado.variant}>{estado.label}</Badge>
+          <h1 className="text-2xl font-bold md:text-[28px]">{nombre}</h1>
+          {paciente.activo ? <Badge variant="exito">Activo</Badge> : <Badge>Dado de baja</Badge>}
         </div>
         <p className="mt-1 font-mono text-sm text-gris-700">{paciente.folio}</p>
         <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-gris-700">
-          <span>{paciente.edad} años</span>
-          <span>{SEXO[paciente.sexo]}</span>
-          <span>Tel. {paciente.telefono}</span>
+          {anios !== null && <span>{anios} años</span>}
+          {paciente.sexo && <span>{SEXO[paciente.sexo]}</span>}
+          {paciente.telefono && <span>Tel. {paciente.telefono}</span>}
           <span>
             Alta: <span className="font-mono">{formatFecha(paciente.fecha_registro)}</span>
           </span>
         </p>
-        {paciente.alergias.length > 0 && (
+        {/* Chip de alergias (Figma 162:759): siempre visible. Vacío = no se capturó, no "sin alergias". */}
+        {paciente.alergias?.trim() ? (
           <Badge variant="error" className="mt-3">
             <TriangleAlert className="size-3.5" aria-hidden />
-            Alergias: {paciente.alergias.map((a) => a.sustancia).join(' · ')}
+            Alergias: {paciente.alergias}
+          </Badge>
+        ) : (
+          <Badge variant="aviso" className="mt-3">
+            <TriangleAlert className="size-3.5" aria-hidden /> Alergias no registradas
           </Badge>
         )}
       </div>
       {acciones && (
-        <div className="flex gap-3 md:shrink-0">
+        <div className="flex basis-full gap-3 lg:basis-auto lg:shrink-0">
           <Button variant="outline" asChild>
             <Link to={`/captura/${paciente.id}`}>Modo captura</Link>
           </Button>

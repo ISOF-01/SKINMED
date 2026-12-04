@@ -1,18 +1,19 @@
 """Pruebas de la API contra PostgreSQL real (schema.sql + seed.sql en un esquema temporal por prueba).
-Necesita DATABASE_URL, igual que test_schema.py."""
+Necesita una conexión directa (sin pooler), igual que test_schema.py: ver tests/bd.py."""
 import base64
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event, text
+from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
 
 from app import storage
-from app.database import DATABASE_URL, get_db
+from app.database import get_db
 from app.main import app
 from app.routers import auth as auth_router
 from app.security import hash_password
+from tests.bd import engine_de_pruebas
 
 DB_DIR = Path(__file__).resolve().parent.parent / "db"
 PNG = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 32).decode()
@@ -22,13 +23,7 @@ SCHEMA = "skinmed_api_test"
 
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
-    engine = create_engine(DATABASE_URL)
-
-    @event.listens_for(engine, "connect")
-    def _search_path(dbapi_conn, _):
-        with dbapi_conn.cursor() as cur:
-            cur.execute(f"SET search_path TO {SCHEMA}")
-
+    engine = engine_de_pruebas(SCHEMA)
     with engine.begin() as conn:
         conn.execute(text(f"DROP SCHEMA IF EXISTS {SCHEMA} CASCADE; CREATE SCHEMA {SCHEMA}"))
         for nombre in ("schema.sql", "seed.sql"):
@@ -46,6 +41,7 @@ def client(tmp_path, monkeypatch):
 
     app.dependency_overrides[get_db] = _get_db
     monkeypatch.setattr(storage, "STORAGE_DIR", tmp_path / "storage")
+    monkeypatch.setattr(storage, "STORAGE_BUCKET", "")  # las pruebas nunca escriben en el bucket real
     monkeypatch.setattr(auth_router, "CODIGO_REGISTRO", None)
     with TestClient(app, base_url="http://testserver/api") as c:  # las rutas cuelgan de /api
         yield c
@@ -177,7 +173,7 @@ def test_fotos_exigen_consentimiento_y_un_angulo_por_sesion(client, auth):
     # el paciente 2 solo tiene consentimiento de tratamiento
     assert client.post("/pacientes/2/sesiones-foto", headers=auth, json={}).status_code == 403
     client.post("/pacientes/2/consentimientos", headers=auth, json={
-        "tipo": "fotografia", "texto_carta": "Autorizo", "firma_base64": PNG})
+        "tipo": "fotografia", "respuesta": "acepta", "texto_carta": "Autorizo", "firma_base64": PNG})
     sesion = client.post("/pacientes/2/sesiones-foto", headers=auth, json={"nota_id": 2})
     assert sesion.status_code == 201
     sid = sesion.json()["id"]
@@ -193,6 +189,28 @@ def test_fotos_exigen_consentimiento_y_un_angulo_por_sesion(client, auth):
     assert subir("perfil_derecho", b"esto no es una imagen").status_code == 422
     galeria = client.get("/pacientes/2/sesiones-foto", headers=auth).json()
     assert len(galeria) == 1 and len(galeria[0]["fotografias"]) == 1
+
+
+def test_autorizacion_de_fotos_depende_de_la_ultima_respuesta(client, auth):
+    base = {"tipo": "fotografia", "texto_carta": "Autorización", "firma_base64": PNG}
+    firmar = lambda **extra: client.post("/pacientes/4/consentimientos", headers=auth, json={**base, **extra})
+    abrir = lambda: client.post("/pacientes/4/sesiones-foto", headers=auth, json={})
+    assert firmar().status_code == 422  # sin respuesta no se registra
+    assert firmar(respuesta="quizá").status_code == 422
+    r = firmar(respuesta="rechaza")
+    assert r.status_code == 201 and r.json()["respuesta"] == "rechaza" and r.json()["medico_nombre"]
+    assert client.get(r.json()["firma_url"]).status_code == 401  # la firma exige sesión
+    assert abrir().status_code == 403
+    assert firmar(respuesta="acepta").status_code == 201
+    sesion = abrir()
+    assert sesion.status_code == 201
+    assert firmar(respuesta="rechaza").status_code == 201  # cambia de opinión
+    assert abrir().status_code == 403
+    r = client.post(f"/sesiones-foto/{sesion.json()['id']}/fotografias", headers=auth,
+                    data={"angulo": "frente"}, files={"archivo": ("f.jpg", JPG, "image/jpeg")})
+    assert r.status_code == 403  # tampoco en una sesión ya abierta
+    r = client.post("/pacientes/4/sesiones-fotos", headers=auth, files={"frente": ("f.jpg", JPG, "image/jpeg")})
+    assert r.status_code == 403  # ni por la ruta de compatibilidad
 
 
 def test_galeria_del_seed_y_archivo_faltante(client, auth):

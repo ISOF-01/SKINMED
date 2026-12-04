@@ -2,13 +2,14 @@ import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app import storage
 from app.database import get_db
-from app.models import Cita, Consentimiento, Fotografia, SesionFoto, Usuario
+from app.models import Cita, Fotografia, SesionFoto, Usuario
 from app.routers.archivos import MAX_FOTO, galeria, ver_foto
 from app.routers.clinico import _historia, crear_historia, crear_nota, editar_historia, listar_notas
 from app.routers.pacientes import editar as editar_paciente
@@ -27,7 +28,7 @@ from app.schemas import (
     VerificarIn,
 )
 from app.security import hash_password, usuario_actual, verify_password
-from app.utils import obtener_paciente, registrar
+from app.utils import exigir_autorizacion_fotos, obtener_paciente, registrar
 
 router = APIRouter(tags=["Compatibilidad Repo"])
 
@@ -129,13 +130,7 @@ async def crear_sesion_con_fotos(
     usuario: Usuario = Depends(usuario_actual),
 ):
     obtener_paciente(db, paciente_id, escritura=True)
-    autorizado = db.scalar(
-        select(Consentimiento.id)
-        .where(Consentimiento.paciente_id == paciente_id, Consentimiento.tipo == "fotografia")
-        .limit(1)
-    )
-    if autorizado is None:
-        raise HTTPException(403, "El paciente no tiene un consentimiento de fotografía firmado")
+    exigir_autorizacion_fotos(db, paciente_id)
 
     archivos = [("frente", frente), ("perfil_derecho", perfil_derecho), ("perfil_izquierdo", perfil_izquierdo)]
     enviados = [(angulo, archivo) for angulo, archivo in archivos if archivo is not None]
@@ -154,7 +149,7 @@ async def crear_sesion_con_fotos(
         if extension is None:
             raise HTTPException(422, f"La foto '{angulo}' debe ser JPG o PNG")
         ruta = f"fotos/{paciente_id}/{sesion.id}/{angulo}.{extension}"
-        storage.guardar(ruta, contenido)
+        await run_in_threadpool(storage.guardar, ruta, contenido)  # la subida al bucket no bloquea al servidor
         db.add(Fotografia(sesion_id=sesion.id, angulo=angulo, ruta_archivo=ruta))
 
     registrar(db, usuario, "alta", "sesiones_foto", sesion.id, paciente_id)

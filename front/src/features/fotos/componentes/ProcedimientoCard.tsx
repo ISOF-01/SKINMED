@@ -109,7 +109,8 @@ export function ProcedimientoCard({
           <span className="block font-display text-lg font-semibold">{grupo.titulo}</span>
           {consulta ? (
             <span className="block truncate text-sm text-gris-500">
-              <span className="font-mono">{formatFecha(consulta.fecha_hora)}</span> · {consulta.motivo}
+              <span className="font-mono">{formatFecha(consulta.fecha)}</span>
+              {consulta.diagnostico && <> · {consulta.diagnostico}</>}
             </span>
           ) : (
             <span className="block text-sm text-gris-500">{revaloraciones.length} sesiones sin consulta ligada</span>
@@ -148,7 +149,7 @@ export function ProcedimientoCard({
             titulo={consulta ? (i === 0 ? 'Revaloración' : `Seguimiento ${i + 1}`) : 'Sesión'}
             detalle={
               consulta
-                ? `${formatFecha(s.fecha)} · ${Math.round((Date.parse(s.fecha) - Date.parse(consulta.fecha_hora)) / 86_400_000)} días después`
+                ? `${formatFecha(s.fecha)} · ${Math.round((Date.parse(s.fecha) - Date.parse(consulta.fecha)) / 86_400_000)} días después`
                 : `${formatFecha(s.fecha)} ${formatHora(s.fecha)}`
             }
             sesion={s}

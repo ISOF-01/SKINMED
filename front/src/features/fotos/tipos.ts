@@ -1,32 +1,10 @@
 /**
- * Contratos de fotografías clínicas (back/docs/endpoints.md y back/app/schemas.py: SesionFotoOut, FotografiaOut).
- * Nombres en snake_case para coincidir 1:1 con el backend FastAPI.
+ * Fotografías clínicas: los datos son los del backend (lib/esquemas.ts: SesionFoto, Fotografia, SesionFotoIn).
+ * Aquí solo quedan las constantes de la interfaz (ángulos y sus textos).
  */
+import type { Angulo } from '@/lib/esquemas'
 
-export type Angulo = 'frente' | 'perfil_derecho' | 'perfil_izquierdo'
-
-export interface Fotografia {
-  id: number
-  sesion_id: number
-  angulo: Angulo
-  creado_en: string
-  /** Ruta relativa a la API, p. ej. "/fotografias/7/archivo" (requiere sesión iniciada) */
-  archivo_url: string
-}
-
-export interface SesionFoto {
-  id: number
-  paciente_id: number
-  medico_id: number
-  /** Nota de la consulta a la que pertenece la sesión (opcional) */
-  nota_id: number | null
-  fecha: string
-  fotografias: Fotografia[]
-}
-
-export interface SesionFotoInput {
-  nota_id: number | null
-}
+export type { Angulo, Fotografia, SesionFoto, SesionFotoIn as SesionFotoInput } from '@/lib/esquemas'
 
 /** Los 3 ángulos de cada sesión, en el orden de toma (regla de negocio). */
 export const ANGULOS: { valor: Angulo; label: string; corto: string; indicacion: string }[] = [

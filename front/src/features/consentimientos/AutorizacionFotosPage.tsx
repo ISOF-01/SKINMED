@@ -6,6 +6,7 @@ import { Segmented } from '@/components/ui/segmented'
 import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados'
 import { expedienteApi } from '@/features/expediente/api'
 import { useAsync } from '@/lib/useAsync'
+import { nombreCompleto } from '@/features/expediente/tipos'
 import { cn } from '@/lib/utils'
 import { consentimientosApi } from './api'
 import { AUTORIZACION_FOTOS as TEXTO, textoDeAutorizacion } from './cartas'
@@ -65,10 +66,9 @@ export function AutorizacionFotosPage() {
       await consentimientosApi.guardar(id, {
         tipo: 'fotografia',
         tratamiento: null,
-        titulo: TEXTO.titulo,
         texto_carta: textoDeAutorizacion(),
         respuesta,
-        firma: firma.imagen,
+        firma_base64: firma.imagen,
       })
       // Sigue la salida del modo captura (pantalla de Carlos).
       navigate(`/captura/${id}`, { replace: true })
@@ -114,7 +114,7 @@ export function AutorizacionFotosPage() {
         <div className="flex flex-col gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-gris-700">Paciente</p>
-            <p>{paciente.nombre_completo}</p>
+            <p>{nombreCompleto(paciente)}</p>
           </div>
           <div>
             <p className="mb-2">{TEXTO.pregunta}</p>
@@ -141,7 +141,7 @@ export function AutorizacionFotosPage() {
         </div>
         <PanelFirma
           documento="Autorización de fotografías"
-          firmante={paciente.nombre_completo}
+          firmante={nombreCompleto(paciente)}
           firma={firma}
           onChange={setFirma}
           bloqueado={guardando}

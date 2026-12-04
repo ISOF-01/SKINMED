@@ -6,7 +6,7 @@ export const RANGOS = {
   frecuencia_respiratoria: { min: 6, max: 60, unidad: 'rpm' },
   temperatura_c: { min: 34, max: 43, unidad: '°C' },
   peso_kg: { min: 2, max: 350, unidad: 'kg' },
-  talla_m: { min: 0.4, max: 2.5, unidad: 'm' },
+  talla_cm: { min: 30, max: 250, unidad: 'cm' },
 } as const
 
 export type CampoRango = keyof typeof RANGOS

@@ -92,10 +92,12 @@ CREATE TABLE consentimientos (
     medico_id    INTEGER NOT NULL REFERENCES usuarios (id),
     tipo         VARCHAR(20) NOT NULL CHECK (tipo IN ('tratamiento', 'fotografia')),
     tratamiento  VARCHAR(150),
+    respuesta    VARCHAR(10) CHECK (respuesta IN ('acepta', 'rechaza')),
     texto_carta  TEXT NOT NULL,
     firma_ruta   VARCHAR(255) NOT NULL,  -- signature PNG lives in file storage
     fecha_firma  TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CHECK (tipo = 'fotografia' OR tratamiento IS NOT NULL)
+    CHECK (tipo = 'fotografia' OR tratamiento IS NOT NULL),
+    CONSTRAINT ck_consentimientos_respuesta_foto CHECK (tipo <> 'fotografia' OR respuesta IS NOT NULL)
 );
 CREATE INDEX ix_consentimientos_paciente ON consentimientos (paciente_id, tipo);
 

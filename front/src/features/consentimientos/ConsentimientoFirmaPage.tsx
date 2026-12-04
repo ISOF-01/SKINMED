@@ -6,9 +6,10 @@ import { Callout } from '@/components/ui/callout'
 import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados'
 import { expedienteApi } from '@/features/expediente/api'
 import { useAsync } from '@/lib/useAsync'
+import { nombreCompleto } from '@/features/expediente/tipos'
 import { formatFecha } from '@/lib/utils'
 import { consentimientosApi } from './api'
-import { CARTAS, textoDeCarta } from './cartas'
+import { CARTAS, ENCABEZADO_CARTA, parrafosDeCarta, textoDeCarta, TRATAMIENTO, type DatosCarta } from './cartas'
 import { PanelFirma } from './componentes/PanelFirma'
 import { PantallaPaciente } from './componentes/PantallaPaciente'
 import type { Firma, Tratamiento } from './tipos'
@@ -43,10 +44,17 @@ export function ConsentimientoFirmaPage() {
     )
   }
   const carta = CARTAS[tratamiento]
+  const nombreTratamiento = TRATAMIENTO[tratamiento]
 
   if (datos.status === 'loading') return <Cargando texto="Cargando tu carta…" />
   if (datos.status === 'error') return <ErrorCarga error={datos.error} onReintentar={datos.recargar} />
   const [paciente, medico] = datos.data
+  const datosCarta: DatosCarta = {
+    paciente: nombreCompleto(paciente),
+    medico: medico.nombre,
+    cedula: medico.cedula_profesional,
+    tratamiento: nombreTratamiento,
+  }
 
   const guardando = envio === 'guardando'
   const puedeEnviar = leida && firma.estado === 'confirmada' && !guardando
@@ -58,11 +66,10 @@ export function ConsentimientoFirmaPage() {
     try {
       await consentimientosApi.guardar(id, {
         tipo: 'tratamiento',
-        tratamiento,
-        titulo: carta.titulo,
-        texto_carta: textoDeCarta(carta),
+        tratamiento: nombreTratamiento,
+        texto_carta: textoDeCarta(datosCarta),
         respuesta: 'acepta',
-        firma: firma.imagen,
+        firma_base64: firma.imagen,
       })
       // replace: el botón "Atrás" no regresa a una carta ya firmada.
       navigate(`/captura/${id}/autorizacion-fotos${window.location.search}`, { replace: true })
@@ -110,18 +117,15 @@ export function ConsentimientoFirmaPage() {
         aria-label="Carta de consentimiento"
         className="overflow-y-auto rounded-lg border border-gris-100 bg-blanco p-6"
       >
-        <h1 className="text-2xl font-bold">Consentimiento informado</h1>
-        <p className="mt-2 text-sm text-gris-700">
-          {carta.procedimiento} · {medico.nombre}
+        <h1 className="text-2xl font-bold">{ENCABEZADO_CARTA.titulo}</h1>
+        <p className="mt-1 font-semibold">{ENCABEZADO_CARTA.subtitulo}</p>
+        <p className="mt-2 font-mono text-sm text-gris-700">
+          {carta.procedimiento} · {paciente.folio} · {formatFecha(new Date().toISOString())}
         </p>
-        <p className="mt-1 font-mono text-sm">
-          {paciente.folio} · {formatFecha(new Date().toISOString())}
-        </p>
-        {carta.secciones.map((s) => (
-          <section key={s.titulo} className="mt-4">
-            <h2 className="text-lg font-semibold">{s.titulo}</h2>
-            <p className="mt-1">{s.texto}</p>
-          </section>
+        {parrafosDeCarta(datosCarta).map((texto, i) => (
+          <p key={i} className="mt-3 leading-relaxed">
+            {texto}
+          </p>
         ))}
       </article>
 
@@ -129,7 +133,7 @@ export function ConsentimientoFirmaPage() {
         <div className="flex flex-col gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-gris-700">Paciente</p>
-            <p>{paciente.nombre_completo}</p>
+            <p>{nombreCompleto(paciente)}</p>
           </div>
           <label className="flex min-h-14 cursor-pointer items-center gap-3 text-sm">
             <input
@@ -152,7 +156,7 @@ export function ConsentimientoFirmaPage() {
         </div>
         <PanelFirma
           documento="Consentimiento informado"
-          firmante={paciente.nombre_completo}
+          firmante={nombreCompleto(paciente)}
           firma={firma}
           onChange={setFirma}
           bloqueado={guardando}

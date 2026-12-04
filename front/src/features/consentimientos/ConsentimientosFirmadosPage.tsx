@@ -11,14 +11,15 @@ import { ExpedienteTabs } from '@/features/expediente/componentes/ExpedienteTabs
 import { PacienteHeader } from '@/features/expediente/componentes/PacienteHeader'
 import { useAsync } from '@/lib/useAsync'
 import { cn, formatFecha, formatHora } from '@/lib/utils'
-import { consentimientosApi, USA_MOCK } from './api'
-import { CARTAS, TEXTO_PENDIENTE, textoDeCarta } from './cartas'
-import type { CartaDetalle, CartaFirmada, Tratamiento } from './tipos'
+import { backend } from '@/lib/backend'
+import { consentimientosApi } from './api'
+import { CARTAS } from './cartas'
+import { tituloDe, type CartaFirmada, type Tratamiento } from './tipos'
 
 /** Una etiqueta "Firmada" no basta: una autorización firmada puede ser un "No". */
 function Etiqueta({ carta }: { carta: CartaFirmada }) {
   if (carta.respuesta === 'rechaza') return <Badge variant="aviso">No autorizó</Badge>
-  if (carta.respuesta === null) return <Badge>Respuesta no registrada</Badge>
+  if (carta.tipo === 'fotografia' && carta.respuesta !== 'acepta') return <Badge>Respuesta no registrada</Badge>
   return <Badge variant="exito">Firmada</Badge>
 }
 
@@ -61,16 +62,11 @@ function FirmarEnTablet({ pacienteId }: { pacienteId: number }) {
           value={tratamiento}
           onChange={(e) => setTratamiento(e.target.value as Tratamiento)}
         >
-          {Object.entries(CARTAS).map(([clave, c]) => {
-            // Con el servidor real no se firma una carta sin texto aprobado; en datos de prueba sí se puede ver.
-            const pendiente = !USA_MOCK && textoDeCarta(c).includes(TEXTO_PENDIENTE)
-            return (
-              <option key={clave} value={clave} disabled={pendiente}>
-                {c.procedimiento}
-                {pendiente && ' · pendiente de aprobar'}
-              </option>
-            )
-          })}
+          {Object.entries(CARTAS).map(([clave, c]) => (
+            <option key={clave} value={clave}>
+              {c.procedimiento}
+            </option>
+          ))}
         </select>
       </label>
       <Button
@@ -120,8 +116,8 @@ function Cartas({ pacienteId }: { pacienteId: number }) {
               )}
             >
               <span className="min-w-0">
-                <span className="block text-sm">{c.titulo}</span>
-                <span className="block font-mono text-xs text-gris-700">{fechaYHora(c.firmado_en)}</span>
+                <span className="block text-sm">{tituloDe(c)}</span>
+                <span className="block font-mono text-xs text-gris-700">{fechaYHora(c.fecha_firma)}</span>
               </span>
               <span className="shrink-0">
                 <Etiqueta carta={c} />
@@ -137,7 +133,7 @@ function Cartas({ pacienteId }: { pacienteId: number }) {
 }
 
 function Detalle({ pacienteId, carta }: { pacienteId: number; carta: CartaFirmada }) {
-  const detalle = useAsync(() => consentimientosApi.detalle(pacienteId, carta.id), [pacienteId, carta.id])
+  const firma = useAsync(async () => URL.createObjectURL(await backend.consentimientos.firma(carta)), [carta.id])
   const [descarga, setDescarga] = useState<{ estado: 'lista' | 'descargando' | 'error'; mensaje?: string }>({
     estado: 'lista',
   })
@@ -155,8 +151,8 @@ function Detalle({ pacienteId, carta }: { pacienteId: number; carta: CartaFirmad
   return (
     <Card className="flex max-h-[640px] min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 className="min-w-0 flex-1 basis-60 text-xl font-bold">{carta.titulo}</h2>
-        {detalle.status === 'ok' && (
+        <h2 className="min-w-0 flex-1 basis-60 text-xl font-bold">{tituloDe(carta)}</h2>
+        {(
           <Button variant="outline" onClick={descargar} disabled={descarga.estado === 'descargando'}>
             {descarga.estado === 'descargando'
               ? 'Descargando…'
@@ -171,28 +167,18 @@ function Detalle({ pacienteId, carta }: { pacienteId: number; carta: CartaFirmad
           {descarga.mensaje}
         </Callout>
       )}
-      {detalle.status === 'loading' && <Cargando texto="Cargando la carta…" />}
-      {detalle.status === 'error' && (
-        <div className="flex flex-col items-start gap-4">
-          <Callout tipo="aviso" titulo="No se pudo cargar la carta." className="w-full border-error bg-error-bg">
-            {detalle.error.message}
-          </Callout>
-          <Button onClick={detalle.recargar}>Reintentar</Button>
-        </div>
-      )}
-      {detalle.status === 'ok' && <Contenido carta={detalle.data} />}
+      <Contenido carta={carta} firma={firma.status === 'ok' ? firma.data : null} firmaError={firma.status === 'error'} />
     </Card>
   )
 }
 
-function Contenido({ carta }: { carta: CartaDetalle }) {
+function Contenido({ carta, firma, firmaError }: { carta: CartaFirmada; firma: string | null; firmaError: boolean }) {
   return (
     <div tabIndex={0} aria-label="Texto de la carta" className="min-h-0 flex-1 overflow-y-auto">
       <p className="font-mono text-xs text-gris-700">
-        Firmada el {formatFecha(carta.firmado_en)} a las {formatHora(carta.firmado_en)}
-        {carta.medico && ` · ${carta.medico}`}
+        Firmada el {formatFecha(carta.fecha_firma)} a las {formatHora(carta.fecha_firma)} · {carta.medico_nombre}
       </p>
-      {carta.parrafos.map((p, i) => (
+      {carta.texto_carta.split('\n').map((p, i) => (
         <p key={i} className="mt-3 text-sm">
           {p}
         </p>
@@ -209,16 +195,17 @@ function Contenido({ carta }: { carta: CartaDetalle }) {
         </Callout>
       )}
       <p className="mt-4 text-sm font-semibold">Firma del paciente</p>
-      {carta.firma ? (
+      {firma ? (
         <img
-          src={carta.firma}
+          src={firma}
           alt="Firma del paciente"
           className="mt-2 aspect-[624/300] w-full max-w-md rounded-md border border-azul-600 bg-gris-50"
         />
       ) : (
-        <p className="mt-2 text-sm text-gris-700">La imagen de la firma todavía no se puede cargar.</p>
+        <p className="mt-2 text-sm text-gris-700">
+          {firmaError ? 'No se pudo cargar la imagen de la firma.' : 'Cargando la firma…'}
+        </p>
       )}
-      {USA_MOCK && <p className="mt-3 text-xs text-gris-500">Datos y textos de prueba.</p>}
     </div>
   )
 }
