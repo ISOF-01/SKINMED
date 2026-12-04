@@ -96,7 +96,7 @@ class PacienteOut(Salida):
     nombre: str
     apellidos: str
     fecha_nacimiento: date | None
-    sexo: str | None
+    sexo: Literal["F", "M", "O"] | None
     telefono: str | None
     correo: str | None
     domicilio: str | None
@@ -222,9 +222,9 @@ class ConsentimientoOut(Salida):
     paciente_id: int
     medico_id: int
     medico_nombre: str
-    tipo: str
+    tipo: Literal["tratamiento", "fotografia"]
     tratamiento: str | None
-    respuesta: str | None
+    respuesta: Literal["acepta", "rechaza"] | None
     texto_carta: str
     fecha_firma: datetime
 
@@ -242,7 +242,7 @@ class SesionFotoIn(BaseModel):
 class FotografiaOut(Salida):
     id: int
     sesion_id: int
-    angulo: str
+    angulo: Literal["frente", "perfil_derecho", "perfil_izquierdo"]
     creado_en: datetime
 
     @computed_field
@@ -297,8 +297,8 @@ class CitaOut(Salida):
     paciente_id: int
     medico_id: int
     fecha_hora: datetime
-    tipo: str
-    estado: str
+    tipo: Literal["consulta", "revaloracion"]
+    estado: Literal["programada", "atendida", "cancelada"]
     recordatorio_enviado: bool
     notas: str | None
 
@@ -308,7 +308,7 @@ class BitacoraOut(Salida):
     id: int
     usuario_id: int
     paciente_id: int | None
-    accion: str
+    accion: Literal["consulta", "alta", "modificacion"]
     tabla: str
     registro_id: int | None
     detalle: dict[str, Any] | None
