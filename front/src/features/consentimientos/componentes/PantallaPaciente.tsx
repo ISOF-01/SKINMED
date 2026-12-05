@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
+import { useBloquearAtras } from '@/features/captura/sesionCaptura'
 
 /** Marco del modo paciente: pantalla completa, sin menú; encabezado y botones siempre visibles. */
 export function PantallaPaciente({ paso, children, acciones }: { paso: string; children: ReactNode; acciones: ReactNode }) {
+  // El paciente tiene la tablet: "Atrás" no debe regresar al expediente (issue #28).
+  useBloquearAtras()
   return (
     <div className="flex h-dvh flex-col bg-gris-50">
       <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-gris-100 bg-blanco px-6">
