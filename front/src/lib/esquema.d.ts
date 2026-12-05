@@ -4,6 +4,41 @@
  */
 
 export interface paths {
+    "/api/admin/usuarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Todas las cuentas del sistema */
+        get: operations["listar_usuarios_api_admin_usuarios_get"];
+        put?: never;
+        /** Crea una cuenta (médico o administrador) */
+        post: operations["crear_usuario_api_admin_usuarios_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/usuarios/{usuario_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edita cualquier cuenta: datos, rol, activa/desactiva o pone una contraseña temporal */
+        patch: operations["administrar_usuario_api_admin_usuarios__usuario_id__patch"];
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -472,7 +507,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Edita tu propio perfil. Para cambiar la contraseña pide la actual (403 si no coincide) */
+        /** Edita tu propia cuenta. Cambiar el correo o la contraseña pide la actual (403 si no coincide) */
         patch: operations["editar_usuario_api_usuarios__usuario_id__patch"];
         trace?: never;
     };
@@ -1344,6 +1379,54 @@ export interface components {
             token_type: string;
             usuario: components["schemas"]["UsuarioOut"];
         };
+        /**
+         * UsuarioAdminUpdate
+         * @description Lo que el administrador puede cambiar de cualquier cuenta (incluida la contraseña, sin pedir la anterior).
+         */
+        UsuarioAdminUpdate: {
+            /** Activo */
+            activo?: boolean | null;
+            /** Cedula Profesional */
+            cedula_profesional?: string | null;
+            /**
+             * Contraseña
+             * @description Contraseña nueva (temporal)
+             */
+            "contrase\u00F1a"?: string | null;
+            /** Correo */
+            correo?: string | null;
+            /** Especialidad */
+            especialidad?: string | null;
+            /** Nombre */
+            nombre?: string | null;
+            /** Rol */
+            rol?: ("medico" | "admin") | null;
+        };
+        /**
+         * UsuarioNuevo
+         * @description Cuenta que crea el administrador. La contraseña es temporal: se la da a la persona y ella la cambia.
+         */
+        UsuarioNuevo: {
+            /** Cedula Profesional */
+            cedula_profesional?: string | null;
+            /** Contraseña */
+            "contrase\u00F1a": string;
+            /** Correo */
+            correo: string;
+            /**
+             * Especialidad
+             * @default Dermatología
+             */
+            especialidad: string;
+            /** Nombre */
+            nombre: string;
+            /**
+             * Rol
+             * @default medico
+             * @enum {string}
+             */
+            rol: "medico" | "admin";
+        };
         /** UsuarioOut */
         UsuarioOut: {
             /** Activo */
@@ -1363,21 +1446,34 @@ export interface components {
             id: number;
             /** Nombre */
             nombre: string;
+            /**
+             * Rol
+             * @enum {string}
+             */
+            rol: "medico" | "admin";
         };
-        /** UsuarioUpdate */
+        /**
+         * UsuarioUpdate
+         * @description Lo que cada quien puede cambiar de su propia cuenta.
+         */
         UsuarioUpdate: {
             /** Cedula Profesional */
             cedula_profesional?: string | null;
             /**
              * Contraseña
-             * @description Nueva contraseña
+             * @description Nueva contraseña; pide `contraseña_actual`
              */
             "contrase\u00F1a"?: string | null;
             /**
              * Contraseña Actual
-             * @description Obligatoria cuando se manda `contraseña`
+             * @description Obligatoria para cambiar el correo o la contraseña
              */
             "contrase\u00F1a_actual"?: string | null;
+            /**
+             * Correo
+             * @description Pide `contraseña_actual`
+             */
+            correo?: string | null;
             /** Especialidad */
             especialidad?: string | null;
             /** Nombre */
@@ -1410,6 +1506,94 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listar_usuarios_api_admin_usuarios_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioOut"][];
+                };
+            };
+        };
+    };
+    crear_usuario_api_admin_usuarios_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsuarioNuevo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    administrar_usuario_api_admin_usuarios__usuario_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                usuario_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsuarioAdminUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     login_api_auth_login_post: {
         parameters: {
             query?: never;

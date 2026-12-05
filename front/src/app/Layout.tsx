@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
-import { Calendar, House, List, LogOut, UserRound, type LucideIcon } from 'lucide-react'
+import { Calendar, House, List, LogOut, ShieldCheck, UserRound, UserRoundCog, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { backend } from '@/lib/backend'
 import { sesion } from '@/lib/sesion'
@@ -8,13 +8,15 @@ import { borrarTodosLosBorradores } from '@/features/expediente/borrador'
 import { useAsync } from '@/lib/useAsync'
 import { cn } from '@/lib/utils'
 
-type Seccion = 'inicio' | 'pacientes' | 'citas' | 'bitacora'
+type Seccion = 'inicio' | 'pacientes' | 'citas' | 'bitacora' | 'usuarios' | 'perfil'
 
 /** Sección activa según la ruta. Fotos, consentimientos y consultas se abren desde el paciente: cuentan como Pacientes. */
 function seccionActiva(ruta: string): Seccion | null {
   if (ruta === '/') return 'inicio'
   if (ruta.startsWith('/citas')) return 'citas'
   if (ruta.startsWith('/bitacora')) return 'bitacora'
+  if (ruta.startsWith('/usuarios')) return 'usuarios'
+  if (ruta.startsWith('/perfil')) return 'perfil'
   if (ruta.startsWith('/pacientes')) return 'pacientes'
   return null
 }
@@ -26,6 +28,9 @@ const iniciales = (nombre: string) =>
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase() ?? '')
     .join('')
+
+/** Solo para el administrador: crear y administrar las cuentas del sistema. */
+const USUARIOS = { clave: 'usuarios' as Seccion, to: '/usuarios', label: 'Usuarios', Icono: ShieldCheck }
 
 const MENU: { clave: Seccion; to: string; label: string; Icono: LucideIcon }[] = [
   { clave: 'inicio', to: '/', label: 'Inicio', Icono: House },
@@ -73,7 +78,7 @@ export function Layout() {
         <div className="pb-4 text-center font-display text-sm font-bold xl:pb-5 xl:pl-3 xl:text-left xl:text-xl">
           SKIN<span className="text-rosa-500">MED</span>
         </div>
-        {MENU.map(({ clave, to, label, Icono }) => {
+        {[...MENU, ...(medico.status === 'ok' && medico.data.rol === 'admin' ? [USUARIOS] : [])].map(({ clave, to, label, Icono }) => {
           const activo = activa === clave
           return (
             <Link key={clave} to={to} aria-current={activo ? 'page' : undefined} className={itemCls(activo)}>
@@ -84,7 +89,25 @@ export function Layout() {
         })}
 
         <div className="mt-auto flex flex-col gap-3">
-          <div className="hidden items-center gap-2.5 pl-3 xl:flex">
+          {/* Mi cuenta: en el riel, ícono y texto; desde 1280 px, el nombre y la especialidad del médico. */}
+          <Link
+            to="/perfil"
+            aria-current={activa === 'perfil' ? 'page' : undefined}
+            aria-label="Mi cuenta"
+            className={cn(itemCls(activa === 'perfil'), 'xl:hidden')}
+          >
+            <UserRoundCog className="size-6 shrink-0" aria-hidden />
+            Cuenta
+          </Link>
+          <Link
+            to="/perfil"
+            aria-current={activa === 'perfil' ? 'page' : undefined}
+            title="Mi cuenta"
+            className={cn(
+              'hidden items-center gap-2.5 rounded-lg py-2 pl-3 pr-2 text-blanco no-underline xl:flex',
+              activa === 'perfil' ? 'bg-blanco/12' : 'hover:bg-blanco/8',
+            )}
+          >
             <span
               aria-hidden
               className="flex size-9 shrink-0 items-center justify-center rounded-full bg-rosa-100 text-sm font-semibold text-rosa-700"
@@ -93,9 +116,11 @@ export function Layout() {
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{medico.status === 'ok' ? medico.data.nombre : ' '}</p>
-              <p className="text-xs text-gris-300">{medico.status === 'ok' ? medico.data.especialidad : ' '}</p>
+              <p className="truncate text-xs text-gris-300">
+                {medico.status === 'ok' ? (medico.data.rol === 'admin' ? 'Administrador' : medico.data.especialidad) : ' '}
+              </p>
             </div>
-          </div>
+          </Link>
           {/* Al pie del menú (en Figma, "Bloquear"): cierra la sesión del médico en este dispositivo. */}
           <button
             type="button"

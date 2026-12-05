@@ -5,6 +5,10 @@ INSERT INTO usuarios (nombre, correo, password_hash, cedula_profesional) VALUES
   ('Dr. Zaulo Emmanuel Alcaraz Hernandez', 'zaulo.alcaraz@skinmed.test', 'PENDIENTE_HASH', '12345678'),
   ('Dra. Laura Méndez Ruiz',               'laura.mendez@skinmed.test',  'PENDIENTE_HASH', '87654321');
 
+-- Administrador del sistema: trabaja como médico y además crea y administra cuentas
+INSERT INTO usuarios (nombre, correo, password_hash, especialidad, rol) VALUES
+  ('Administrador SKINMED', 'admin@skinmed.test', 'PENDIENTE_HASH', 'Administración', 'admin');
+
 INSERT INTO pacientes (nombre, apellidos, fecha_nacimiento, sexo, telefono, correo, domicilio, ocupacion, alergias) VALUES
   ('María',     'López García',     '1988-03-14', 'F', '6671234567', 'maria.lopez@mail.test',   'Col. Centro, Culiacán',      'Contadora',  'Penicilina'),
   ('José',      'Ramírez Soto',     '1975-11-02', 'M', '6677654321', 'jose.ramirez@mail.test',  'Col. Las Quintas, Culiacán', 'Ingeniero',  NULL),

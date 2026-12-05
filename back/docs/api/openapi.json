@@ -3190,6 +3190,162 @@
         "title": "TokenOut",
         "type": "object"
       },
+      "UsuarioAdminUpdate": {
+        "description": "Lo que el administrador puede cambiar de cualquier cuenta (incluida la contraseña, sin pedir la anterior).",
+        "properties": {
+          "activo": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activo"
+          },
+          "cedula_profesional": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cedula Profesional"
+          },
+          "contraseña": {
+            "anyOf": [
+              {
+                "maxLength": 72,
+                "minLength": 8,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Contraseña nueva (temporal)",
+            "title": "Contraseña"
+          },
+          "correo": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correo"
+          },
+          "especialidad": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Especialidad"
+          },
+          "nombre": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre"
+          },
+          "rol": {
+            "anyOf": [
+              {
+                "enum": [
+                  "medico",
+                  "admin"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rol"
+          }
+        },
+        "title": "UsuarioAdminUpdate",
+        "type": "object"
+      },
+      "UsuarioNuevo": {
+        "description": "Cuenta que crea el administrador. La contraseña es temporal: se la da a la persona y ella la cambia.",
+        "properties": {
+          "cedula_profesional": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cedula Profesional"
+          },
+          "contraseña": {
+            "maxLength": 72,
+            "minLength": 8,
+            "title": "Contraseña",
+            "type": "string"
+          },
+          "correo": {
+            "maxLength": 150,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Correo",
+            "type": "string"
+          },
+          "especialidad": {
+            "default": "Dermatología",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Especialidad",
+            "type": "string"
+          },
+          "nombre": {
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Nombre",
+            "type": "string"
+          },
+          "rol": {
+            "default": "medico",
+            "enum": [
+              "medico",
+              "admin"
+            ],
+            "title": "Rol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nombre",
+          "correo",
+          "contraseña"
+        ],
+        "title": "UsuarioNuevo",
+        "type": "object"
+      },
       "UsuarioOut": {
         "properties": {
           "activo": {
@@ -3227,6 +3383,14 @@
           "nombre": {
             "title": "Nombre",
             "type": "string"
+          },
+          "rol": {
+            "enum": [
+              "medico",
+              "admin"
+            ],
+            "title": "Rol",
+            "type": "string"
           }
         },
         "required": [
@@ -3236,12 +3400,14 @@
           "cedula_profesional",
           "especialidad",
           "activo",
+          "rol",
           "creado_en"
         ],
         "title": "UsuarioOut",
         "type": "object"
       },
       "UsuarioUpdate": {
+        "description": "Lo que cada quien puede cambiar de su propia cuenta.",
         "properties": {
           "cedula_profesional": {
             "anyOf": [
@@ -3266,7 +3432,7 @@
                 "type": "null"
               }
             ],
-            "description": "Nueva contraseña",
+            "description": "Nueva contraseña; pide `contraseña_actual`",
             "title": "Contraseña"
           },
           "contraseña_actual": {
@@ -3280,8 +3446,22 @@
                 "type": "null"
               }
             ],
-            "description": "Obligatoria cuando se manda `contraseña`",
+            "description": "Obligatoria para cambiar el correo o la contraseña",
             "title": "Contraseña Actual"
+          },
+          "correo": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pide `contraseña_actual`",
+            "title": "Correo"
           },
           "especialidad": {
             "anyOf": [
@@ -3383,6 +3563,137 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/admin/usuarios": {
+      "get": {
+        "operationId": "listar_usuarios_api_admin_usuarios_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UsuarioOut"
+                  },
+                  "title": "Response Listar Usuarios Api Admin Usuarios Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Todas las cuentas del sistema",
+        "tags": [
+          "Administración"
+        ]
+      },
+      "post": {
+        "operationId": "crear_usuario_api_admin_usuarios_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsuarioNuevo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Crea una cuenta (médico o administrador)",
+        "tags": [
+          "Administración"
+        ]
+      }
+    },
+    "/api/admin/usuarios/{usuario_id}": {
+      "patch": {
+        "operationId": "administrar_usuario_api_admin_usuarios__usuario_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "usuario_id",
+            "required": true,
+            "schema": {
+              "title": "Usuario Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsuarioAdminUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Edita cualquier cuenta: datos, rol, activa/desactiva o pone una contraseña temporal",
+        "tags": [
+          "Administración"
+        ]
+      }
+    },
     "/api/auth/login": {
       "post": {
         "operationId": "login_api_auth_login_post",
@@ -5362,7 +5673,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Edita tu propio perfil. Para cambiar la contraseña pide la actual (403 si no coincide)",
+        "summary": "Edita tu propia cuenta. Cambiar el correo o la contraseña pide la actual (403 si no coincide)",
         "tags": [
           "Usuarios"
         ]

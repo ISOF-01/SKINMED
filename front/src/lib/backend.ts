@@ -5,8 +5,8 @@
  */
 import { api } from './api'
 import type {
-  AntecedentesCapturaIn,
   Angulo,
+  AntecedentesCapturaIn,
   Cita,
   CitaIn,
   CitaUpdate,
@@ -28,6 +28,8 @@ import type {
   SesionFotoIn,
   TokenOut,
   Usuario,
+  UsuarioAdminUpdate,
+  UsuarioNuevo,
   UsuarioUpdate,
 } from './esquemas'
 
@@ -65,6 +67,12 @@ export const backend = {
     ver: (id: number) => api.get<Usuario>(`/usuarios/${id}`),
     /** Solo el propio perfil. Incluye `contraseña` para cambiarla. */
     editar: (id: number, cambios: UsuarioUpdate) => api.patch<Usuario>(`/usuarios/${id}`, cambios),
+  },
+  /** Solo para el administrador (rol 'admin'): 403 para los demás. */
+  admin: {
+    usuarios: () => api.get<Usuario[]>('/admin/usuarios'),
+    crear: (datos: UsuarioNuevo) => api.post<Usuario>('/admin/usuarios', datos),
+    editar: (id: number, cambios: UsuarioAdminUpdate) => api.patch<Usuario>(`/admin/usuarios/${id}`, cambios),
   },
 
   pacientes: {

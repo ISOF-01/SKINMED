@@ -120,6 +120,54 @@ def test_cambiar_contrasena_pide_la_actual(client, auth):
     assert client.put("/usuarios/1/contrasena", headers=auth, json={"contraseña": "otraclave1"}).status_code in (404, 405)
 
 
+
+def test_editar_cuenta_propia(client, auth):
+    cambiar = lambda **datos: client.patch("/usuarios/1", headers=auth, json=datos)
+    r = cambiar(nombre="Dr. Zaulo Alcaraz", cedula_profesional="5833903")
+    assert r.status_code == 200 and r.json()["nombre"] == "Dr. Zaulo Alcaraz" and r.json()["rol"] == "medico"
+    # El correo pide la contraseña actual y no puede repetirse
+    assert cambiar(correo="nuevo@skinmed.test").status_code == 422
+    assert cambiar(correo="nuevo@skinmed.test", contraseña_actual="mala").status_code == 403
+    assert cambiar(correo="laura.mendez@skinmed.test", contraseña_actual="clave1234").status_code == 409
+    r = cambiar(correo="Zaulo@SkinMed.test", contraseña_actual="clave1234")
+    assert r.status_code == 200 and r.json()["correo"] == "zaulo@skinmed.test"
+    assert client.post("/auth/login", json={"correo": "zaulo@skinmed.test", "contraseña": "clave1234"}).status_code == 200
+    assert cambiar(rol="admin").json()["rol"] == "medico"  # el rol no se cambia uno mismo
+
+
+def test_administracion_de_cuentas(client, auth):
+    # Un médico no entra al módulo
+    assert client.get("/admin/usuarios", headers=auth).status_code == 403
+    assert client.post("/admin/usuarios", headers=auth, json={}).status_code == 403
+    token = client.post("/auth/login", json={"correo": "admin@skinmed.test", "contraseña": "clave1234"}).json()["access_token"]
+    adm = {"Authorization": f"Bearer {token}"}
+    # El administrador también trabaja como médico
+    assert client.get("/pacientes", headers=adm).status_code == 200
+    assert {u["correo"] for u in client.get("/admin/usuarios", headers=adm).json()} >= {"admin@skinmed.test", "laura.mendez@skinmed.test"}
+
+    nuevo = {"nombre": "Dra. Ana Ruiz", "correo": "ana@skinmed.test", "contraseña": "temporal123", "cedula_profesional": "111"}
+    r = client.post("/admin/usuarios", headers=adm, json=nuevo)
+    assert r.status_code == 201 and r.json()["rol"] == "medico" and r.json()["especialidad"] == "Dermatología"
+    ana = r.json()["id"]
+    assert client.post("/admin/usuarios", headers=adm, json=nuevo).status_code == 409
+    assert client.post("/auth/login", json={"correo": "ana@skinmed.test", "contraseña": "temporal123"}).status_code == 200
+
+    # Contraseña temporal nueva, desactivar y reactivar
+    assert client.patch(f"/admin/usuarios/{ana}", headers=adm, json={"contraseña": "otra12345"}).status_code == 200
+    assert client.post("/auth/login", json={"correo": "ana@skinmed.test", "contraseña": "otra12345"}).status_code == 200
+    assert client.patch(f"/admin/usuarios/{ana}", headers=adm, json={"activo": False}).json()["activo"] is False
+    assert client.post("/auth/login", json={"correo": "ana@skinmed.test", "contraseña": "otra12345"}).status_code == 401
+    assert client.patch(f"/admin/usuarios/{ana}", headers=adm, json={"rol": "admin", "activo": True}).json()["rol"] == "admin"
+    assert client.patch(f"/admin/usuarios/{ana}", headers=adm, json={"nombre": None}).status_code == 422
+
+    # El administrador no se puede quitar el rol ni desactivarse a sí mismo
+    yo = client.get("/auth/me", headers=adm).json()["id"]
+    assert client.patch(f"/admin/usuarios/{yo}", headers=adm, json={"rol": "medico"}).status_code == 409
+    assert client.patch(f"/admin/usuarios/{yo}", headers=adm, json={"activo": False}).status_code == 409
+    alta = [f for f in client.get("/bitacora", headers=adm).json() if f["tabla"] == "usuarios" and f["registro_id"] == ana]
+    assert {f["accion"] for f in alta} >= {"alta", "modificacion"}
+
+
 # ---------- Pacientes ----------
 def test_lista_busqueda_y_proxima_revaloracion(client, auth):
     todos = client.get("/pacientes", headers=auth).json()

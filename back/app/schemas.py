@@ -34,19 +34,45 @@ class VerificarIn(BaseModel):
     contraseña: str = Field(min_length=1, max_length=72)
 
 
+Rol = Literal["medico", "admin"]
+
+
 class UsuarioUpdate(BaseModel):
+    """Lo que cada quien puede cambiar de su propia cuenta."""
     nombre: str | None = Field(None, min_length=1, max_length=150)
+    correo: Correo | None = Field(None, description="Pide `contraseña_actual`")
     cedula_profesional: str | None = Field(None, max_length=20)
     especialidad: str | None = Field(None, min_length=1, max_length=100)
-    contraseña: str | None = Field(None, min_length=8, max_length=72, description="Nueva contraseña")
+    contraseña: str | None = Field(None, min_length=8, max_length=72, description="Nueva contraseña; pide `contraseña_actual`")
     contraseña_actual: str | None = Field(None, min_length=1, max_length=72,
-                                          description="Obligatoria cuando se manda `contraseña`")
+                                          description="Obligatoria para cambiar el correo o la contraseña")
 
     @model_validator(mode="after")
     def _actual_para_cambiar(self):
-        if self.contraseña is not None and not self.contraseña_actual:
-            raise ValueError("Para cambiar la contraseña manda también 'contraseña_actual'")
+        if (self.contraseña is not None or self.correo is not None) and not self.contraseña_actual:
+            raise ValueError("Para cambiar el correo o la contraseña manda también 'contraseña_actual'")
         return self
+
+
+class UsuarioNuevo(BaseModel):
+    """Cuenta que crea el administrador. La contraseña es temporal: se la da a la persona y ella la cambia."""
+    nombre: str = Field(min_length=1, max_length=150)
+    correo: Correo
+    contraseña: str = Field(min_length=8, max_length=72)
+    cedula_profesional: str | None = Field(None, max_length=20)
+    especialidad: str = Field("Dermatología", min_length=1, max_length=100)
+    rol: Rol = "medico"
+
+
+class UsuarioAdminUpdate(BaseModel):
+    """Lo que el administrador puede cambiar de cualquier cuenta (incluida la contraseña, sin pedir la anterior)."""
+    nombre: str | None = Field(None, min_length=1, max_length=150)
+    correo: Correo | None = None
+    cedula_profesional: str | None = Field(None, max_length=20)
+    especialidad: str | None = Field(None, min_length=1, max_length=100)
+    rol: Rol | None = None
+    activo: bool | None = None
+    contraseña: str | None = Field(None, min_length=8, max_length=72, description="Contraseña nueva (temporal)")
 
 
 class UsuarioOut(Salida):
@@ -56,6 +82,7 @@ class UsuarioOut(Salida):
     cedula_profesional: str | None
     especialidad: str
     activo: bool
+    rol: Rol
     creado_en: datetime
 
 

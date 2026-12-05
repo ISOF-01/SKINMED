@@ -22,6 +22,7 @@ class Usuario(Base):
     especialidad: Mapped[str] = mapped_column(server_default=text("'Dermatología'"))
     activo: Mapped[bool] = mapped_column(server_default=text("true"))
     creado_en: Mapped[datetime] = mapped_column(server_default=text("now()"))
+    rol: Mapped[str] = mapped_column(server_default=text("'medico'"))  # 'medico' | 'admin'
 
 
 class Paciente(Base):
