@@ -2,7 +2,7 @@ import { useParams } from 'react-router'
 import { expedienteApi } from '@/features/expediente/api'
 import { useAsync } from '@/lib/useAsync'
 import { Breadcrumb } from '@/features/expediente/componentes/Breadcrumb'
-import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados'
+import { ErrorCarga, EsqueletoExpediente, SkeletonLista } from '@/features/expediente/componentes/Estados'
 import { PacienteHeader } from '@/features/expediente/componentes/PacienteHeader'
 import { ExpedienteTabs } from '@/features/expediente/componentes/ExpedienteTabs'
 import { EnConstruccion } from '@/components/EnConstruccion'
@@ -15,7 +15,12 @@ export function HistorialPage() {
   const id = Number(useParams().id)
   const estado = useAsync(() => expedienteApi.paciente(id), [id])
 
-  if (estado.status === 'loading') return <Cargando />
+  if (estado.status === 'loading')
+    return (
+      <EsqueletoExpediente pacienteId={id} seccion="Historial" texto="Cargando historial…">
+        <SkeletonLista filas={6} />
+      </EsqueletoExpediente>
+    )
   if (estado.status === 'error') return <ErrorCarga error={estado.error} onReintentar={estado.recargar} />
 
   const paciente = estado.data

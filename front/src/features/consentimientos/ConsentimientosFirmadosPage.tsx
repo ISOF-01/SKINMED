@@ -6,7 +6,7 @@ import { Callout } from '@/components/ui/callout'
 import { Card } from '@/components/ui/card'
 import { expedienteApi } from '@/features/expediente/api'
 import { Breadcrumb } from '@/features/expediente/componentes/Breadcrumb'
-import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados'
+import { ErrorCarga, EsqueletoExpediente, SkeletonLista, SkeletonTarjeta } from '@/features/expediente/componentes/Estados'
 import { ExpedienteTabs } from '@/features/expediente/componentes/ExpedienteTabs'
 import { PacienteHeader } from '@/features/expediente/componentes/PacienteHeader'
 import { useAsync } from '@/lib/useAsync'
@@ -15,6 +15,7 @@ import { backend } from '@/lib/backend'
 import { consentimientosApi } from './api'
 import { CARTAS } from './cartas'
 import { tituloDe, type CartaFirmada, type Tratamiento } from './tipos'
+import { Select } from '@/components/ui/select'
 
 /** Una etiqueta "Firmada" no basta: una autorización firmada puede ser un "No". */
 function Etiqueta({ carta }: { carta: CartaFirmada }) {
@@ -29,7 +30,12 @@ export function ConsentimientosFirmadosPage() {
   const id = Number(useParams().id)
   const paciente = useAsync(() => expedienteApi.paciente(id), [id])
 
-  if (paciente.status === 'loading') return <Cargando />
+  if (paciente.status === 'loading')
+    return (
+      <EsqueletoExpediente pacienteId={id} seccion="Consentimientos" texto="Cargando consentimientos…">
+        <SkeletonCartas />
+      </EsqueletoExpediente>
+    )
   if (paciente.status === 'error') return <ErrorCarga error={paciente.error} onReintentar={paciente.recargar} />
 
   return (
@@ -57,8 +63,8 @@ function FirmarEnTablet({ pacienteId }: { pacienteId: number }) {
     <div className="mt-4 flex flex-wrap items-end justify-end gap-3">
       <label className="text-sm font-semibold">
         <span className="mb-1.5 block">Carta por firmar</span>
-        <select
-          className="h-11 min-w-64 rounded-md border border-gris-300 bg-blanco px-3 text-sm font-normal"
+        <Select
+          contenedor="min-w-64" className="font-normal"
           value={tratamiento}
           onChange={(e) => setTratamiento(e.target.value as Tratamiento)}
         >
@@ -67,7 +73,7 @@ function FirmarEnTablet({ pacienteId }: { pacienteId: number }) {
               {c.procedimiento}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <Button
         type="button"
@@ -85,7 +91,7 @@ function Cartas({ pacienteId, folio }: { pacienteId: number; folio: string }) {
   const lista = useAsync(() => consentimientosApi.listar(pacienteId), [pacienteId])
   const [elegida, setElegida] = useState<number | null>(null)
 
-  if (lista.status === 'loading') return <Cargando texto="Cargando consentimientos…" />
+  if (lista.status === 'loading') return <SkeletonCartas />
   if (lista.status === 'error') {
     return (
       <Card className="mt-4 flex flex-col items-start gap-4">
@@ -232,5 +238,15 @@ function FirmaTestigo({ numero, nombre, url }: { numero: number; nombre: string;
         </p>
       )}
     </>
+  )
+}
+
+/** Lista de cartas a la izquierda y la carta abierta a la derecha (mismo acomodo que con datos). */
+function SkeletonCartas() {
+  return (
+    <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+      <SkeletonLista filas={3} className="p-0 px-4" />
+      <SkeletonTarjeta lineas={8} />
+    </div>
   )
 }

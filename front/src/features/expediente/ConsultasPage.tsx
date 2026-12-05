@@ -4,7 +4,7 @@ import { PenLine } from 'lucide-react'
 import { expedienteApi } from '@/features/expediente/api'
 import { useAsync } from '@/lib/useAsync'
 import { Breadcrumb } from '@/features/expediente/componentes/Breadcrumb'
-import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados'
+import { ErrorCarga, EsqueletoExpediente, SkeletonTarjeta } from '@/features/expediente/componentes/Estados'
 import { PacienteHeader } from '@/features/expediente/componentes/PacienteHeader'
 import { ExpedienteTabs } from '@/features/expediente/componentes/ExpedienteTabs'
 import { NotaCard } from '@/features/expediente/componentes/NotaCard'
@@ -26,7 +26,15 @@ export function ConsultasPage() {
       document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' })
   }, [estado.status, hash])
 
-  if (estado.status === 'loading') return <Cargando />
+  if (estado.status === 'loading')
+    return (
+      <EsqueletoExpediente pacienteId={id} seccion="Consultas" texto="Cargando consultas…">
+        <div className="flex flex-col gap-4">
+          <SkeletonTarjeta lineas={4} />
+          <SkeletonTarjeta lineas={4} />
+        </div>
+      </EsqueletoExpediente>
+    )
   if (estado.status === 'error') return <ErrorCarga error={estado.error} onReintentar={estado.recargar} />
 
   const [paciente, notas] = estado.data

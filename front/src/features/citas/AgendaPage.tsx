@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Field } from '@/components/ui/label'
 import { Segmented } from '@/components/ui/segmented'
-import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados'
+import { ErrorCarga, SkeletonLista } from '@/features/expediente/componentes/Estados'
 import { backend } from '@/lib/backend'
 import type { Cita, CitaUpdate } from '@/lib/esquemas'
 import { useAsync } from '@/lib/useAsync'
@@ -15,11 +15,9 @@ import { cn } from '@/lib/utils'
 import { aInstante, diaCorto, diaEnZona, diaLargo, horaEnZona, lunesDe, rangoDias, sumarDiasA } from '@/lib/zona'
 import { BadgeEstado, BadgeTipo } from './componentes'
 import { usePacientes } from './nombres'
+import { Select } from '@/components/ui/select'
 
 type Vista = 'dia' | 'semana'
-
-const selectCls =
-  'h-11 w-full rounded-md border border-gris-300 bg-blanco px-3 text-sm focus:border-azul-600 focus:outline-none focus:ring-2 focus:ring-azul-100'
 
 /** Agenda de citas (issue #27): vista por día y por semana, crear, atender, cancelar y reprogramar. */
 export function AgendaPage() {
@@ -96,7 +94,7 @@ export function AgendaPage() {
         />
       )}
 
-      {citas.status === 'loading' && <Cargando texto="Cargando citas…" />}
+      {citas.status === 'loading' && <SkeletonLista filas={4} />}
       {citas.status === 'error' && <ErrorCarga error={citas.error} onReintentar={citas.recargar} />}
       {citas.status === 'ok' &&
         (vista === 'dia' ? (
@@ -276,14 +274,14 @@ function NuevaCita({
       <h2 className="font-display text-lg font-semibold">Nueva cita</h2>
       <form onSubmit={crear} className="mt-3 grid gap-4 landscape:grid-cols-4 portrait:grid-cols-2">
         <Field label="Paciente" requerido className="col-span-2">
-          <select className={selectCls} value={pacienteId} onChange={(e) => setPacienteId(e.target.value)}>
+          <Select value={pacienteId} onChange={(e) => setPacienteId(e.target.value)}>
             <option value="">{pacientes.lista.status === 'loading' ? 'Cargando pacientes…' : 'Selecciona un paciente'}</option>
             {activos.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.nombre} {p.apellidos} · {p.folio}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Fecha" requerido>
           <Input type="date" className="font-mono" value={fecha} onChange={(e) => setFecha(e.target.value)} />

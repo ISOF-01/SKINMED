@@ -39,6 +39,18 @@ function consulta(params: Record<string, string | number | boolean | null | unde
   return texto ? `?${texto}` : ''
 }
 
+/**
+ * Último paciente que se cargó, por id. Las pestañas del expediente lo usan para dibujar el encabezado
+ * mientras cargan su contenido: al cambiar de pestaña solo cambia el contenido, no toda la pantalla.
+ * Se actualiza con cada lectura o edición; nunca se usa para guardar.
+ */
+const pacientesVistos = new Map<number, Paciente>()
+function recordar(p: Paciente): Paciente {
+  pacientesVistos.set(p.id, p)
+  return p
+}
+export const pacienteEnCache = (id: number): Paciente | undefined => pacientesVistos.get(id)
+
 export const backend = {
   auth: {
     login: (datos: LoginIn) => api.post<TokenOut>('/auth/login', datos),
@@ -59,10 +71,10 @@ export const backend = {
     /** `activo`: true = activos (por defecto en el backend), false = dados de baja. */
     listar: (filtros: { q?: string; activo?: boolean; limit?: number; offset?: number } = {}) =>
       api.get<PacienteListItem[]>(`/pacientes${consulta(filtros)}`),
-    ver: (id: number) => api.get<Paciente>(`/pacientes/${id}`),
+    ver: (id: number) => api.get<Paciente>(`/pacientes/${id}`).then(recordar),
     crear: (datos: PacienteIn) => api.post<Paciente>('/pacientes', datos),
     /** `activo: false` da de baja (nunca se borra). */
-    editar: (id: number, cambios: PacienteUpdate) => api.patch<Paciente>(`/pacientes/${id}`, cambios),
+    editar: (id: number, cambios: PacienteUpdate) => api.patch<Paciente>(`/pacientes/${id}`, cambios).then(recordar),
   },
 
   historiaClinica: {
@@ -135,7 +147,8 @@ export const backend = {
     /** El médico entrega la tablet al paciente. */
     iniciar: (pacienteId: number) =>
       api.post<{ sesion_id: string; paciente: Paciente }>(`/captura/sesiones/${pacienteId}/iniciar`),
-    guardarFicha: (sesionId: string, ficha: PacienteUpdate) => api.put<Paciente>(`/captura/sesiones/${sesionId}/ficha`, ficha),
+    guardarFicha: (sesionId: string, ficha: PacienteUpdate) =>
+      api.put<Paciente>(`/captura/sesiones/${sesionId}/ficha`, ficha).then(recordar),
     /** Paso 2: antecedentes que contesta el paciente; se guardan en su historia clínica (la crea si no existe). */
     guardarAntecedentes: (sesionId: string, antecedentes: AntecedentesCapturaIn) =>
       api.put<HistoriaClinica>(`/captura/sesiones/${sesionId}/antecedentes`, antecedentes),

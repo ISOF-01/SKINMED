@@ -1,5 +1,7 @@
-import { Link, Outlet, useLocation, useNavigate } from 'react-router'
-import { Calendar, House, List, Lock, UserRound, type LucideIcon } from 'lucide-react'
+import { useRef } from 'react'
+import { Link, Outlet, useLocation } from 'react-router'
+import { Calendar, House, List, LogOut, UserRound, type LucideIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { backend } from '@/lib/backend'
 import { sesion } from '@/lib/sesion'
 import { borrarTodosLosBorradores } from '@/features/expediente/borrador'
@@ -46,10 +48,20 @@ const itemCls = (activo: boolean) =>
       : 'opacity-80 hover:bg-blanco/8 hover:opacity-100',
   )
 
+/**
+ * Cierra la sesión: borra el token y los borradores, y recarga en /login para que no quede en memoria
+ * nada del médico anterior (pacientes en caché, listas cargadas).
+ */
+function cerrarSesion() {
+  sesion.cerrar()
+  borrarTodosLosBorradores()
+  window.location.replace('/login')
+}
+
 export function Layout() {
   const { pathname } = useLocation()
   const activa = seccionActiva(pathname)
-  const navigate = useNavigate()
+  const confirmarSalida = useRef<HTMLDialogElement>(null)
   const medico = useAsync(() => backend.auth.yo(), [])
 
   return (
@@ -84,24 +96,44 @@ export function Layout() {
               <p className="text-xs text-gris-300">{medico.status === 'ok' ? medico.data.especialidad : ' '}</p>
             </div>
           </div>
-          {/* Figma: "Bloquear" al pie, para cuando el médico deja la tablet. Cierra la sesión. */}
+          {/* Al pie del menú (en Figma, "Bloquear"): cierra la sesión del médico en este dispositivo. */}
           <button
             type="button"
-            onClick={() => {
-              sesion.cerrar()
-              borrarTodosLosBorradores()
-              navigate('/login', { replace: true })
-            }}
-            className={cn(itemCls(false), 'cursor-pointer border-0 bg-transparent text-blanco')}
+            onClick={() => confirmarSalida.current?.showModal()}
+            className={cn(itemCls(false), 'cursor-pointer border-0 bg-transparent text-center text-blanco')}
           >
-            <Lock className="size-6 shrink-0 xl:size-5" aria-hidden />
-            Bloquear
+            <LogOut className="size-6 shrink-0 xl:size-5" aria-hidden />
+            Cerrar sesión
           </button>
         </div>
       </nav>
       <main className="contenido min-w-0">
         <Outlet />
       </main>
+
+      <dialog
+        ref={confirmarSalida}
+        aria-labelledby="salir-titulo"
+        className="m-auto w-[400px] max-w-[calc(100%-48px)] rounded-lg bg-blanco text-gris-900 backdrop:bg-gris-900/25"
+        onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+      >
+        <div className="flex flex-col gap-2 p-6">
+          <p id="salir-titulo" className="font-display text-lg font-semibold">
+            ¿Cerrar sesión?
+          </p>
+          <p className="text-sm text-gris-700">
+            Para volver a entrar necesitarás tu correo y contraseña. Las notas de consulta que no hayas guardado se perderán.
+          </p>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => confirmarSalida.current?.close()}>
+              Cancelar
+            </Button>
+            <Button onClick={cerrarSesion}>
+              <LogOut aria-hidden /> Cerrar sesión
+            </Button>
+          </div>
+        </div>
+      </dialog>
     </div>
   )
 }

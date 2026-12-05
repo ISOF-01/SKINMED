@@ -8,6 +8,8 @@ import { ApiError } from '@/lib/api'
 import { useAsync } from '@/lib/useAsync'
 import { backend } from '@/lib/backend'
 import type { Usuario } from '@/lib/esquemas'
+import { Esqueleto } from '@/components/ui/skeleton'
+import { SkeletonFormulario } from '@/features/expediente/componentes/Estados'
 
 const campos = [
   ['actual', 'Contraseña actual'],
@@ -50,7 +52,12 @@ export function PerfilPage() {
 
   return <div className="space-y-6">
     <h1 className="text-3xl font-bold">Perfil del médico</h1>
-    {perfil.status === 'loading' && <p role="status">Cargando perfil…</p>}
+    {perfil.status === 'loading' && (
+      <Esqueleto texto="Cargando perfil…" className="space-y-6">
+        <SkeletonFormulario campos={4} />
+        <SkeletonFormulario campos={3} />
+      </Esqueleto>
+    )}
     {perfil.status === 'error' && <Callout tipo="aviso" titulo="No se pudo cargar el perfil" accion={<Button onClick={perfil.recargar}>Reintentar</Button>} />}
     {perfil.status === 'ok' && <>
       <Card className="space-y-4">

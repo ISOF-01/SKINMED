@@ -393,12 +393,11 @@ export function AltaPacientePage({
             {/* 6. Estado civil */}
             <div className="col-span-1 sm:col-span-2 order-5 sm:order-6">
               <Label htmlFor="estadoCivil">Estado civil</Label>
-              <select
+              <Select
                 id="estadoCivil"
                 name="estadoCivil"
                 value={formData.estadoCivil}
                 onChange={handleChange}
-                className="w-full rounded-sm border border-gris-300 bg-blanco px-3 py-2 text-xs sm:text-sm text-gris-900 focus:border-azul-600 focus:outline-none"
               >
                 <option value="">Selecciona un estado civil</option>
                 <option value="Soltera(o)">Soltera(o)</option>
@@ -406,7 +405,7 @@ export function AltaPacientePage({
                 <option value="Unión libre">Unión libre</option>
                 <option value="Divorciada(o)">Divorciada(o)</option>
                 <option value="Viuda(o)">Viuda(o)</option>
-              </select>
+              </Select>
             </div>
 
             {/* 7. Teléfono celular * */}
