@@ -5,11 +5,13 @@ import { Callout } from '@/components/ui/callout';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
 import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados';
 import { backend } from '@/lib/backend';
 import type { Paciente, PacienteUpdate } from '@/lib/esquemas';
 import { useAsync } from '@/lib/useAsync';
 import { mensajeDeError, pacientesApi } from './api';
+import { ENTIDADES, ESCOLARIDADES, GRUPOS_SANGUINEOS, type GrupoSanguineo } from './tipos';
 
 export type SexoPaciente = 'Femenino' | 'Masculino' | 'Otro' | '';
 
@@ -27,7 +29,13 @@ export interface AltaPacienteFormData {
   contactoEmergencia: string;
   /** Texto libre: "Penicilina, látex". Vacío = no se ha preguntado; "Negadas" = no tiene. */
   alergias: string;
+  escolaridad: string;
+  lugarNacimiento: string;
+  entidad: string;
+  /** '' = no se ha registrado */
+  grupoSanguineo: GrupoSanguineo | '';
 }
+
 
 const SEXO_A_BACKEND = { Femenino: 'F', Masculino: 'M', Otro: 'O' } as const;
 const SEXO_DESDE_BACKEND: Record<'F' | 'M' | 'O', SexoPaciente> = { F: 'Femenino', M: 'Masculino', O: 'Otro' };
@@ -49,6 +57,10 @@ function aBackend(f: AltaPacienteFormData) {
     contacto_emergencia: f.contactoEmergencia.trim() || null,
     estado_civil: f.estadoCivil || null,
     alergias: f.alergias.trim() || null,
+    escolaridad: f.escolaridad || null,
+    lugar_nacimiento: f.lugarNacimiento.trim() || null,
+    entidad: f.entidad || null,
+    grupo_sanguineo: f.grupoSanguineo || null,
   };
 }
 
@@ -68,6 +80,10 @@ function desdeBackend(p: Paciente): AltaPacienteFormData {
     domicilio: p.domicilio ?? '',
     contactoEmergencia: p.contacto_emergencia ?? '',
     alergias: p.alergias ?? '',
+    escolaridad: p.escolaridad ?? '',
+    lugarNacimiento: p.lugar_nacimiento ?? '',
+    entidad: p.entidad ?? '',
+    grupoSanguineo: p.grupo_sanguineo ?? '',
   };
 }
 
@@ -114,6 +130,10 @@ export function AltaPacientePage({
     domicilio: '',
     contactoEmergencia: '',
     alergias: '',
+    escolaridad: '',
+    lugarNacimiento: '',
+    entidad: '',
+    grupoSanguineo: '',
   });
   const [activo, setActivo] = useState(existente?.activo ?? true);
   const [confirmarBaja, setConfirmarBaja] = useState(false);
@@ -455,7 +475,7 @@ export function AltaPacientePage({
             </div>
 
             {/* 12. Alergias: el expediente las muestra en rojo en el encabezado */}
-            <div className="col-span-2 sm:col-span-6 order-12">
+            <div className="col-span-2 sm:col-span-6 lg:col-span-4 order-12">
               <Label htmlFor="alergias">Alergias</Label>
               <Input
                 id="alergias"
@@ -469,6 +489,47 @@ export function AltaPacientePage({
               <p id="alergias-ayuda" className="mt-1 text-xs text-gris-500">
                 Si no tiene alergias, escribe «Negadas». Vacío = todavía no se ha preguntado.
               </p>
+            </div>
+
+            {/* 13-16. Datos generales del formato en papel (opcionales) */}
+            <div className="col-span-2 sm:col-span-3 lg:col-span-2 order-13">
+              <Label htmlFor="lugarNacimiento">Lugar de nacimiento</Label>
+              <Input
+                id="lugarNacimiento"
+                name="lugarNacimiento"
+                type="text"
+                maxLength={150}
+                value={formData.lugarNacimiento}
+                onChange={handleChange}
+                placeholder="Los Mochis"
+              />
+            </div>
+            <div className="col-span-2 sm:col-span-3 lg:col-span-2 order-14">
+              <Label htmlFor="entidad">Entidad</Label>
+              <Select id="entidad" name="entidad" value={formData.entidad} onChange={handleChange}>
+                <option value="">Selecciona una entidad</option>
+                {[...new Set([...ENTIDADES, formData.entidad].filter(Boolean))].map((e) => (
+                  <option key={e} value={e}>{e}</option>
+                ))}
+              </Select>
+            </div>
+            <div className="col-span-1 sm:col-span-3 lg:col-span-2 order-15">
+              <Label htmlFor="escolaridad">Escolaridad</Label>
+              <Select id="escolaridad" name="escolaridad" value={formData.escolaridad} onChange={handleChange}>
+                <option value="">Selecciona</option>
+                {[...new Set([...ESCOLARIDADES, formData.escolaridad].filter(Boolean))].map((e) => (
+                  <option key={e} value={e}>{e}</option>
+                ))}
+              </Select>
+            </div>
+            <div className="col-span-1 sm:col-span-3 lg:col-span-2 order-16 lg:order-12">
+              <Label htmlFor="grupoSanguineo">Grupo sanguíneo</Label>
+              <Select id="grupoSanguineo" name="grupoSanguineo" value={formData.grupoSanguineo} onChange={handleChange} className="font-mono">
+                <option value="">—</option>
+                {GRUPOS_SANGUINEOS.map((g) => (
+                  <option key={g} value={g}>{g}</option>
+                ))}
+              </Select>
             </div>
           </div>
 
