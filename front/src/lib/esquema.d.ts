@@ -673,16 +673,16 @@ export interface components {
         };
         /** ExploracionSistemas */
         ExploracionSistemas: {
-            /** Abdomen */
-            abdomen?: string | null;
-            /** Cabeza Cuello */
-            cabeza_cuello?: string | null;
-            /** Extremidades */
-            extremidades?: string | null;
-            /** Neurologico */
-            neurologico?: string | null;
-            /** Torax */
-            torax?: string | null;
+            /** Circulatorio */
+            circulatorio?: string | null;
+            /** Digestivo */
+            digestivo?: string | null;
+            /** Nervioso */
+            nervioso?: string | null;
+            /** Oseo */
+            oseo?: string | null;
+            /** Respiratorio */
+            respiratorio?: string | null;
         };
         /** FotografiaOut */
         FotografiaOut: {
@@ -734,12 +734,18 @@ export interface components {
         Heredofamiliar: {
             /**
              * Enfermedad
-             * @description Diabetes, hipertensión, cáncer, enfermedades de la piel…
+             * @description Renglón del papel: Diabetes, Hipertensión arterial, Cardiopatías…
              */
             enfermedad: string;
             /**
+             * Familiares
+             * @description Familiares que la tienen (casillas del papel)
+             * @default []
+             */
+            familiares: ("madre" | "abuela_materna" | "abuelo_materno" | "otros_maternos" | "padre" | "abuela_paterna" | "abuelo_paterno" | "otros_paternos" | "hermanos")[];
+            /**
              * Parentesco
-             * @description Quién y detalle, p. ej. 'Madre, tipo 2'
+             * @description Detalle libre, p. ej. 'tipo 2' o cuál en 'Otra'
              */
             parentesco?: string | null;
             /** Presente */
@@ -912,6 +918,11 @@ export interface components {
              * @default {}
              */
             exposicion_solar: components["schemas"]["Antecedente"];
+            /**
+             * @description "Otros" del papel: especifique
+             * @default {}
+             */
+            otros: components["schemas"]["Antecedente"];
             /** @default {} */
             tabaquismo: components["schemas"]["Antecedente"];
         };
@@ -1157,22 +1168,77 @@ export interface components {
         /** Patologicos */
         Patologicos: {
             /** @default {} */
+            amigdalitis: components["schemas"]["Antecedente"];
+            /** @default {} */
+            artritis: components["schemas"]["Antecedente"];
+            /** @default {} */
+            asma: components["schemas"]["Antecedente"];
+            /** @default {} */
+            cancer: components["schemas"]["Antecedente"];
+            /**
+             * @description Enfermedades cardiovasculares
+             * @default {}
+             */
+            cardiovasculares: components["schemas"]["Antecedente"];
+            /**
+             * @description Intervención quirúrgica
+             * @default {}
+             */
             cirugias: components["schemas"]["Antecedente"];
             /** @default {} */
-            enfermedades_cronicas: components["schemas"]["Antecedente"];
+            diabetes: components["schemas"]["Antecedente"];
+            /** @default {} */
+            disfunciones_endocrinas: components["schemas"]["Antecedente"];
+            /** @default {} */
+            epilepsia: components["schemas"]["Antecedente"];
+            /** @default {} */
+            escarlatina: components["schemas"]["Antecedente"];
+            /**
+             * @description Enfermedades de transmisión sexual
+             * @default {}
+             */
+            ets: components["schemas"]["Antecedente"];
+            /** @default {} */
+            fiebre_reumatica: components["schemas"]["Antecedente"];
+            /** @default {} */
+            hepatitis: components["schemas"]["Antecedente"];
+            /** @default {} */
+            hipertension: components["schemas"]["Antecedente"];
             /** @default {} */
             hospitalizaciones: components["schemas"]["Antecedente"];
             /** @default {} */
             medicamentos_actuales: components["schemas"]["Antecedente"];
+            /** @default {} */
+            parasitosis: components["schemas"]["Antecedente"];
+            /** @default {} */
+            parotiditis: components["schemas"]["Antecedente"];
             /**
              * @description Queloides o mala cicatrización
              * @default {}
              */
             queloides: components["schemas"]["Antecedente"];
             /** @default {} */
-            transfusiones: components["schemas"]["Antecedente"];
+            rubeola: components["schemas"]["Antecedente"];
             /** @default {} */
+            sarampion: components["schemas"]["Antecedente"];
+            /** @default {} */
+            sida: components["schemas"]["Antecedente"];
+            /** @default {} */
+            tosferina: components["schemas"]["Antecedente"];
+            /**
+             * @description Transfusión sanguínea
+             * @default {}
+             */
+            transfusiones: components["schemas"]["Antecedente"];
+            /**
+             * @description Traumatismos con secuelas
+             * @default {}
+             */
             traumatismos: components["schemas"]["Antecedente"];
+            /** @default {} */
+            tuberculosis: components["schemas"]["Antecedente"];
+            /** @default {} */
+            varicela: components["schemas"]["Antecedente"];
         };
         /** ProcedimientoIn */
         ProcedimientoIn: {

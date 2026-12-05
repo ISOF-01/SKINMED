@@ -88,11 +88,11 @@ const TIPOS_PIEL: { value: TipoPiel; label: string }[] = [
   { value: 'sensible', label: 'Sensible' },
 ]
 const SISTEMAS: { clave: keyof ExploracionSistemas; label: string }[] = [
-  { clave: 'cabeza_cuello', label: 'Cabeza y cuello' },
-  { clave: 'torax', label: 'Tórax' },
-  { clave: 'abdomen', label: 'Abdomen' },
-  { clave: 'extremidades', label: 'Extremidades' },
-  { clave: 'neurologico', label: 'Neurológico' },
+  { clave: 'circulatorio', label: 'Sistema circulatorio' },
+  { clave: 'nervioso', label: 'Sistema nervioso' },
+  { clave: 'respiratorio', label: 'Sistema respiratorio' },
+  { clave: 'digestivo', label: 'Sistema digestivo' },
+  { clave: 'oseo', label: 'Sistema óseo' },
 ]
 const PRESION = /^\d{2,3}\/\d{2,3}$/
 
@@ -282,24 +282,39 @@ export function HistoriaClinicaPage() {
       )}
 
       <form onSubmit={guardar} noValidate className="mt-4">
+        {/* Las dos tablas del papel van a todo el ancho: no caben en media columna. */}
+        <div className="mb-6 flex flex-col gap-6">
+          <Card>
+            <CardTitle className="mb-1">Antecedentes familiares y hereditarios</CardTitle>
+            <p className="mb-3 text-sm text-gris-500">Marca qué familiar tiene cada enfermedad.</p>
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
+              <SeccionHeredofamiliares valor={f.heredo} onChange={(heredo) => poner({ heredo })} marcarFaltantes={intentado} />
+              {/* "Observaciones" del papel (antes, el texto libre de heredofamiliares). */}
+              <Field label="Observaciones">
+                <Textarea
+                  rows={6}
+                  value={f.libres.antecedentes_heredofamiliares}
+                  onChange={(e) => poner({ libres: { ...f.libres, antecedentes_heredofamiliares: e.target.value } })}
+                />
+              </Field>
+            </div>
+          </Card>
+          <Card>
+            <CardTitle className="mb-1">Antecedentes personales patológicos</CardTitle>
+            <p className="mb-2 text-sm text-gris-500">Si contestas Sí, escribe la fecha o el detalle.</p>
+            <SeccionPatologicos
+              valor={f.patologicos}
+              onChange={(patologicos) => poner({ patologicos })}
+              alergias={f.alergias}
+              onAlergias={(alergias) => poner({ alergias })}
+              marcarFaltantes={intentado}
+              className="grid grid-cols-1 gap-x-10 md:grid-cols-2"
+            />
+            {observaciones('antecedentes_patologicos')}
+          </Card>
+        </div>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-6">
-            <Card>
-              <CardTitle className="mb-2">Antecedentes heredofamiliares</CardTitle>
-              <SeccionHeredofamiliares valor={f.heredo} onChange={(heredo) => poner({ heredo })} marcarFaltantes={intentado} />
-              {observaciones('antecedentes_heredofamiliares')}
-            </Card>
-            <Card>
-              <CardTitle className="mb-2">Antecedentes personales patológicos</CardTitle>
-              <SeccionPatologicos
-                valor={f.patologicos}
-                onChange={(patologicos) => poner({ patologicos })}
-                alergias={f.alergias}
-                onAlergias={(alergias) => poner({ alergias })}
-                marcarFaltantes={intentado}
-              />
-              {observaciones('antecedentes_patologicos')}
-            </Card>
             <Card>
               <CardTitle className="mb-2">Antecedentes no patológicos</CardTitle>
               <SeccionNoPatologicos valor={f.noPatologicos} onChange={(noPatologicos) => poner({ noPatologicos })} marcarFaltantes={intentado} />

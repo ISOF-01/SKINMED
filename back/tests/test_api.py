@@ -162,25 +162,28 @@ def test_historia_clinica_estructurada(client, auth):
     h = client.get("/pacientes/1/historia-clinica", headers=auth).json()
     assert h["fototipo"] == "III" and h["tipo_piel"] == "mixta" and h["pronostico"] == "bueno"
     assert h["imc"] == 23.0  # 62.5 kg / 1.65 m²
-    assert h["heredofamiliares"][0] == {"enfermedad": "Diabetes", "presente": True, "parentesco": "Madre, tipo 2"}
+    assert h["heredofamiliares"][0] == {"enfermedad": "Diabetes", "presente": True, "familiares": ["madre", "abuelo_paterno"], "parentesco": "tipo 2"}
+    assert h["patologicos"]["varicela"] == {"presente": True, "detalle": "1995"}
     assert h["patologicos"]["cirugias"] == {"presente": True, "detalle": "Rinoplastia, 2019"}
     assert h["patologicos"]["transfusiones"] == {"presente": None, "detalle": None}  # no se preguntó
     assert h["gineco_obstetricos"]["fum"] == "2026-11-05"
 
     cuerpo = {
-        "heredofamiliares": [{"enfermedad": "Hipertensión", "presente": True, "parentesco": "Padre"}],
+        "heredofamiliares": [{"enfermedad": "Hipertensión arterial", "familiares": ["padre", "hermanos"]}],
         "no_patologicos": {"drogas": {"presente": True, "detalle": "Marihuana", "fecha_inicio": "2015-01-01", "fecha_fin": "2018-06-30"},
                            "exposicion_solar": {"presente": True}},
         "gineco_obstetricos": {"fum": "2026-11-20", "gestas": 2, "partos": 1, "cesareas": 1, "abortos": 0, "metodo_anticonceptivo": "DIU"},
         "presion_arterial_derecha": "120/80", "presion_arterial_izquierda": "118/78",
-        "exploracion_sistemas": {"cabeza_cuello": "Sin alteraciones"},
+        "exploracion_sistemas": {"oseo": "Sin alteraciones"},
         "fototipo": "IV", "tipo_piel": "seca", "peso_kg": 70, "talla_cm": 170,
     }
     r = client.post("/pacientes/4/historia-clinica", headers=auth, json=cuerpo)
     assert r.status_code == 201, r.text
     h = r.json()
     assert h["no_patologicos"]["drogas"]["fecha_fin"] == "2018-06-30" and h["imc"] == 24.2
-    assert h["presion_arterial_izquierda"] == "118/78" and h["exploracion_sistemas"]["torax"] is None
+    assert h["presion_arterial_izquierda"] == "118/78" and h["exploracion_sistemas"]["circulatorio"] is None
+    # Marcar familiares implica que la enfermedad está presente
+    assert h["heredofamiliares"][0] == {"enfermedad": "Hipertensión arterial", "presente": True, "familiares": ["padre", "hermanos"], "parentesco": None}
     # PATCH de una sección reemplaza esa sección y deja las demás
     h = client.patch("/pacientes/4/historia-clinica", headers=auth, json={"tipo_piel": "grasa"}).json()
     assert h["tipo_piel"] == "grasa" and h["gineco_obstetricos"]["gestas"] == 2
@@ -193,6 +196,9 @@ def test_historia_clinica_estructurada(client, auth):
         {"no_patologicos": {"drogas": {"fecha_inicio": "2020-01-01", "fecha_fin": "2019-01-01"}}},
         {"heredofamiliares": [{"enfermedad": "Diabetes"}, {"enfermedad": "diabetes"}]},
         {"heredofamiliares": [{"presente": True}]},
+        {"heredofamiliares": [{"enfermedad": "Asma", "presente": False, "familiares": ["madre"]}]},
+        {"heredofamiliares": [{"enfermedad": "Asma", "familiares": ["madre", "madre"]}]},
+        {"heredofamiliares": [{"enfermedad": "Asma", "familiares": ["tia"]}]},
     ]
     for datos in invalidos:
         assert client.patch("/pacientes/4/historia-clinica", headers=auth, json=datos).status_code == 422, datos
@@ -429,12 +435,12 @@ def test_antecedentes_en_modo_captura(client, auth):
     # Paciente 4 sin historia: la crea con lo que contestó el paciente, a nombre del médico
     sid = client.post("/captura/sesiones/4/iniciar", headers=auth).json()["sesion_id"]
     r = client.put(f"/captura/sesiones/{sid}/antecedentes", headers=auth, json={
-        "heredofamiliares": [{"enfermedad": "Diabetes", "presente": True, "parentesco": "Padre"}],
+        "heredofamiliares": [{"enfermedad": "Diabetes", "presente": True, "familiares": ["padre"]}],
         "no_patologicos": {"tabaquismo": {"presente": False}, "drogas": {"presente": True, "fecha_inicio": "2020-01-01"}},
         "gineco_obstetricos": {"embarazo_actual": False, "fum": "2026-11-20"}})
     assert r.status_code == 200, r.text
     h = r.json()
-    assert h["heredofamiliares"][0]["parentesco"] == "Padre" and h["medico"]["id"] == 1
+    assert h["heredofamiliares"][0]["familiares"] == ["padre"] and h["medico"]["id"] == 1
     assert h["no_patologicos"]["drogas"]["fecha_inicio"] == "2020-01-01" and h["diagnostico"] is None
     alta = client.get("/bitacora", headers=auth, params={"paciente_id": 4}).json()[0]
     assert alta["accion"] == "alta" and alta["detalle"] == {"modo_captura": True}

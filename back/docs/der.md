@@ -61,7 +61,7 @@ erDiagram
         text antecedentes_patologicos
         text antecedentes_no_patologicos
         text antecedentes_gineco_obstetricos
-        jsonb heredofamiliares "Sí/No por enfermedad y parentesco"
+        jsonb heredofamiliares "Enfermedad por familiar (formato en papel)"
         jsonb patologicos "Sí/No + detalle"
         jsonb no_patologicos "Sí/No + detalle; drogas con fechas"
         jsonb gineco_obstetricos "FUM, embarazo, lactancia, G P C A"
