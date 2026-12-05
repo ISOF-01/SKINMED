@@ -1,6 +1,7 @@
 """Pruebas de la API contra PostgreSQL real (schema.sql + seed.sql en un esquema temporal por prueba).
 Necesita una conexión directa (sin pooler), igual que test_schema.py: ver tests/bd.py."""
 import base64
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -307,6 +308,21 @@ def test_pdf_del_consentimiento(client, auth):
     assert client.get("/consentimientos/1/pdf", headers=auth).content.startswith(b"%PDF")
     assert client.get("/consentimientos/999/pdf", headers=auth).status_code == 404
     assert client.get(c["pdf_url"]).status_code == 401
+
+
+def test_pdf_sigue_la_plantilla_del_consultorio():
+    """Logo de la carta en papel y el texto de la pantalla de firma con su título en negritas."""
+    from types import SimpleNamespace
+    from app import pdf
+    assert pdf.LOGO.exists()
+    carta = SimpleNamespace(
+        tipo="tratamiento", tratamiento="Toxina botulínica", respuesta="acepta", lugar=None,
+        texto_carta=f"{pdf.TITULO_PLANTILLA}\nAutorización Procedimiento\nLa Ley General de Salud…\nYo María…\n"
+                    "Médico: Dr. Alcaraz · Céd. Prof. 1",
+        medico_nombre="Dr. Alcaraz", medico_cedula="1", fecha_firma=datetime.now(timezone.utc),
+        testigo1_nombre="Ana Ruiz", testigo2_nombre="Luis Soto")
+    paciente = SimpleNamespace(nombre="María", apellidos="López", folio="PAC-000001")
+    assert pdf.carta_pdf(carta, paciente, {"paciente": None, "testigo1": base64.b64decode(_png_real())}).startswith(b"%PDF")
 
 
 def test_fotos_exigen_consentimiento_y_un_angulo_por_sesion(client, auth):
