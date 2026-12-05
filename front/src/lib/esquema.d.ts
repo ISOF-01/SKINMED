@@ -433,7 +433,7 @@ export interface paths {
         /** Expediente: notas de evolución del paciente, de la más reciente a la más antigua */
         get: operations["listar_notas_api_pacientes__paciente_id__notas_get"];
         put?: never;
-        /** Nueva consulta: crea la nota con sus procedimientos. Las notas no se editan */
+        /** Nueva consulta: crea la nota con sus procedimientos (409 si alguno no tiene consentimiento firmado). Las notas no se editan */
         post: operations["crear_nota_api_pacientes__paciente_id__notas_post"];
         delete?: never;
         options?: never;
