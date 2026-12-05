@@ -20,6 +20,13 @@ export type Unidad = 'U' | 'ml' | 'sesion'
 
 export const nombreCompleto = (p: Pick<Paciente, 'nombre' | 'apellidos'>) => `${p.nombre} ${p.apellidos}`.trim()
 
+/**
+ * El backend guarda las alergias como texto libre. Cuando el paciente contesta "No" en la ficha
+ * se guarda "Negadas" (como en la nota clínica), para distinguirlo de "no se ha preguntado" (vacío).
+ */
+export const SIN_ALERGIAS = 'Negadas'
+export const sinAlergias = (alergias: string | null | undefined) => /^(negadas?|ninguna|no)$/i.test(alergias?.trim() ?? '')
+
 /** Edad cumplida a partir de `fecha_nacimiento` (AAAA-MM-DD); null si no se registró. */
 export function edad(fechaNacimiento: string | null, hoy = new Date()): number | null {
   if (!fechaNacimiento) return null

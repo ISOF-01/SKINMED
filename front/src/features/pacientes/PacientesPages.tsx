@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -31,7 +31,9 @@ interface ListaPacientesPageProps {
   onAbrirExpediente?: (id: number) => void
 }
 
-const POR_PAGINA = 10
+/** El backend pagina con limit/offset (issue #32). */
+const POR_PAGINA = 50
+const ESPERA_BUSQUEDA_MS = 300
 
 const ESTADOS_BADGE: Record<EstadoPaciente, string> = {
   'Revaloración pendiente': 'bg-aviso-bg text-aviso',
@@ -39,11 +41,13 @@ const ESTADOS_BADGE: Record<EstadoPaciente, string> = {
   Alta: 'bg-gris-100 text-gris-700',
 }
 
-const ESTADOS_FILTRO: Array<{ label: string; valor: string }> = [
-  { label: 'Todos', valor: 'Todos' },
-  { label: 'Revaloración', valor: 'Revaloración pendiente' },
-  { label: 'Activo', valor: 'Activo' },
-  { label: 'Alta', valor: 'Alta' },
+type FiltroEstado = 'activos' | 'revaloracion' | 'baja'
+
+/** activos y baja van al backend (activo=true/false); revaloración filtra los activos ya cargados. */
+const ESTADOS_FILTRO: Array<{ label: string; valor: FiltroEstado }> = [
+  { label: 'Activos', valor: 'activos' },
+  { label: 'Revaloración', valor: 'revaloracion' },
+  { label: 'Dados de baja', valor: 'baja' },
 ]
 
 function calcularEdad(fechaNacimiento: string | null): number | null {
@@ -103,44 +107,44 @@ export function ListaPacientesPage({
   onAbrirExpediente,
 }: ListaPacientesPageProps) {
   const navigate = useNavigate()
-  const datos = useAsync(() => pacientesApi.listar(), [])
   const [busqueda, setBusqueda] = useState('')
-  const [estadoFiltro, setEstadoFiltro] = useState('Todos')
-  const [ultimaVisitaFiltro, setUltimaVisitaFiltro] = useState('todos')
+  const [termino, setTermino] = useState('')
+  const [estadoFiltro, setEstadoFiltro] = useState<FiltroEstado>('activos')
   const [pagina, setPagina] = useState(1)
+
+  // Espera 300 ms después de la última tecla antes de buscar en el backend (nombre, apellidos o folio).
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setTermino(busqueda.trim())
+      setPagina(1)
+    }, ESPERA_BUSQUEDA_MS)
+    return () => clearTimeout(t)
+  }, [busqueda])
+
+  const datos = useAsync(
+    () =>
+      pacientesApi.listar({
+        q: termino || undefined,
+        activo: estadoFiltro !== 'baja',
+        limit: POR_PAGINA,
+        offset: (pagina - 1) * POR_PAGINA,
+      }),
+    [termino, estadoFiltro, pagina],
+  )
 
   const pacientes = useMemo(
     () => (datos.status === 'ok' ? datos.data.map(convertirPaciente) : []),
     [datos],
   )
 
-  const pacientesFiltrados = useMemo(() => {
-    const termino = busqueda.trim().toLowerCase()
-    return pacientes.filter((paciente) => {
-      const coincideTexto =
-        !termino ||
-        paciente.nombre.toLowerCase().includes(termino) ||
-        paciente.folio.toLowerCase().includes(termino)
-      const coincideEstado =
-        estadoFiltro === 'Todos' || paciente.estado === estadoFiltro
-      const dias = paciente.diasDesdeUltimaVisita
-      const coincideFecha =
-        ultimaVisitaFiltro === 'todos' ||
-        (dias !== null &&
-          ((ultimaVisitaFiltro === '30' && dias <= 30) ||
-            (ultimaVisitaFiltro === '90' && dias <= 90)))
-      return coincideTexto && coincideEstado && coincideFecha
-    })
-  }, [busqueda, estadoFiltro, ultimaVisitaFiltro, pacientes])
-
-  const totalPaginas = Math.max(1, Math.ceil(pacientesFiltrados.length / POR_PAGINA))
-  const paginaActual = Math.min(pagina, totalPaginas)
-  const pacientesPagina = pacientesFiltrados.slice(
-    (paginaActual - 1) * POR_PAGINA,
-    paginaActual * POR_PAGINA,
+  const pacientesPagina = useMemo(
+    () => (estadoFiltro === 'revaloracion' ? pacientes.filter((p) => p.estado === 'Revaloración pendiente') : pacientes),
+    [pacientes, estadoFiltro],
   )
-  const inicio = pacientesFiltrados.length ? (paginaActual - 1) * POR_PAGINA + 1 : 0
-  const fin = Math.min(paginaActual * POR_PAGINA, pacientesFiltrados.length)
+  // Sin total en la respuesta: si llegó una página llena, puede haber más.
+  const hayMas = pacientes.length === POR_PAGINA
+  const inicio = pacientes.length ? (pagina - 1) * POR_PAGINA + 1 : 0
+  const fin = (pagina - 1) * POR_PAGINA + pacientes.length
 
   const handleNuevo = () => {
     if (onNuevoPaciente) {
@@ -176,10 +180,7 @@ export function ListaPacientesPage({
       </Link>
     )
 
-  if (datos.status === 'loading') return <Cargando texto="Cargando pacientes…" />
-  if (datos.status === 'error') {
-    return <ErrorCarga error={datos.error} onReintentar={datos.recargar} />
-  }
+  const cargando = datos.status === 'loading'
 
   return (
     <section className="mx-auto w-full max-w-[1200px] space-y-5 font-sans text-gris-900">
@@ -189,7 +190,8 @@ export function ListaPacientesPage({
             Pacientes
           </h1>
           <p className="mt-0.5 text-xs text-gris-500 sm:text-sm">
-            {pacientes.length} {pacientes.length === 1 ? 'expediente' : 'expedientes'}
+            {estadoFiltro === 'baja' ? 'Dados de baja' : 'Expedientes activos'}
+            {termino && ` · búsqueda «${termino}»`}
           </p>
         </div>
         <Button onClick={handleNuevo} className="shrink-0">
@@ -199,26 +201,23 @@ export function ListaPacientesPage({
       </header>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-        <div className="sm:col-span-6">
+        <div className="sm:col-span-8">
           <Label htmlFor="buscar-paciente">Buscar paciente</Label>
           <Input
             id="buscar-paciente"
             type="search"
             value={busqueda}
-            onChange={(e) => {
-              setBusqueda(e.target.value)
-              setPagina(1)
-            }}
-            placeholder="Nombre o folio…"
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Nombre, apellidos o folio (PAC-000001)…"
           />
         </div>
-        <div className="hidden sm:block sm:col-span-3">
+        <div className="hidden sm:block sm:col-span-4">
           <Label htmlFor="filtro-estado">Estado</Label>
           <select
             id="filtro-estado"
             value={estadoFiltro}
             onChange={(e) => {
-              setEstadoFiltro(e.target.value)
+              setEstadoFiltro(e.target.value as FiltroEstado)
               setPagina(1)
             }}
             className="h-11 w-full rounded-md border border-gris-300 bg-blanco px-3 text-sm text-gris-900 focus:border-azul-600 focus:outline-none focus:ring-2 focus:ring-azul-100"
@@ -226,22 +225,6 @@ export function ListaPacientesPage({
             {ESTADOS_FILTRO.map(({ label, valor }) => (
               <option key={valor} value={valor}>{label}</option>
             ))}
-          </select>
-        </div>
-        <div className="hidden sm:block sm:col-span-3">
-          <Label htmlFor="filtro-ultima-visita">Última visita</Label>
-          <select
-            id="filtro-ultima-visita"
-            value={ultimaVisitaFiltro}
-            onChange={(e) => {
-              setUltimaVisitaFiltro(e.target.value)
-              setPagina(1)
-            }}
-            className="h-11 w-full rounded-md border border-gris-300 bg-blanco px-3 text-sm text-gris-900 focus:border-azul-600 focus:outline-none focus:ring-2 focus:ring-azul-100"
-          >
-            <option value="todos">Todos</option>
-            <option value="30">Últimos 30 días</option>
-            <option value="90">Últimos 90 días</option>
           </select>
         </div>
       </div>
@@ -268,10 +251,15 @@ export function ListaPacientesPage({
         ))}
       </div>
 
+      {datos.status === 'error' && <ErrorCarga error={datos.error} onReintentar={datos.recargar} />}
+      {cargando && <Cargando texto="Buscando pacientes…" />}
+
+      {datos.status === 'ok' && (
+      <>
       <div className="space-y-2.5 md:hidden">
         {pacientesPagina.length === 0 ? (
           <Card className="p-6 text-center text-sm text-gris-500">
-            No se encontraron pacientes con los filtros seleccionados.
+            No se encontraron pacientes.
           </Card>
         ) : (
           pacientesPagina.map((paciente) => (
@@ -321,7 +309,7 @@ export function ListaPacientesPage({
               {pacientesPagina.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-gris-500">
-                    No se encontraron pacientes con los filtros seleccionados.
+                    No se encontraron pacientes.
                   </td>
                 </tr>
               ) : (
@@ -353,13 +341,16 @@ export function ListaPacientesPage({
         </div>
       </Card>
 
+      </>
+      )}
+
       <footer className="flex items-center justify-between gap-3 text-xs text-gris-500">
-        <p>Mostrando {inicio}–{fin} de {pacientesFiltrados.length} pacientes</p>
+        <p>{pacientes.length ? `Mostrando ${inicio}–${fin}` : 'Sin resultados'}</p>
         <div className="flex gap-2">
           <Button
             variant="outline"
             size="sm"
-            disabled={paginaActual <= 1}
+            disabled={pagina <= 1 || cargando}
             onClick={() => setPagina((actual) => Math.max(1, actual - 1))}
           >
             Anterior
@@ -367,8 +358,8 @@ export function ListaPacientesPage({
           <Button
             variant="outline"
             size="sm"
-            disabled={paginaActual >= totalPaginas}
-            onClick={() => setPagina((actual) => Math.min(totalPaginas, actual + 1))}
+            disabled={!hayMas || cargando}
+            onClick={() => setPagina((actual) => actual + 1)}
           >
             Siguiente
           </Button>

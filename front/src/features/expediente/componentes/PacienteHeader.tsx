@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { Plus, TriangleAlert } from 'lucide-react'
-import { edad, nombreCompleto, type Paciente } from '@/features/expediente/tipos'
+import { edad, nombreCompleto, sinAlergias, type Paciente } from '@/features/expediente/tipos'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -35,7 +35,11 @@ export function PacienteHeader({ paciente, acciones = true }: { paciente: Pacien
           </span>
         </p>
         {/* Chip de alergias (Figma 162:759): siempre visible. Vacío = no se capturó, no "sin alergias". */}
-        {paciente.alergias?.trim() ? (
+        {sinAlergias(paciente.alergias) ? (
+          <Badge variant="neutral" className="mt-3">
+            Alergias: {paciente.alergias}
+          </Badge>
+        ) : paciente.alergias?.trim() ? (
           <Badge variant="error" className="mt-3">
             <TriangleAlert className="size-3.5" aria-hidden />
             Alergias: {paciente.alergias}
@@ -48,6 +52,9 @@ export function PacienteHeader({ paciente, acciones = true }: { paciente: Pacien
       </div>
       {acciones && (
         <div className="flex basis-full gap-3 lg:basis-auto lg:shrink-0">
+          <Button variant="ghost" asChild>
+            <Link to={`/pacientes/${paciente.id}/editar`}>Editar datos</Link>
+          </Button>
           <Button variant="outline" asChild>
             <Link to={`/captura/${paciente.id}`}>Modo captura</Link>
           </Button>
