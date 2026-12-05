@@ -19,11 +19,21 @@ INSERT INTO historias_clinicas (paciente_id, medico_id, antecedentes_heredofamil
     presion_arterial, frecuencia_cardiaca, frecuencia_respiratoria, temperatura_c, exploracion_fisica,
     diagnostico, plan_tratamiento, pronostico) VALUES
   (1, 1, 'Madre con diabetes tipo 2', 'Ninguno', 'No fuma, ejercicio 3 veces por semana', 'G1 P1', 'Líneas de expresión en frente',
-      62.5, 165.0, '110/70', 72, 16, 36.5, 'Arrugas dinámicas frontales moderadas', 'Arrugas dinámicas frontales', 'Toxina botulínica', 'Bueno'),
+      62.5, 165.0, '110/70', 72, 16, 36.5, 'Arrugas dinámicas frontales moderadas', 'Arrugas dinámicas frontales', 'Toxina botulínica', 'bueno'),
   (2, 1, 'Padre hipertenso', 'Hipertensión controlada', 'Fuma ocasionalmente', NULL, 'Manchas en pómulos',
-      80.0, 175.0, '125/80', 78, 17, 36.7, 'Hiperpigmentación malar bilateral', 'Melasma', 'Peeling químico', 'Reservado'),
+      80.0, 175.0, '125/80', 78, 17, 36.7, 'Hiperpigmentación malar bilateral', 'Melasma', 'Peeling químico', 'reservado'),
   (3, 2, 'Sin antecedentes', 'Ninguno', 'No fuma', 'G0', 'Pérdida de volumen en labios',
-      55.0, 160.0, '100/65', 70, 15, 36.4, 'Labios con volumen disminuido', 'Hipotrofia labial', 'Ácido hialurónico', 'Bueno');
+      55.0, 160.0, '100/65', 70, 15, 36.4, 'Labios con volumen disminuido', 'Hipotrofia labial', 'Ácido hialurónico', 'bueno');
+
+-- Historia clínica estructurada (formato en papel) de la paciente 1
+UPDATE historias_clinicas SET
+    heredofamiliares = '[{"enfermedad": "Diabetes", "presente": true, "parentesco": "Madre, tipo 2"}, {"enfermedad": "Hipertensión", "presente": false}, {"enfermedad": "Cáncer", "presente": false}, {"enfermedad": "Enfermedades de la piel", "presente": false}]',
+    patologicos = '{"cirugias": {"presente": true, "detalle": "Rinoplastia, 2019"}, "medicamentos_actuales": {"presente": true, "detalle": "Anticonceptivo oral"}, "enfermedades_cronicas": {"presente": false}}',
+    no_patologicos = '{"tabaquismo": {"presente": false}, "alcoholismo": {"presente": true, "detalle": "Social, 1 a 2 veces al mes"}, "actividad_fisica": {"presente": true, "detalle": "3 veces por semana"}}',
+    gineco_obstetricos = '{"fum": "2026-11-05", "embarazo_actual": false, "lactancia": false, "gestas": 1, "partos": 1}',
+    presion_arterial_derecha = '110/70', presion_arterial_izquierda = '112/70',
+    fototipo = 'III', tipo_piel = 'mixta'
+WHERE paciente_id = 1;
 
 INSERT INTO notas_evolucion (paciente_id, medico_id, fecha, motivo, evolucion, presion_arterial, frecuencia_cardiaca, diagnostico, plan, corrige_nota_id) VALUES
   (1, 1, now() - interval '30 days', 'Líneas de expresión en la frente', 'Primera aplicación sin complicaciones', '110/70', 72, 'Arrugas dinámicas frontales', 'Revaloración en 15 días', NULL),

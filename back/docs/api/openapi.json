@@ -1,6 +1,35 @@
 {
   "components": {
     "schemas": {
+      "Antecedente": {
+        "properties": {
+          "detalle": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalle"
+          },
+          "presente": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presente"
+          }
+        },
+        "title": "Antecedente",
+        "type": "object"
+      },
       "BitacoraOut": {
         "properties": {
           "accion": {
@@ -533,6 +562,120 @@
         "title": "ConsentimientoOut",
         "type": "object"
       },
+      "Drogas": {
+        "properties": {
+          "detalle": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalle"
+          },
+          "fecha_fin": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Fin"
+          },
+          "fecha_inicio": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Inicio"
+          },
+          "presente": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presente"
+          }
+        },
+        "title": "Drogas",
+        "type": "object"
+      },
+      "ExploracionSistemas": {
+        "properties": {
+          "abdomen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abdomen"
+          },
+          "cabeza_cuello": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cabeza Cuello"
+          },
+          "extremidades": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extremidades"
+          },
+          "neurologico": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Neurologico"
+          },
+          "torax": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Torax"
+          }
+        },
+        "title": "ExploracionSistemas",
+        "type": "object"
+      },
       "FotografiaOut": {
         "properties": {
           "angulo": {
@@ -573,6 +716,111 @@
         "title": "FotografiaOut",
         "type": "object"
       },
+      "GinecoObstetricos": {
+        "properties": {
+          "abortos": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abortos"
+          },
+          "cesareas": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cesareas"
+          },
+          "embarazo_actual": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embarazo Actual"
+          },
+          "fum": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fecha de la última menstruación",
+            "title": "Fum"
+          },
+          "gestas": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gestas"
+          },
+          "lactancia": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lactancia"
+          },
+          "metodo_anticonceptivo": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metodo Anticonceptivo"
+          },
+          "partos": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partos"
+          }
+        },
+        "title": "GinecoObstetricos",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -586,6 +834,46 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "Heredofamiliar": {
+        "properties": {
+          "enfermedad": {
+            "description": "Diabetes, hipertensión, cáncer, enfermedades de la piel…",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Enfermedad",
+            "type": "string"
+          },
+          "parentesco": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quién y detalle, p. ej. 'Madre, tipo 2'",
+            "title": "Parentesco"
+          },
+          "presente": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presente"
+          }
+        },
+        "required": [
+          "enfermedad"
+        ],
+        "title": "Heredofamiliar",
+        "type": "object"
+      },
       "HistoriaIn": {
         "properties": {
           "antecedentes_gineco_obstetricos": {
@@ -597,6 +885,7 @@
                 "type": "null"
               }
             ],
+            "description": "Texto libre (registros anteriores u observaciones)",
             "title": "Antecedentes Gineco Obstetricos"
           },
           "antecedentes_heredofamiliares": {
@@ -608,6 +897,7 @@
                 "type": "null"
               }
             ],
+            "description": "Texto libre (registros anteriores u observaciones)",
             "title": "Antecedentes Heredofamiliares"
           },
           "antecedentes_no_patologicos": {
@@ -619,6 +909,7 @@
                 "type": "null"
               }
             ],
+            "description": "Texto libre (registros anteriores u observaciones)",
             "title": "Antecedentes No Patologicos"
           },
           "antecedentes_patologicos": {
@@ -630,6 +921,7 @@
                 "type": "null"
               }
             ],
+            "description": "Texto libre (registros anteriores u observaciones)",
             "title": "Antecedentes Patologicos"
           },
           "diagnostico": {
@@ -652,7 +944,38 @@
                 "type": "null"
               }
             ],
+            "description": "Exploración de la zona",
             "title": "Exploracion Fisica"
+          },
+          "exploracion_sistemas": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExploracionSistemas"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fototipo": {
+            "anyOf": [
+              {
+                "enum": [
+                  "I",
+                  "II",
+                  "III",
+                  "IV",
+                  "V",
+                  "VI"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Escala de Fitzpatrick",
+            "title": "Fototipo"
           },
           "frecuencia_cardiaca": {
             "anyOf": [
@@ -680,6 +1003,41 @@
             ],
             "title": "Frecuencia Respiratoria"
           },
+          "gineco_obstetricos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GinecoObstetricos"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heredofamiliares": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Heredofamiliar"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heredofamiliares"
+          },
+          "no_patologicos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoPatologicos"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "padecimiento_actual": {
             "anyOf": [
               {
@@ -690,6 +1048,16 @@
               }
             ],
             "title": "Padecimiento Actual"
+          },
+          "patologicos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Patologicos"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "peso_kg": {
             "anyOf": [
@@ -725,11 +1093,43 @@
                 "type": "null"
               }
             ],
+            "description": "Sin brazo especificado (registros anteriores)",
             "title": "Presion Arterial"
+          },
+          "presion_arterial_derecha": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{2,3}/\\d{2,3}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Brazo derecho, p. ej. 120/80",
+            "title": "Presion Arterial Derecha"
+          },
+          "presion_arterial_izquierda": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{2,3}/\\d{2,3}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Brazo izquierdo, p. ej. 120/80",
+            "title": "Presion Arterial Izquierda"
           },
           "pronostico": {
             "anyOf": [
               {
+                "enum": [
+                  "bueno",
+                  "reservado",
+                  "malo"
+                ],
                 "type": "string"
               },
               {
@@ -763,6 +1163,24 @@
               }
             ],
             "title": "Temperatura C"
+          },
+          "tipo_piel": {
+            "anyOf": [
+              {
+                "enum": [
+                  "normal",
+                  "seca",
+                  "grasa",
+                  "mixta",
+                  "sensible"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Piel"
           }
         },
         "title": "HistoriaIn",
@@ -836,10 +1254,39 @@
             ],
             "title": "Exploracion Fisica"
           },
+          "exploracion_sistemas": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExploracionSistemas"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "fecha": {
             "format": "date-time",
             "title": "Fecha",
             "type": "string"
+          },
+          "fototipo": {
+            "anyOf": [
+              {
+                "enum": [
+                  "I",
+                  "II",
+                  "III",
+                  "IV",
+                  "V",
+                  "VI"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fototipo"
           },
           "frecuencia_cardiaca": {
             "anyOf": [
@@ -863,9 +1310,46 @@
             ],
             "title": "Frecuencia Respiratoria"
           },
+          "gineco_obstetricos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GinecoObstetricos"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heredofamiliares": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Heredofamiliar"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heredofamiliares"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "imc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Índice de masa corporal (kg/m²), calculado con peso y talla",
+            "readOnly": true,
+            "title": "Imc"
           },
           "medico": {
             "$ref": "#/components/schemas/MedicoResumen"
@@ -873,6 +1357,16 @@
           "medico_id": {
             "title": "Medico Id",
             "type": "integer"
+          },
+          "no_patologicos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoPatologicos"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "paciente_id": {
             "title": "Paciente Id",
@@ -888,6 +1382,16 @@
               }
             ],
             "title": "Padecimiento Actual"
+          },
+          "patologicos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Patologicos"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "peso_kg": {
             "anyOf": [
@@ -922,9 +1426,36 @@
             ],
             "title": "Presion Arterial"
           },
+          "presion_arterial_derecha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presion Arterial Derecha"
+          },
+          "presion_arterial_izquierda": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presion Arterial Izquierda"
+          },
           "pronostico": {
             "anyOf": [
               {
+                "enum": [
+                  "bueno",
+                  "reservado",
+                  "malo"
+                ],
                 "type": "string"
               },
               {
@@ -954,6 +1485,24 @@
               }
             ],
             "title": "Temperatura C"
+          },
+          "tipo_piel": {
+            "anyOf": [
+              {
+                "enum": [
+                  "normal",
+                  "seca",
+                  "grasa",
+                  "mixta",
+                  "sensible"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Piel"
           }
         },
         "required": [
@@ -966,17 +1515,27 @@
           "antecedentes_patologicos",
           "antecedentes_no_patologicos",
           "antecedentes_gineco_obstetricos",
+          "heredofamiliares",
+          "patologicos",
+          "no_patologicos",
+          "gineco_obstetricos",
           "padecimiento_actual",
           "peso_kg",
           "talla_cm",
           "presion_arterial",
+          "presion_arterial_derecha",
+          "presion_arterial_izquierda",
           "frecuencia_cardiaca",
           "frecuencia_respiratoria",
           "temperatura_c",
+          "fototipo",
+          "tipo_piel",
           "exploracion_fisica",
+          "exploracion_sistemas",
           "diagnostico",
           "plan_tratamiento",
-          "pronostico"
+          "pronostico",
+          "imc"
         ],
         "title": "HistoriaOut",
         "type": "object"
@@ -1031,6 +1590,33 @@
           "cedula_profesional"
         ],
         "title": "MedicoResumen",
+        "type": "object"
+      },
+      "NoPatologicos": {
+        "properties": {
+          "actividad_fisica": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "alcoholismo": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "drogas": {
+            "$ref": "#/components/schemas/Drogas",
+            "default": {}
+          },
+          "exposicion_solar": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {},
+            "description": "Exposición solar frecuente"
+          },
+          "tabaquismo": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          }
+        },
+        "title": "NoPatologicos",
         "type": "object"
       },
       "NotaIn": {
@@ -1345,6 +1931,31 @@
             ],
             "title": "Domicilio"
           },
+          "entidad": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Entidad federativa",
+            "title": "Entidad"
+          },
+          "escolaridad": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escolaridad"
+          },
           "estado_civil": {
             "anyOf": [
               {
@@ -1368,6 +1979,39 @@
               }
             ],
             "title": "Fecha Nacimiento"
+          },
+          "grupo_sanguineo": {
+            "anyOf": [
+              {
+                "enum": [
+                  "A+",
+                  "A-",
+                  "B+",
+                  "B-",
+                  "AB+",
+                  "AB-",
+                  "O+",
+                  "O-"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grupo Sanguineo"
+          },
+          "lugar_nacimiento": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lugar Nacimiento"
           },
           "nombre": {
             "maxLength": 100,
@@ -1477,6 +2121,28 @@
             ],
             "title": "Domicilio"
           },
+          "entidad": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entidad"
+          },
+          "escolaridad": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escolaridad"
+          },
           "estado_civil": {
             "anyOf": [
               {
@@ -1509,9 +2175,41 @@
             "title": "Folio",
             "type": "string"
           },
+          "grupo_sanguineo": {
+            "anyOf": [
+              {
+                "enum": [
+                  "A+",
+                  "A-",
+                  "B+",
+                  "B-",
+                  "AB+",
+                  "AB-",
+                  "O+",
+                  "O-"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grupo Sanguineo"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "lugar_nacimiento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lugar Nacimiento"
           },
           "nombre": {
             "title": "Nombre",
@@ -1596,6 +2294,10 @@
           "estado_civil",
           "contacto_emergencia",
           "alergias",
+          "escolaridad",
+          "lugar_nacimiento",
+          "entidad",
+          "grupo_sanguineo",
           "activo"
         ],
         "title": "PacienteListItem",
@@ -1655,6 +2357,28 @@
             ],
             "title": "Domicilio"
           },
+          "entidad": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entidad"
+          },
+          "escolaridad": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escolaridad"
+          },
           "estado_civil": {
             "anyOf": [
               {
@@ -1687,9 +2411,41 @@
             "title": "Folio",
             "type": "string"
           },
+          "grupo_sanguineo": {
+            "anyOf": [
+              {
+                "enum": [
+                  "A+",
+                  "A-",
+                  "B+",
+                  "B-",
+                  "AB+",
+                  "AB-",
+                  "O+",
+                  "O-"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grupo Sanguineo"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "lugar_nacimiento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lugar Nacimiento"
           },
           "nombre": {
             "title": "Nombre",
@@ -1749,6 +2505,10 @@
           "estado_civil",
           "contacto_emergencia",
           "alergias",
+          "escolaridad",
+          "lugar_nacimiento",
+          "entidad",
+          "grupo_sanguineo",
           "activo"
         ],
         "title": "PacienteOut",
@@ -1828,6 +2588,31 @@
             ],
             "title": "Domicilio"
           },
+          "entidad": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Entidad federativa",
+            "title": "Entidad"
+          },
+          "escolaridad": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escolaridad"
+          },
           "estado_civil": {
             "anyOf": [
               {
@@ -1851,6 +2636,39 @@
               }
             ],
             "title": "Fecha Nacimiento"
+          },
+          "grupo_sanguineo": {
+            "anyOf": [
+              {
+                "enum": [
+                  "A+",
+                  "A-",
+                  "B+",
+                  "B-",
+                  "AB+",
+                  "AB-",
+                  "O+",
+                  "O-"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grupo Sanguineo"
+          },
+          "lugar_nacimiento": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lugar Nacimiento"
           },
           "nombre": {
             "anyOf": [
@@ -1907,6 +2725,41 @@
           }
         },
         "title": "PacienteUpdate",
+        "type": "object"
+      },
+      "Patologicos": {
+        "properties": {
+          "cirugias": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "enfermedades_cronicas": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "hospitalizaciones": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "medicamentos_actuales": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "queloides": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {},
+            "description": "Queloides o mala cicatrización"
+          },
+          "transfusiones": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "traumatismos": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          }
+        },
+        "title": "Patologicos",
         "type": "object"
       },
       "ProcedimientoIn": {

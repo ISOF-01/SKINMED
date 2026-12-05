@@ -68,7 +68,8 @@ function aFormulario(h: HistoriaClinica | null): Formulario {
 
 function aHistoriaIn(f: Formulario): HistoriaIn {
   const body: HistoriaIn = {}
-  for (const c of TEXTOS) body[c] = f[c].trim() || null
+  for (const c of TEXTOS) if (c !== 'pronostico') body[c] = f[c].trim() || null
+  body.pronostico = (f.pronostico || null) as HistoriaIn['pronostico']
   for (const c of CAMPOS_NUM) body[c.clave] = parseDecimal(f[c.clave])
   return body
 }
@@ -224,9 +225,9 @@ export function HistoriaClinicaPage() {
                   onChange={(e) => cambiar('pronostico', e.target.value)}
                 >
                   <option value="">Sin definir</option>
-                  <option value="Bueno">Bueno</option>
-                  <option value="Reservado">Reservado</option>
-                  <option value="Malo">Malo</option>
+                  <option value="bueno">Bueno</option>
+                  <option value="reservado">Reservado</option>
+                  <option value="malo">Malo</option>
                 </select>
               </Field>
             </Card>

@@ -72,6 +72,9 @@ class TokenOut(BaseModel):
 
 
 # ---------- Pacientes ----------
+GrupoSanguineo = Literal["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
+
+
 class PacienteIn(BaseModel):
     nombre: str = Field(min_length=1, max_length=100)
     apellidos: str = Field(min_length=1, max_length=150)
@@ -84,6 +87,10 @@ class PacienteIn(BaseModel):
     estado_civil: str | None = Field(None, max_length=30)
     contacto_emergencia: str | None = Field(None, max_length=200)
     alergias: str | None = None
+    escolaridad: str | None = Field(None, max_length=50)
+    lugar_nacimiento: str | None = Field(None, max_length=150)
+    entidad: str | None = Field(None, max_length=100, description="Entidad federativa")
+    grupo_sanguineo: GrupoSanguineo | None = None
 
     @field_validator("fecha_nacimiento")
     @classmethod
@@ -115,6 +122,10 @@ class PacienteOut(Salida):
     estado_civil: str | None
     contacto_emergencia: str | None
     alergias: str | None
+    escolaridad: str | None
+    lugar_nacimiento: str | None
+    entidad: str | None
+    grupo_sanguineo: GrupoSanguineo | None
     activo: bool
 
 
@@ -124,22 +135,115 @@ class PacienteListItem(PacienteOut):
 
 
 # ---------- Historia clínica ----------
+# Las preguntas del formato en papel y de Figma ("Expediente > Historia clínica"). Cada respuesta es Sí/No
+# (`presente`; null = no se preguntó) con un detalle opcional. Se guardan en columnas JSONB.
+Fototipo = Literal["I", "II", "III", "IV", "V", "VI"]
+TipoPiel = Literal["normal", "seca", "grasa", "mixta", "sensible"]
+Pronostico = Literal["bueno", "reservado", "malo"]
+
+
+class Antecedente(BaseModel):
+    presente: bool | None = None
+    detalle: str | None = Field(None, max_length=500)
+
+
+class Heredofamiliar(BaseModel):
+    enfermedad: str = Field(min_length=1, max_length=100, description="Diabetes, hipertensión, cáncer, enfermedades de la piel…")
+    presente: bool | None = None
+    parentesco: str | None = Field(None, max_length=200, description="Quién y detalle, p. ej. 'Madre, tipo 2'")
+
+
+# Las alergias no van en Patologicos: son `pacientes.alergias`, las del encabezado del expediente.
+class Patologicos(BaseModel):
+    enfermedades_cronicas: Antecedente = Antecedente()
+    cirugias: Antecedente = Antecedente()
+    hospitalizaciones: Antecedente = Antecedente()
+    transfusiones: Antecedente = Antecedente()
+    traumatismos: Antecedente = Antecedente()
+    medicamentos_actuales: Antecedente = Antecedente()
+    queloides: Antecedente = Field(Antecedente(), description="Queloides o mala cicatrización")
+
+
+class Drogas(Antecedente):
+    fecha_inicio: date | None = None
+    fecha_fin: date | None = None
+
+    @model_validator(mode="after")
+    def _orden(self):
+        if self.fecha_inicio and self.fecha_fin and self.fecha_fin < self.fecha_inicio:
+            raise ValueError("La fecha de fin no puede ser anterior a la de inicio")
+        return self
+
+
+class NoPatologicos(BaseModel):
+    tabaquismo: Antecedente = Antecedente()
+    alcoholismo: Antecedente = Antecedente()
+    drogas: Drogas = Drogas()
+    actividad_fisica: Antecedente = Antecedente()
+    exposicion_solar: Antecedente = Field(Antecedente(), description="Exposición solar frecuente")
+
+
+class GinecoObstetricos(BaseModel):
+    fum: date | None = Field(None, description="Fecha de la última menstruación")
+    embarazo_actual: bool | None = None
+    lactancia: bool | None = None
+    gestas: int | None = Field(None, ge=0, le=30)
+    partos: int | None = Field(None, ge=0, le=30)
+    cesareas: int | None = Field(None, ge=0, le=30)
+    abortos: int | None = Field(None, ge=0, le=30)
+    metodo_anticonceptivo: str | None = Field(None, max_length=150)
+
+
+class ExploracionSistemas(BaseModel):
+    cabeza_cuello: str | None = None
+    torax: str | None = None
+    abdomen: str | None = None
+    extremidades: str | None = None
+    neurologico: str | None = None
+
+
+def _pronostico(v):
+    # Acepta 'Bueno' o 'bueno' (el frontend mandaba la etiqueta) y lo guarda en minúsculas.
+    return v.strip().lower() if isinstance(v, str) else v
+
+
+LIBRE = "Texto libre (registros anteriores u observaciones)"
+
+
 class HistoriaIn(BaseModel):
-    antecedentes_heredofamiliares: str | None = None
-    antecedentes_patologicos: str | None = None
-    antecedentes_no_patologicos: str | None = None
-    antecedentes_gineco_obstetricos: str | None = None
+    antecedentes_heredofamiliares: str | None = Field(None, description=LIBRE)
+    antecedentes_patologicos: str | None = Field(None, description=LIBRE)
+    antecedentes_no_patologicos: str | None = Field(None, description=LIBRE)
+    antecedentes_gineco_obstetricos: str | None = Field(None, description=LIBRE)
+    heredofamiliares: list[Heredofamiliar] | None = Field(None, max_length=30)
+    patologicos: Patologicos | None = None
+    no_patologicos: NoPatologicos | None = None
+    gineco_obstetricos: GinecoObstetricos | None = None
     padecimiento_actual: str | None = None
     peso_kg: float | None = Field(None, gt=0, lt=500)
     talla_cm: float | None = Field(None, ge=30, le=250)
-    presion_arterial: str | None = Field(None, pattern=PRESION)
+    presion_arterial: str | None = Field(None, pattern=PRESION, description="Sin brazo especificado (registros anteriores)")
+    presion_arterial_derecha: str | None = Field(None, pattern=PRESION, description="Brazo derecho, p. ej. 120/80")
+    presion_arterial_izquierda: str | None = Field(None, pattern=PRESION, description="Brazo izquierdo, p. ej. 120/80")
     frecuencia_cardiaca: int | None = Field(None, ge=20, le=300)
     frecuencia_respiratoria: int | None = Field(None, ge=5, le=80)
     temperatura_c: float | None = Field(None, ge=30, le=45)
-    exploracion_fisica: str | None = None
+    fototipo: Fototipo | None = Field(None, description="Escala de Fitzpatrick")
+    tipo_piel: TipoPiel | None = None
+    exploracion_fisica: str | None = Field(None, description="Exploración de la zona")
+    exploracion_sistemas: ExploracionSistemas | None = None
     diagnostico: str | None = None
     plan_tratamiento: str | None = None
-    pronostico: str | None = None
+    pronostico: Pronostico | None = None
+
+    _normalizar_pronostico = field_validator("pronostico", mode="before")(_pronostico)
+
+    @field_validator("heredofamiliares")
+    @classmethod
+    def _sin_repetidas(cls, v):
+        if v and len({h.enfermedad.strip().lower() for h in v}) != len(v):
+            raise ValueError("Cada enfermedad va una sola vez en heredofamiliares")
+        return v
 
 
 class HistoriaOut(Salida):
@@ -152,17 +256,33 @@ class HistoriaOut(Salida):
     antecedentes_patologicos: str | None
     antecedentes_no_patologicos: str | None
     antecedentes_gineco_obstetricos: str | None
+    heredofamiliares: list[Heredofamiliar] | None
+    patologicos: Patologicos | None
+    no_patologicos: NoPatologicos | None
+    gineco_obstetricos: GinecoObstetricos | None
     padecimiento_actual: str | None
     peso_kg: float | None
     talla_cm: float | None
     presion_arterial: str | None
+    presion_arterial_derecha: str | None
+    presion_arterial_izquierda: str | None
     frecuencia_cardiaca: int | None
     frecuencia_respiratoria: int | None
     temperatura_c: float | None
+    fototipo: Fototipo | None
+    tipo_piel: TipoPiel | None
     exploracion_fisica: str | None
+    exploracion_sistemas: ExploracionSistemas | None
     diagnostico: str | None
     plan_tratamiento: str | None
-    pronostico: str | None
+    pronostico: Pronostico | None
+
+    @computed_field(description="Índice de masa corporal (kg/m²), calculado con peso y talla")
+    @property
+    def imc(self) -> float | None:
+        if not self.peso_kg or not self.talla_cm:
+            return None
+        return round(self.peso_kg / (self.talla_cm / 100) ** 2, 1)
 
 
 # ---------- Notas de evolución y procedimientos ----------

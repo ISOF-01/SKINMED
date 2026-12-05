@@ -42,7 +42,8 @@ def crear_historia(paciente_id: int, datos: HistoriaIn, db: Session = Depends(ge
     obtener_paciente(db, paciente_id, escritura=True)
     if _historia(db, paciente_id):
         raise HTTPException(409, "El paciente ya tiene historia clínica; usa PATCH para modificarla")
-    historia = HistoriaClinica(**datos.model_dump(), paciente_id=paciente_id, medico_id=usuario.id)
+    # mode="json": las fechas de los antecedentes (FUM, drogas) se guardan como texto ISO dentro del JSONB
+    historia = HistoriaClinica(**datos.model_dump(mode="json"), paciente_id=paciente_id, medico_id=usuario.id)
     db.add(historia)
     db.flush()
     registrar(db, usuario, "alta", "historias_clinicas", historia.id, paciente_id)
@@ -58,7 +59,7 @@ def editar_historia(paciente_id: int, datos: HistoriaIn, db: Session = Depends(g
     historia = _historia(db, paciente_id)
     if historia is None:
         raise HTTPException(404, "El paciente aún no tiene historia clínica")
-    campos = aplicar_cambios(historia, datos.model_dump(exclude_unset=True))
+    campos = aplicar_cambios(historia, datos.model_dump(mode="json", exclude_unset=True))
     if campos:
         registrar(db, usuario, "modificacion", "historias_clinicas", historia.id, paciente_id, {"campos": campos})
     db.commit()

@@ -152,8 +152,56 @@ def test_historia_clinica(client, auth):
     r = client.post("/pacientes/4/historia-clinica", headers=auth, json={"diagnostico": "Acné", "presion_arterial": "110/70", "peso_kg": 58.5})
     assert r.status_code == 201 and r.json()["peso_kg"] == 58.5
     assert client.post("/pacientes/4/historia-clinica", headers=auth, json={}).status_code == 409
-    assert client.patch("/pacientes/4/historia-clinica", headers=auth, json={"pronostico": "Bueno"}).json()["pronostico"] == "Bueno"
+    assert client.patch("/pacientes/4/historia-clinica", headers=auth, json={"pronostico": "Bueno"}).json()["pronostico"] == "bueno"
+    assert client.patch("/pacientes/4/historia-clinica", headers=auth, json={"pronostico": "Favorable"}).status_code == 422
     assert client.post("/pacientes/5/historia-clinica", headers=auth, json={"presion_arterial": "alta"}).status_code == 422
+
+
+def test_historia_clinica_estructurada(client, auth):
+    h = client.get("/pacientes/1/historia-clinica", headers=auth).json()
+    assert h["fototipo"] == "III" and h["tipo_piel"] == "mixta" and h["pronostico"] == "bueno"
+    assert h["imc"] == 23.0  # 62.5 kg / 1.65 m²
+    assert h["heredofamiliares"][0] == {"enfermedad": "Diabetes", "presente": True, "parentesco": "Madre, tipo 2"}
+    assert h["patologicos"]["cirugias"] == {"presente": True, "detalle": "Rinoplastia, 2019"}
+    assert h["patologicos"]["transfusiones"] == {"presente": None, "detalle": None}  # no se preguntó
+    assert h["gineco_obstetricos"]["fum"] == "2026-11-05"
+
+    cuerpo = {
+        "heredofamiliares": [{"enfermedad": "Hipertensión", "presente": True, "parentesco": "Padre"}],
+        "no_patologicos": {"drogas": {"presente": True, "detalle": "Marihuana", "fecha_inicio": "2015-01-01", "fecha_fin": "2018-06-30"},
+                           "exposicion_solar": {"presente": True}},
+        "gineco_obstetricos": {"fum": "2026-11-20", "gestas": 2, "partos": 1, "cesareas": 1, "abortos": 0, "metodo_anticonceptivo": "DIU"},
+        "presion_arterial_derecha": "120/80", "presion_arterial_izquierda": "118/78",
+        "exploracion_sistemas": {"cabeza_cuello": "Sin alteraciones"},
+        "fototipo": "IV", "tipo_piel": "seca", "peso_kg": 70, "talla_cm": 170,
+    }
+    r = client.post("/pacientes/4/historia-clinica", headers=auth, json=cuerpo)
+    assert r.status_code == 201, r.text
+    h = r.json()
+    assert h["no_patologicos"]["drogas"]["fecha_fin"] == "2018-06-30" and h["imc"] == 24.2
+    assert h["presion_arterial_izquierda"] == "118/78" and h["exploracion_sistemas"]["torax"] is None
+    # PATCH de una sección reemplaza esa sección y deja las demás
+    h = client.patch("/pacientes/4/historia-clinica", headers=auth, json={"tipo_piel": "grasa"}).json()
+    assert h["tipo_piel"] == "grasa" and h["gineco_obstetricos"]["gestas"] == 2
+    filas = client.get("/bitacora", headers=auth, params={"paciente_id": 4}).json()
+    assert any(f["detalle"] == {"campos": ["tipo_piel"]} for f in filas)
+
+    invalidos = [
+        {"fototipo": "VII"}, {"tipo_piel": "aceitosa"}, {"presion_arterial_derecha": "alta"},
+        {"gineco_obstetricos": {"gestas": -1}},
+        {"no_patologicos": {"drogas": {"fecha_inicio": "2020-01-01", "fecha_fin": "2019-01-01"}}},
+        {"heredofamiliares": [{"enfermedad": "Diabetes"}, {"enfermedad": "diabetes"}]},
+        {"heredofamiliares": [{"presente": True}]},
+    ]
+    for datos in invalidos:
+        assert client.patch("/pacientes/4/historia-clinica", headers=auth, json=datos).status_code == 422, datos
+
+
+def test_datos_generales_del_paciente(client, auth):
+    r = client.post("/pacientes", headers=auth, json={"nombre": "Eva", "apellidos": "Núñez", "escolaridad": "Licenciatura",
+                                                       "lugar_nacimiento": "Mazatlán", "entidad": "Sinaloa", "grupo_sanguineo": "O+"})
+    assert r.status_code == 201 and r.json()["grupo_sanguineo"] == "O+" and r.json()["entidad"] == "Sinaloa"
+    assert client.patch(f"/pacientes/{r.json()['id']}", headers=auth, json={"grupo_sanguineo": "Z+"}).status_code == 422
 
 
 def test_notas_con_procedimientos_y_correccion(client, auth):

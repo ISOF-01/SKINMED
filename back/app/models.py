@@ -41,6 +41,10 @@ class Paciente(Base):
     estado_civil: Mapped[str | None]
     contacto_emergencia: Mapped[str | None]
     alergias: Mapped[str | None]
+    escolaridad: Mapped[str | None]
+    lugar_nacimiento: Mapped[str | None]
+    entidad: Mapped[str | None]
+    grupo_sanguineo: Mapped[str | None]
     activo: Mapped[bool] = mapped_column(server_default=text("true"))
 
     historia_clinica: Mapped["HistoriaClinica | None"] = relationship(back_populates="paciente")
@@ -61,14 +65,23 @@ class HistoriaClinica(Base):
     antecedentes_patologicos: Mapped[str | None]
     antecedentes_no_patologicos: Mapped[str | None]
     antecedentes_gineco_obstetricos: Mapped[str | None]
+    heredofamiliares: Mapped[list | None] = mapped_column(JSONB)
+    patologicos: Mapped[dict | None] = mapped_column(JSONB)
+    no_patologicos: Mapped[dict | None] = mapped_column(JSONB)
+    gineco_obstetricos: Mapped[dict | None] = mapped_column(JSONB)
     padecimiento_actual: Mapped[str | None]
     peso_kg: Mapped[Decimal | None]
     talla_cm: Mapped[Decimal | None]
     presion_arterial: Mapped[str | None]
+    presion_arterial_derecha: Mapped[str | None]
+    presion_arterial_izquierda: Mapped[str | None]
     frecuencia_cardiaca: Mapped[int | None]
     frecuencia_respiratoria: Mapped[int | None]
     temperatura_c: Mapped[Decimal | None]
+    fototipo: Mapped[str | None]
+    tipo_piel: Mapped[str | None]
     exploracion_fisica: Mapped[str | None]
+    exploracion_sistemas: Mapped[dict | None] = mapped_column(JSONB)
     diagnostico: Mapped[str | None]
     plan_tratamiento: Mapped[str | None]
     pronostico: Mapped[str | None]
