@@ -12,7 +12,7 @@ import { PacienteHeader } from '@/features/expediente/componentes/PacienteHeader
 import { useAsync } from '@/lib/useAsync'
 import { cn, formatFecha, formatHora } from '@/lib/utils'
 import { backend } from '@/lib/backend'
-import { consentimientosApi } from './api'
+import { consentimientosApi, PDF_DISPONIBLE } from './api'
 import { CARTAS } from './cartas'
 import { tituloDe, type CartaFirmada, type Tratamiento } from './tipos'
 
@@ -152,7 +152,8 @@ function Detalle({ pacienteId, carta }: { pacienteId: number; carta: CartaFirmad
     <Card className="flex max-h-[640px] min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h2 className="min-w-0 flex-1 basis-60 text-xl font-bold">{tituloDe(carta)}</h2>
-        {(
+        {/* Oculto hasta que exista el endpoint del PDF: no se muestra un botón que siempre falla (issue #31). */}
+        {PDF_DISPONIBLE && (
           <Button variant="outline" onClick={descargar} disabled={descarga.estado === 'descargando'}>
             {descarga.estado === 'descargando'
               ? 'Descargando…'
