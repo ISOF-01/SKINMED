@@ -3,7 +3,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Cita, Paciente, Usuario
+from app.models import Cita, NotaEvolucion, Paciente, Usuario
 from app.schemas import PacienteIn, PacienteListItem, PacienteOut, PacienteUpdate
 from app.security import usuario_actual
 from app.utils import aplicar_cambios, obtener_paciente, registrar
@@ -11,7 +11,8 @@ from app.utils import aplicar_cambios, obtener_paciente, registrar
 router = APIRouter(prefix="/pacientes", tags=["Pacientes"])
 
 
-@router.get("", response_model=list[PacienteListItem], summary="Lista de pacientes (con próxima revaloración)")
+@router.get("", response_model=list[PacienteListItem],
+            summary="Lista de pacientes (con última visita y próxima revaloración)")
 def listar(
     q: str | None = Query(None, description="Busca por nombre, apellidos o folio"),
     activo: bool | None = Query(True, description="true = activos, false = dados de baja, omitir = todos"),
@@ -27,7 +28,13 @@ def listar(
         .correlate(Paciente)
         .scalar_subquery()
     )
-    stmt = select(Paciente, proxima.label("proxima_revaloracion"))
+    ultima = (
+        select(func.max(NotaEvolucion.fecha))
+        .where(NotaEvolucion.paciente_id == Paciente.id)
+        .correlate(Paciente)
+        .scalar_subquery()
+    )
+    stmt = select(Paciente, proxima.label("proxima_revaloracion"), ultima.label("ultima_visita"))
     if activo is not None:
         stmt = stmt.where(Paciente.activo == activo)
     if q:
@@ -35,8 +42,8 @@ def listar(
         stmt = stmt.where(or_(func.concat(Paciente.nombre, " ", Paciente.apellidos).ilike(patron),
                               Paciente.folio.ilike(patron)))
     stmt = stmt.order_by(Paciente.apellidos, Paciente.nombre).limit(limit).offset(offset)
-    return [PacienteListItem(**PacienteOut.model_validate(p).model_dump(), proxima_revaloracion=prox)
-            for p, prox in db.execute(stmt).all()]
+    return [PacienteListItem(**PacienteOut.model_validate(p).model_dump(), proxima_revaloracion=prox, ultima_visita=ult)
+            for p, prox, ult in db.execute(stmt).all()]
 
 
 @router.post("", response_model=PacienteOut, status_code=201, summary="Alta de paciente (el folio se genera solo)")

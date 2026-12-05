@@ -109,6 +109,7 @@ class PacienteOut(Salida):
 
 class PacienteListItem(PacienteOut):
     proxima_revaloracion: datetime | None = None
+    ultima_visita: datetime | None = Field(None, description="Fecha de la nota de evolución más reciente")
 
 
 # ---------- Historia clínica ----------
@@ -172,6 +173,7 @@ class ProcedimientoOut(Salida):
 
 
 class NotaIn(BaseModel):
+    motivo: str = Field(min_length=1, max_length=500, description="Motivo de consulta (NOM-004)")
     evolucion: str = Field(min_length=1)
     presion_arterial: str | None = Field(None, pattern=PRESION)
     frecuencia_cardiaca: int | None = Field(None, ge=20, le=300)
@@ -189,6 +191,7 @@ class NotaOut(Salida):
     medico_id: int
     medico: MedicoResumen
     fecha: datetime
+    motivo: str | None = Field(description="Null solo en notas anteriores a que se pidiera el motivo")
     evolucion: str
     presion_arterial: str | None
     frecuencia_cardiaca: int | None

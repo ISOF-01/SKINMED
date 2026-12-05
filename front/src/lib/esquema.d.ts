@@ -267,7 +267,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lista de pacientes (con próxima revaloración) */
+        /** Lista de pacientes (con última visita y próxima revaloración) */
         get: operations["listar_api_pacientes_get"];
         put?: never;
         /** Alta de paciente (el folio se genera solo) */
@@ -774,6 +774,11 @@ export interface components {
             evolucion: string;
             /** Frecuencia Cardiaca */
             frecuencia_cardiaca?: number | null;
+            /**
+             * Motivo
+             * @description Motivo de consulta (NOM-004)
+             */
+            motivo: string;
             /** Peso Kg */
             peso_kg?: number | null;
             /** Plan */
@@ -808,6 +813,11 @@ export interface components {
             medico: components["schemas"]["MedicoResumen"];
             /** Medico Id */
             medico_id: number;
+            /**
+             * Motivo
+             * @description Null solo en notas anteriores a que se pidiera el motivo
+             */
+            motivo: string | null;
             /** Paciente Id */
             paciente_id: number;
             /** Peso Kg */
@@ -883,6 +893,11 @@ export interface components {
             sexo: ("F" | "M" | "O") | null;
             /** Telefono */
             telefono: string | null;
+            /**
+             * Ultima Visita
+             * @description Fecha de la nota de evolución más reciente
+             */
+            ultima_visita?: string | null;
         };
         /** PacienteOut */
         PacienteOut: {

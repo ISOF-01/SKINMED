@@ -21,7 +21,6 @@ interface PacienteItem {
   iniciales: string
   edad: number | null
   ultimaVisita: string | null
-  diasDesdeUltimaVisita: number | null
   proximaCita: string | null
   estado: EstadoPaciente
 }
@@ -95,8 +94,7 @@ function convertirPaciente(paciente: Paciente): PacienteItem {
       .join('')
       .toUpperCase(),
     edad: calcularEdad(paciente.fecha_nacimiento),
-    ultimaVisita: null,
-    diasDesdeUltimaVisita: null,
+    ultimaVisita: fechaCorta(paciente.ultima_visita ?? null),
     proximaCita,
     estado,
   }

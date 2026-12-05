@@ -73,6 +73,7 @@ erDiagram
         int paciente_id FK
         int medico_id FK
         timestamptz fecha
+        text motivo
         text evolucion
         varchar presion_arterial
         smallint frecuencia_cardiaca

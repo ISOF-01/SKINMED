@@ -123,7 +123,7 @@ def test_alta_baja_y_sin_borrado(client, auth):
     assert client.patch(f"/pacientes/{pid}", headers=auth, json={"nombre": None}).status_code == 422
     assert client.patch(f"/pacientes/{pid}", headers=auth, json={"activo": False}).json()["activo"] is False
     assert pid not in [p["id"] for p in client.get("/pacientes", headers=auth).json()]
-    assert client.post(f"/pacientes/{pid}/notas", headers=auth, json={"evolucion": "x"}).status_code == 409
+    assert client.post(f"/pacientes/{pid}/notas", headers=auth, json={"motivo": "x", "evolucion": "x"}).status_code == 409
     assert client.delete(f"/pacientes/{pid}", headers=auth).status_code == 405
     assert client.get("/pacientes/999", headers=auth).status_code == 404
 
@@ -140,20 +140,39 @@ def test_historia_clinica(client, auth):
 
 
 def test_notas_con_procedimientos_y_correccion(client, auth):
-    cuerpo = {"evolucion": "Aplicación sin complicaciones", "presion_arterial": "115/75",
+    cuerpo = {"motivo": "Arrugas en la frente", "evolucion": "Aplicación sin complicaciones", "presion_arterial": "115/75",
               "procedimientos": [{"zona": "Frente", "producto": "Toxina", "cantidad": 20, "unidad": "U"}]}
     r = client.post("/pacientes/2/notas", headers=auth, json=cuerpo)
     assert r.status_code == 201
     nota = r.json()
     assert nota["medico"]["id"] == 1 and nota["procedimientos"][0]["cantidad"] == 20
-    corr = client.post("/pacientes/2/notas", headers=auth, json={"evolucion": "Corrección", "corrige_nota_id": nota["id"]})
+    assert nota["motivo"] == "Arrugas en la frente"
+    corr = client.post("/pacientes/2/notas", headers=auth, json={"motivo": "Corrección", "evolucion": "Corrección", "corrige_nota_id": nota["id"]})
     assert corr.status_code == 201 and corr.json()["corrige_nota_id"] == nota["id"]
     # una nota de otro paciente no se puede corregir desde este expediente
-    assert client.post("/pacientes/1/notas", headers=auth, json={"evolucion": "x", "corrige_nota_id": nota["id"]}).status_code == 422
-    assert client.post("/pacientes/2/notas", headers=auth, json={"evolucion": "x", "procedimientos": [{"zona": "a", "producto": "b", "cantidad": 0, "unidad": "U"}]}).status_code == 422
+    assert client.post("/pacientes/1/notas", headers=auth, json={"motivo": "x", "evolucion": "x", "corrige_nota_id": nota["id"]}).status_code == 422
+    assert client.post("/pacientes/2/notas", headers=auth, json={"motivo": "x", "evolucion": "x", "procedimientos": [{"zona": "a", "producto": "b", "cantidad": 0, "unidad": "U"}]}).status_code == 422
     assert client.put(f"/notas/{nota['id']}", headers=auth, json=cuerpo).status_code == 405  # las notas no se editan
     assert len(client.get("/pacientes/2/notas", headers=auth).json()) == 3
     assert client.get(f"/notas/{nota['id']}", headers=auth).json()["evolucion"] == cuerpo["evolucion"]
+
+
+def test_motivo_de_consulta_es_obligatorio(client, auth):
+    sin_motivo = {"evolucion": "Revisión"}
+    assert client.post("/pacientes/2/notas", headers=auth, json=sin_motivo).status_code == 422
+    assert client.post("/pacientes/2/notas", headers=auth, json={**sin_motivo, "motivo": ""}).status_code == 422
+    # las notas del seed traen motivo; una nota anterior a la migración 0003 lo tendría en null
+    assert all(n["motivo"] for n in client.get("/pacientes/2/notas", headers=auth).json())
+
+
+def test_ultima_visita_es_la_nota_mas_reciente(client, auth):
+    por_folio = lambda folio: client.get("/pacientes", headers=auth, params={"q": folio}).json()[0]
+    assert por_folio("PAC-000004")["ultima_visita"] is None  # sin notas
+    antes = por_folio("PAC-000001")["ultima_visita"]
+    notas = client.get("/pacientes/1/notas", headers=auth).json()
+    assert antes == notas[0]["fecha"]  # la más reciente (el seed tiene dos)
+    nueva = client.post("/pacientes/1/notas", headers=auth, json={"motivo": "Retoque", "evolucion": "Sin cambios"}).json()
+    assert por_folio("PAC-000001")["ultima_visita"] == nueva["fecha"]
 
 
 # ---------- Consentimientos y fotos ----------

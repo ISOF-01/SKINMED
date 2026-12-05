@@ -83,6 +83,7 @@ class NotaEvolucion(Base):
     paciente_id: Mapped[int] = mapped_column(ForeignKey("pacientes.id"))
     medico_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
     fecha: Mapped[datetime] = mapped_column(server_default=text("now()"))
+    motivo: Mapped[str | None]  # la API lo exige; las notas anteriores a la migración 0003 no lo tienen
     evolucion: Mapped[str]
     presion_arterial: Mapped[str | None]
     frecuencia_cardiaca: Mapped[int | None]

@@ -25,12 +25,12 @@ INSERT INTO historias_clinicas (paciente_id, medico_id, antecedentes_heredofamil
   (3, 2, 'Sin antecedentes', 'Ninguno', 'No fuma', 'G0', 'Pérdida de volumen en labios',
       55.0, 160.0, '100/65', 70, 15, 36.4, 'Labios con volumen disminuido', 'Hipotrofia labial', 'Ácido hialurónico', 'Bueno');
 
-INSERT INTO notas_evolucion (paciente_id, medico_id, fecha, evolucion, presion_arterial, frecuencia_cardiaca, diagnostico, plan, corrige_nota_id) VALUES
-  (1, 1, now() - interval '30 days', 'Primera aplicación sin complicaciones', '110/70', 72, 'Arrugas dinámicas frontales', 'Revaloración en 15 días', NULL),
-  (2, 1, now() - interval '20 days', 'Primera sesión de peeling, eritema leve', '125/80', 78, 'Melasma', 'Protector solar, revaloración en 30 días', NULL),
-  (3, 2, now() - interval '10 days', 'Aplicación de 1 ml en labio superior', '100/65', 70, 'Hipotrofia labial', 'Revaloración en 15 días', NULL),
-  (3, 2, now() - interval '9 days',  'Corrección: fue 1 ml repartido en ambos labios', NULL, NULL, 'Hipotrofia labial', 'Revaloración en 15 días', 3),
-  (1, 1, now() - interval '15 days', 'Revaloración: buen resultado, retoque mínimo', '112/72', 70, 'Arrugas dinámicas frontales', 'Siguiente aplicación en 4 meses', NULL);
+INSERT INTO notas_evolucion (paciente_id, medico_id, fecha, motivo, evolucion, presion_arterial, frecuencia_cardiaca, diagnostico, plan, corrige_nota_id) VALUES
+  (1, 1, now() - interval '30 days', 'Líneas de expresión en la frente', 'Primera aplicación sin complicaciones', '110/70', 72, 'Arrugas dinámicas frontales', 'Revaloración en 15 días', NULL),
+  (2, 1, now() - interval '20 days', 'Manchas en mejillas', 'Primera sesión de peeling, eritema leve', '125/80', 78, 'Melasma', 'Protector solar, revaloración en 30 días', NULL),
+  (3, 2, now() - interval '10 days', 'Aumento de volumen en labios', 'Aplicación de 1 ml en labio superior', '100/65', 70, 'Hipotrofia labial', 'Revaloración en 15 días', NULL),
+  (3, 2, now() - interval '9 days',  'Aumento de volumen en labios', 'Corrección: fue 1 ml repartido en ambos labios', NULL, NULL, 'Hipotrofia labial', 'Revaloración en 15 días', 3),
+  (1, 1, now() - interval '15 days', 'Revaloración de toxina', 'Revaloración: buen resultado, retoque mínimo', '112/72', 70, 'Arrugas dinámicas frontales', 'Siguiente aplicación en 4 meses', NULL);
 
 INSERT INTO procedimientos (nota_id, zona, producto, cantidad, unidad, observaciones) VALUES
   (1, 'Frente',          'Toxina botulínica tipo A', 20, 'U',  NULL),
