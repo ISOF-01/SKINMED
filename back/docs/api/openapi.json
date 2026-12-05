@@ -30,6 +30,58 @@
         "title": "Antecedente",
         "type": "object"
       },
+      "AntecedentesCapturaIn": {
+        "description": "Lo que el paciente contesta en la tablet (paso 2 de la ficha). Solo se cambian las secciones que se envían.",
+        "properties": {
+          "gineco_obstetricos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GinecoObstetricos"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heredofamiliares": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Heredofamiliar"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heredofamiliares"
+          },
+          "no_patologicos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoPatologicos"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "patologicos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Patologicos"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "AntecedentesCapturaIn",
+        "type": "object"
+      },
       "BitacoraOut": {
         "properties": {
           "accion": {
@@ -3563,6 +3615,64 @@
           }
         ],
         "summary": "El médico entrega la tablet al paciente",
+        "tags": [
+          "Modo captura"
+        ]
+      }
+    },
+    "/api/captura/sesiones/{sesion_id}/antecedentes": {
+      "put": {
+        "description": "Guarda en la historia clínica solo las secciones enviadas. Si el paciente aún no tiene historia, la crea\na nombre del médico que entregó la tablet; el médico completa la exploración y el diagnóstico después.",
+        "operationId": "guardar_antecedentes_captura_api_captura_sesiones__sesion_id__antecedentes_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sesion_id",
+            "required": true,
+            "schema": {
+              "title": "Sesion Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AntecedentesCapturaIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoriaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "El paciente contesta sus antecedentes (paso 2 de la ficha)",
         "tags": [
           "Modo captura"
         ]

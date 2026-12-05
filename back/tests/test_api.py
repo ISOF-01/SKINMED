@@ -413,6 +413,38 @@ def test_modo_captura(client, auth):
     assert fin["detalle"] == {"modo_captura": "fin"}
 
 
+def test_antecedentes_en_modo_captura(client, auth):
+    # Paciente 4 sin historia: la crea con lo que contestó el paciente, a nombre del médico
+    sid = client.post("/captura/sesiones/4/iniciar", headers=auth).json()["sesion_id"]
+    r = client.put(f"/captura/sesiones/{sid}/antecedentes", headers=auth, json={
+        "heredofamiliares": [{"enfermedad": "Diabetes", "presente": True, "parentesco": "Padre"}],
+        "no_patologicos": {"tabaquismo": {"presente": False}, "drogas": {"presente": True, "fecha_inicio": "2020-01-01"}},
+        "gineco_obstetricos": {"embarazo_actual": False, "fum": "2026-11-20"}})
+    assert r.status_code == 200, r.text
+    h = r.json()
+    assert h["heredofamiliares"][0]["parentesco"] == "Padre" and h["medico"]["id"] == 1
+    assert h["no_patologicos"]["drogas"]["fecha_inicio"] == "2020-01-01" and h["diagnostico"] is None
+    alta = client.get("/bitacora", headers=auth, params={"paciente_id": 4}).json()[0]
+    assert alta["accion"] == "alta" and alta["detalle"] == {"modo_captura": True}
+
+    # Paciente 1 con historia: solo cambia la sección enviada; el diagnóstico del médico se queda
+    sid = client.post("/captura/sesiones/1/iniciar", headers=auth).json()["sesion_id"]
+    r = client.put(f"/captura/sesiones/{sid}/antecedentes", headers=auth,
+                   json={"patologicos": {"cirugias": {"presente": False}}})
+    h = r.json()
+    assert r.status_code == 200 and h["patologicos"]["cirugias"]["presente"] is False
+    assert h["diagnostico"] == "Arrugas dinámicas frontales" and h["heredofamiliares"][0]["enfermedad"] == "Diabetes"
+    cambio = client.get("/bitacora", headers=auth, params={"paciente_id": 1}).json()[0]
+    assert cambio["detalle"] == {"campos": ["patologicos"], "modo_captura": True}
+
+    repetidas = [{"enfermedad": "Cáncer"}, {"enfermedad": "cáncer "}]
+    assert client.put(f"/captura/sesiones/{sid}/antecedentes", headers=auth,
+                      json={"heredofamiliares": repetidas}).status_code == 422
+    assert client.put("/captura/sesiones/abc/antecedentes", headers=auth, json={}).status_code == 422
+    assert client.put("/captura/sesiones/999-x/antecedentes", headers=auth, json={}).status_code == 404
+    assert client.put(f"/captura/sesiones/{sid}/antecedentes", json={}).status_code == 401
+
+
 def test_rutas_duplicadas_ya_no_existen(client, auth):
     for metodo, ruta in [("put", "/usuarios/1"), ("put", "/pacientes/1/historia-clinica"), ("get", "/pacientes/1/consultas"),
                          ("get", "/pacientes/1/sesiones-fotos"), ("get", "/fotos/1")]:

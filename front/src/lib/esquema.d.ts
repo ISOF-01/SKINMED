@@ -106,6 +106,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/captura/sesiones/{sesion_id}/antecedentes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * El paciente contesta sus antecedentes (paso 2 de la ficha)
+         * @description Guarda en la historia clínica solo las secciones enviadas. Si el paciente aún no tiene historia, la crea
+         *     a nombre del médico que entregó la tablet; el médico completa la exploración y el diagnóstico después.
+         */
+        put: operations["guardar_antecedentes_captura_api_captura_sesiones__sesion_id__antecedentes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/captura/sesiones/{sesion_id}/ficha": {
         parameters: {
             query?: never;
@@ -448,6 +469,17 @@ export interface components {
             detalle?: string | null;
             /** Presente */
             presente?: boolean | null;
+        };
+        /**
+         * AntecedentesCapturaIn
+         * @description Lo que el paciente contesta en la tablet (paso 2 de la ficha). Solo se cambian las secciones que se envían.
+         */
+        AntecedentesCapturaIn: {
+            gineco_obstetricos?: components["schemas"]["GinecoObstetricos"] | null;
+            /** Heredofamiliares */
+            heredofamiliares?: components["schemas"]["Heredofamiliar"][] | null;
+            no_patologicos?: components["schemas"]["NoPatologicos"] | null;
+            patologicos?: components["schemas"]["Patologicos"] | null;
         };
         /** BitacoraOut */
         BitacoraOut: {
@@ -1469,6 +1501,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    guardar_antecedentes_captura_api_captura_sesiones__sesion_id__antecedentes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sesion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AntecedentesCapturaIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoriaOut"];
                 };
             };
             /** @description Validation Error */

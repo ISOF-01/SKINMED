@@ -5,6 +5,7 @@
  */
 import { api } from './api'
 import type {
+  AntecedentesCapturaIn,
   Angulo,
   Cita,
   CitaIn,
@@ -135,6 +136,9 @@ export const backend = {
     iniciar: (pacienteId: number) =>
       api.post<{ sesion_id: string; paciente: Paciente }>(`/captura/sesiones/${pacienteId}/iniciar`),
     guardarFicha: (sesionId: string, ficha: PacienteUpdate) => api.put<Paciente>(`/captura/sesiones/${sesionId}/ficha`, ficha),
+    /** Paso 2: antecedentes que contesta el paciente; se guardan en su historia clínica (la crea si no existe). */
+    guardarAntecedentes: (sesionId: string, antecedentes: AntecedentesCapturaIn) =>
+      api.put<HistoriaClinica>(`/captura/sesiones/${sesionId}/antecedentes`, antecedentes),
     /** El médico recupera la tablet con su contraseña (403 si es incorrecta). */
     finalizar: (sesionId: string, contraseña: string) =>
       api.post<unknown>(`/captura/sesiones/${sesionId}/finalizar`, { contraseña }),
