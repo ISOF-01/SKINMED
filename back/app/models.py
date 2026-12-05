@@ -19,6 +19,7 @@ class Usuario(Base):
     correo: Mapped[str] = mapped_column(unique=True)
     password_hash: Mapped[str]
     cedula_profesional: Mapped[str | None]
+    especialidad: Mapped[str] = mapped_column(server_default=text("'Dermatología'"))
     activo: Mapped[bool] = mapped_column(server_default=text("true"))
     creado_en: Mapped[datetime] = mapped_column(server_default=text("now()"))
 

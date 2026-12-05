@@ -11,7 +11,7 @@ La documentación interactiva (probar cada endpoint) está en `http://localhost:
 | `/auth/verificar-contrasena` | POST | Confirma la contraseña del médico con sesión (salir del modo captura) | `{ contraseña }` | `{ valida: true }` o 403 | Salida del modo captura |
 | `/auth/me` | GET | Médico con sesión iniciada | token | usuario | Perfil del médico |
 | `/usuarios/{id}` | GET | Datos de un médico | id en la URL + token | usuario | Panel principal, Perfil |
-| `/usuarios/{id}` | PATCH | Edita tu propio perfil | `{ nombre?, cedula_profesional?, contraseña? }` | usuario | Perfil del médico |
+| `/usuarios/{id}` | PATCH | Edita tu propio perfil. Para cambiar la contraseña manda también la actual (403 si no coincide) | `{ nombre?, cedula_profesional?, especialidad?, contraseña?, contraseña_actual? }` | usuario | Perfil del médico |
 | `/pacientes` | GET | Lista con última visita y próxima revaloración | `?q=&activo=&limit=&offset=` | lista de pacientes | Lista de pacientes |
 | `/pacientes` | POST | Alta (folio automático) | `{ nombre, apellidos, fecha_nacimiento?, sexo?, telefono?, correo?, domicilio?, ocupacion?, estado_civil?, contacto_emergencia?, alergias? }` | paciente | Alta de paciente |
 | `/pacientes/{id}` | GET | Ficha del paciente | id | paciente | Ficha del paciente |

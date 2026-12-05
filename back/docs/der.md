@@ -27,6 +27,7 @@ erDiagram
         varchar correo UK
         varchar password_hash
         varchar cedula_profesional
+        varchar especialidad
         bool activo
         timestamptz creado_en
     }

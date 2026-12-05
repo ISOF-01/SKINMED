@@ -4,7 +4,7 @@
 /auth/me,GET,Datos del médico con sesión iniciada,token,Hecho,"Perfil del médico, Panel principal",Alta
 /auth/verificar-contrasena,POST,Confirma la contraseña del médico (salir del modo captura),{ contraseña } + token,Hecho,Salida del modo captura,Alta
 /usuarios/{id},GET,Consulta los datos de un médico,id en la URL + token,Hecho,"Panel principal, Perfil del médico",Alta
-/usuarios/{id},PATCH,Edita el perfil propio,"{ nombre?, cedula_profesional?, contraseña? } + token",Hecho,Perfil del médico,Alta
+/usuarios/{id},PATCH,Edita el perfil propio,"{ nombre?, cedula_profesional?, especialidad?, contraseña? + contraseña_actual } + token",Hecho,Perfil del médico,Alta
 /pacientes,GET,Lista de pacientes con última visita y próxima revaloración,?q=&activo=&limit=&offset= + token,Hecho,Lista de pacientes,Alta
 /pacientes,POST,Alta de paciente (folio automático),"{ nombre, apellidos, fecha_nacimiento?, sexo?, telefono?, correo?, domicilio?, ocupacion?, estado_civil?, contacto_emergencia?, alergias? } + token",Hecho,"Alta de paciente, Ficha del paciente por pasos",Alta
 /pacientes/{id},GET,Ficha del paciente,id + token,Hecho,Vista del expediente,Alta

@@ -3,7 +3,6 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -27,14 +26,10 @@ from app.schemas import (
     UsuarioUpdate,
     VerificarIn,
 )
-from app.security import hash_password, usuario_actual, verify_password
+from app.security import usuario_actual, verify_password
 from app.utils import exigir_autorizacion_fotos, obtener_paciente, registrar
 
 router = APIRouter(tags=["Compatibilidad Repo"])
-
-
-class ContrasenaUpdate(BaseModel):
-    contraseña: str = Field(min_length=8, max_length=72)
 
 
 @router.put("/usuarios/{usuario_id}", response_model=UsuarioOut)
@@ -45,21 +40,6 @@ def put_usuario(
     actual: Usuario = Depends(usuario_actual),
 ):
     return editar_usuario(usuario_id, datos, db, actual)
-
-
-@router.put("/usuarios/{usuario_id}/contrasena", response_model=UsuarioOut)
-def put_contrasena(
-    usuario_id: int,
-    datos: ContrasenaUpdate,
-    db: Session = Depends(get_db),
-    actual: Usuario = Depends(usuario_actual),
-):
-    if usuario_id != actual.id:
-        raise HTTPException(403, "Solo puedes editar tu propio perfil")
-    actual.password_hash = hash_password(datos.contraseña)
-    registrar(db, actual, "modificacion", "usuarios", actual.id, detalle={"campos": ["contraseña"]})
-    db.commit()
-    return actual
 
 
 @router.put("/pacientes/{paciente_id}/historia-clinica", response_model=HistoriaOut)

@@ -82,6 +82,7 @@ def test_registro(client):
     nuevo = {"nombre": "Dra. Nueva", "correo": "Nueva@Skinmed.test", "contraseña": "otraclave1"}
     r = client.post("/auth/registro", json=nuevo)
     assert r.status_code == 201 and r.json()["correo"] == "nueva@skinmed.test"
+    assert r.json()["especialidad"] == "Dermatología"
     assert client.post("/auth/registro", json=nuevo).status_code == 409
     assert client.post("/auth/login", json={"correo": "nueva@skinmed.test", "contraseña": "otraclave1"}).status_code == 200
     assert client.post("/auth/registro", json={**nuevo, "correo": "x@x.test", "contraseña": "corta"}).status_code == 422
@@ -100,6 +101,22 @@ def test_usuarios(client, auth):
     assert client.patch("/usuarios/2", headers=auth, json={"nombre": "X"}).status_code == 403
     r = client.patch("/usuarios/1", headers=auth, json={"cedula_profesional": "999"})
     assert r.status_code == 200 and r.json()["cedula_profesional"] == "999"
+    assert r.json()["especialidad"] == "Dermatología"  # la de todos los médicos existentes
+    r = client.patch("/usuarios/1", headers=auth, json={"especialidad": "Medicina estética"})
+    assert r.json()["especialidad"] == "Medicina estética"
+    assert client.patch("/usuarios/1", headers=auth, json={"especialidad": None}).status_code == 422
+
+
+def test_cambiar_contrasena_pide_la_actual(client, auth):
+    cambiar = lambda **datos: client.patch("/usuarios/1", headers=auth, json=datos)
+    assert cambiar(contraseña="nuevaclave1").status_code == 422  # sin la actual
+    assert cambiar(contraseña="nuevaclave1", contraseña_actual="mala").status_code == 403
+    login = lambda clave: client.post("/auth/login", json={"correo": "zaulo.alcaraz@skinmed.test", "contraseña": clave})
+    assert login("clave1234").status_code == 200  # no cambió
+    assert cambiar(contraseña="nuevaclave1", contraseña_actual="clave1234").status_code == 200
+    assert login("nuevaclave1").status_code == 200 and login("clave1234").status_code == 401
+    # el alias viejo que la cambiaba sin pedir la actual ya no existe
+    assert client.put("/usuarios/1/contrasena", headers=auth, json={"contraseña": "otraclave1"}).status_code in (404, 405)
 
 
 # ---------- Pacientes ----------
