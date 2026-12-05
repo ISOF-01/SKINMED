@@ -303,9 +303,11 @@ export function HistoriaClinicaPage() {
               {descargando ? <Loader2 className="animate-spin" aria-hidden /> : <FileDown aria-hidden />}
               {descargando ? 'Preparando PDF…' : 'Descargar PDF'}
             </Button>
-            <p className={errorPdf ? 'text-xs text-error' : 'text-xs text-gris-500'}>
-              {errorPdf ?? (cambiosSinGuardar ? 'Guarda primero: el PDF lleva lo guardado.' : 'Hoja 1 y 2 del formato en papel')}
-            </p>
+            {(errorPdf || cambiosSinGuardar) && (
+              <p className={errorPdf ? 'text-xs text-error' : 'text-xs text-gris-500'}>
+                {errorPdf ?? 'Guarda primero: el PDF lleva lo guardado.'}
+              </p>
+            )}
           </div>
         </div>
       ) : (

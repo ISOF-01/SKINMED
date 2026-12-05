@@ -84,30 +84,34 @@ export function VistaExpedientePage() {
             <CardHeader>
               <CardTitle>Procedimientos recientes</CardTitle>
             </CardHeader>
-            <div className="overflow-x-auto rounded-md border border-gris-100">
-              <table className="w-full min-w-[420px] text-left text-sm">
-                <thead className="bg-gris-50 text-xs font-semibold uppercase tracking-wide text-gris-700">
-                  <tr>
-                    <th className="px-4 py-3">Fecha</th>
-                    <th className="px-4 py-3">Procedimiento</th>
-                    <th className="px-4 py-3">Zona</th>
-                    <th className="px-4 py-3 text-right">Cantidad</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {procedimientos.map((p) => (
-                    <tr key={p.id} className="border-t border-gris-100">
-                      <td className="px-4 py-3 font-mono">{formatFecha(p.fecha)}</td>
-                      <td className="px-4 py-3">{p.producto}</td>
-                      <td className="px-4 py-3">{p.zona}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right font-mono">
-                        {p.cantidad} {UNIDAD[p.unidad] ?? p.unidad}
-                      </td>
+            {procedimientos.length === 0 ? (
+              <p className="text-sm text-gris-500">Sin procedimientos registrados.</p>
+            ) : (
+              <div className="overflow-x-auto rounded-md border border-gris-100">
+                <table className="w-full min-w-[420px] text-left text-sm">
+                  <thead className="bg-gris-50 text-xs font-semibold uppercase tracking-wide text-gris-700">
+                    <tr>
+                      <th className="px-4 py-3">Fecha</th>
+                      <th className="px-4 py-3">Procedimiento</th>
+                      <th className="px-4 py-3">Zona</th>
+                      <th className="px-4 py-3 text-right">Cantidad</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {procedimientos.map((p) => (
+                      <tr key={p.id} className="border-t border-gris-100">
+                        <td className="px-4 py-3 font-mono">{formatFecha(p.fecha)}</td>
+                        <td className="px-4 py-3">{p.producto}</td>
+                        <td className="px-4 py-3">{p.zona}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-mono">
+                          {p.cantidad} {UNIDAD[p.unidad] ?? p.unidad}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </Card>
         </div>
 
