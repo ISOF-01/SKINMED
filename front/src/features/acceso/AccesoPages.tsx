@@ -52,40 +52,57 @@ export function LoginPage() {
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-gris-50 p-6">
-      <Card className="w-full max-w-md space-y-6 p-8">
-        <div className="space-y-1 text-center">
-          <p className="font-display text-2xl font-bold">
-            SKIN<span className="text-rosa-500">MED</span>
+      <Card className="grid w-full max-w-md overflow-hidden p-0 landscape:max-w-4xl landscape:grid-cols-2">
+        {/* Panel de marca: solo en horizontal, en vertical el logo va arriba del formulario. */}
+        <div className="hidden flex-col justify-between bg-rosa-50 p-10 landscape:flex">
+          <p className="font-display text-3xl font-bold">
+            SKIN<span className="text-rosa-700">MED</span>
           </p>
-          <h1 className="font-display text-xl font-semibold">Inicio de sesión</h1>
+          <div>
+            <p className="font-display text-2xl font-semibold leading-snug">Expediente clínico y fotografías antes y después.</p>
+            <p className="mt-2 text-sm text-gris-700">Solo personal autorizado. Cada consulta queda registrada en la bitácora.</p>
+          </div>
         </div>
-        {registrado && !error && (
-          <Callout tipo="exito" titulo="Cuenta creada">Ya puedes iniciar sesión con tu correo y contraseña.</Callout>
-        )}
-        {params.get('vencida') && !error && (
-          <Callout tipo="aviso" titulo="Tu sesión terminó">Vuelve a iniciar sesión para continuar.</Callout>
-        )}
-        <form onSubmit={entrar} className="space-y-4">
-          <fieldset disabled={enviando} className="space-y-4">
-            <Field label="Correo" requerido>
-              <Input name="correo" type="email" autoComplete="username" required autoFocus />
-            </Field>
-            <Field label="Contraseña" requerido>
-              <Input name="contraseña" type="password" autoComplete="current-password" required />
-            </Field>
-          </fieldset>
-          {error && (
-            <p role="alert" className="text-sm text-error">
-              {error}
+
+        <div className="space-y-6 p-8 sm:p-10">
+          <div className="space-y-1 landscape:text-left text-center">
+            <p className="font-display text-2xl font-bold landscape:hidden">
+              SKIN<span className="text-rosa-700">MED</span>
             </p>
+            <h1 className="font-display text-2xl font-semibold">Inicio de sesión</h1>
+            <p className="text-sm text-gris-500">Entra con tu correo y contraseña.</p>
+          </div>
+          {registrado && !error && (
+            <Callout tipo="exito" titulo="Cuenta creada">Ya puedes iniciar sesión con tu correo y contraseña.</Callout>
           )}
-          <Button type="submit" className="w-full" disabled={enviando}>
-            {enviando ? 'Entrando…' : 'Entrar'}
-          </Button>
-        </form>
-        <p className="text-center text-sm text-gris-700">
-          ¿No tienes cuenta? <Link to="/registro" className="text-azul-600 underline">Regístrate</Link>
-        </p>
+          {params.get('vencida') && !error && (
+            <Callout tipo="aviso" titulo="Tu sesión terminó">Vuelve a iniciar sesión para continuar.</Callout>
+          )}
+          <form onSubmit={entrar} className="space-y-5">
+            <fieldset disabled={enviando} className="space-y-4">
+              <Field label="Correo" requerido>
+                <Input name="correo" type="email" autoComplete="username" required autoFocus className="h-12 text-base" />
+              </Field>
+              <Field label="Contraseña" requerido>
+                <Input name="contraseña" type="password" autoComplete="current-password" required className="h-12 text-base" />
+              </Field>
+            </fieldset>
+            {error && (
+              <p role="alert" className="rounded-md border-l-4 border-error bg-error-bg px-3 py-2 text-sm text-error">
+                {error}
+              </p>
+            )}
+            <Button type="submit" className="h-12 w-full text-base" disabled={enviando}>
+              {enviando ? 'Entrando…' : 'Entrar'}
+            </Button>
+          </form>
+          <p className="text-center text-sm text-gris-700">
+            ¿No tienes cuenta?{' '}
+            <Link to="/registro" className="font-semibold text-azul-600 underline">
+              Regístrate
+            </Link>
+          </p>
+        </div>
       </Card>
     </main>
   )
