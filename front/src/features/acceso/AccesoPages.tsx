@@ -8,6 +8,15 @@ import { Input } from '@/components/ui/input'
 import { ApiError, mensajeDeError } from '@/lib/api'
 import { backend } from '@/lib/backend'
 import { sesion } from '@/lib/sesion'
+import { Camera, ClipboardList, Columns2, type LucideIcon } from 'lucide-react'
+import logo from '@/assets/logo-skinmed.png'
+import emblema from '@/assets/emblema-skinmed.png'
+
+const PUNTOS: { Icono: LucideIcon; texto: string }[] = [
+  { Icono: ClipboardList, texto: 'Historia clínica, consultas y consentimientos firmados' },
+  { Icono: Camera, texto: 'Fotos de frente y perfiles desde la tablet' },
+  { Icono: Columns2, texto: 'Comparación del antes y el después' },
+]
 
 /** Solo se aceptan rutas internas como destino después de iniciar sesión. */
 const destinoSeguro = (siguiente: string | null) =>
@@ -52,23 +61,39 @@ export function LoginPage() {
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-gris-50 p-6">
-      <Card className="grid w-full max-w-md overflow-hidden p-0 landscape:max-w-4xl landscape:grid-cols-2">
-        {/* Panel de marca: solo en horizontal, en vertical el logo va arriba del formulario. */}
-        <div className="hidden flex-col justify-between bg-rosa-50 p-10 landscape:flex">
-          <p className="font-display text-3xl font-bold">
-            SKIN<span className="text-rosa-700">MED</span>
-          </p>
-          <div>
-            <p className="font-display text-2xl font-semibold leading-snug">Expediente clínico y fotografías antes y después.</p>
-            <p className="mt-2 text-sm text-gris-700">Los datos de cada paciente, sus tratamientos y su evolución, en un solo lugar y con apego a la NOM-004.</p>
+      <Card className="grid w-full max-w-md overflow-hidden p-0 landscape:max-w-4xl landscape:grid-cols-[1.05fr_1fr]">
+        {/* Panel de marca: solo en horizontal; en vertical el logo va arriba del formulario. */}
+        <div className="relative hidden overflow-hidden bg-linear-to-br from-rosa-50 via-blanco to-azul-50 p-10 landscape:flex landscape:flex-col landscape:justify-between">
+          <img
+            src={emblema}
+            alt=""
+            aria-hidden
+            className="pointer-events-none absolute -right-16 -bottom-16 size-56 opacity-[0.06]"
+          />
+          <img src={logo} alt="SKINMED · Forever Spa Los Mochis" className="relative w-64" />
+          <div className="relative space-y-6">
+            <div>
+              <p className="font-display text-2xl font-semibold leading-snug">Expediente clínico y fotografías antes y después.</p>
+              <p className="mt-2 text-sm text-gris-700">
+                Los datos de cada paciente, sus tratamientos y su evolución, en un solo lugar y con apego a la NOM-004.
+              </p>
+            </div>
+            <ul className="space-y-3 text-sm">
+              {PUNTOS.map(({ Icono, texto }) => (
+                <li key={texto} className="flex items-center gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blanco shadow-sm">
+                    <Icono className="size-4 text-rosa-700" aria-hidden />
+                  </span>
+                  {texto}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
 
         <div className="space-y-6 p-8 sm:p-10">
-          <div className="space-y-1 landscape:text-left text-center">
-            <p className="font-display text-2xl font-bold landscape:hidden">
-              SKIN<span className="text-rosa-700">MED</span>
-            </p>
+          <div className="space-y-1 text-center landscape:text-left">
+            <img src={logo} alt="SKINMED · Forever Spa Los Mochis" className="mx-auto mb-6 w-56 landscape:hidden" />
             <h1 className="font-display text-2xl font-semibold">Inicio de sesión</h1>
             <p className="text-sm text-gris-500">Entra con tu correo y contraseña.</p>
           </div>
