@@ -159,6 +159,8 @@ export function CapturaFotosPage() {
               angulo={actual}
               folio={paciente.folio}
               tomadas={listas}
+              miniaturas={Object.fromEntries(listas.map((a) => [a, tomadas[a]!.url]))}
+              paciente={nombreCompleto(paciente)}
               onCambiarAngulo={setActual}
               onCaptura={capturada}
             />
