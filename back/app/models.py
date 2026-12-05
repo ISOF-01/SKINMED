@@ -125,13 +125,17 @@ class Consentimiento(Base):
     texto_carta: Mapped[str]
     firma_ruta: Mapped[str]
     fecha_firma: Mapped[datetime] = mapped_column(server_default=text("now()"))
+    # Copia del médico al momento de firmar (la carta no cambia si después edita su perfil)
+    medico_nombre: Mapped[str]
+    medico_cedula: Mapped[str | None]
+    lugar: Mapped[str | None]
+    testigo1_nombre: Mapped[str | None]
+    testigo1_firma_ruta: Mapped[str | None]
+    testigo2_nombre: Mapped[str | None]
+    testigo2_firma_ruta: Mapped[str | None]
 
     paciente: Mapped[Paciente] = relationship(back_populates="consentimientos")
-    medico: Mapped["Usuario"] = relationship(lazy="joined")
-
-    @property
-    def medico_nombre(self) -> str:
-        return self.medico.nombre
+    medico: Mapped["Usuario"] = relationship()
 
 
 class SesionFoto(Base):

@@ -21,8 +21,10 @@ La documentación interactiva (probar cada endpoint) está en `http://localhost:
 | `/pacientes/{id}/notas` | POST | Nueva consulta (no se edita después) | `{ motivo, evolucion, signos?, diagnostico?, plan?, corrige_nota_id?, procedimientos: [{ zona, producto, cantidad, unidad, observaciones? }] }` | nota | Nueva consulta y procedimientos |
 | `/notas/{id}` | GET | Detalle de una nota | id | nota | Vista del expediente |
 | `/pacientes/{id}/consentimientos` | GET | Consentimientos firmados | id | lista | Consentimientos firmados |
-| `/pacientes/{id}/consentimientos` | POST | Registra consentimiento | `{ tipo: tratamiento\|fotografia, tratamiento?, respuesta: acepta\|rechaza (obligatoria en fotografia), texto_carta, firma_base64 }` | consentimiento | Consentimiento informado, Autorización de fotografías |
+| `/pacientes/{id}/consentimientos` | POST | Registra consentimiento | `{ tipo: tratamiento\|fotografia, tratamiento?, respuesta: acepta\|rechaza (obligatoria en fotografia), texto_carta, firma_base64, lugar?, testigo1_nombre? + testigo1_firma_base64?, testigo2_nombre? + testigo2_firma_base64? }` | consentimiento (con `testigos` y `pdf_url`) | Consentimiento informado, Autorización de fotografías |
 | `/consentimientos/{id}/firma` | GET | Imagen de la firma | id | PNG | Consentimientos firmados |
+| `/consentimientos/{id}/testigos/{1\|2}/firma` | GET | Imagen de la firma de un testigo | id, número | PNG | Consentimientos firmados |
+| `/consentimientos/{id}/pdf` | GET | Carta firmada en PDF (texto, datos y firmas) | id | PDF | Consentimientos firmados |
 | `/pacientes/{id}/sesiones-foto` | GET | Galería (antes y después) | id | sesiones con sus fotos | Galería, Comparación |
 | `/pacientes/{id}/sesiones-foto` | POST | Abre sesión (exige consentimiento de fotografía) | `{ nota_id? }` | sesión | Captura de fotografías |
 | `/sesiones-foto/{id}/fotografias` | POST | Sube una foto (multipart) | `angulo` + `archivo` (JPG/PNG, máx. 10 MB) | foto | Captura de fotografías |
