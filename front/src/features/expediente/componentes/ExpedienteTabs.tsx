@@ -24,7 +24,7 @@ export function ExpedienteTabs({ pacienteId }: { pacienteId: number }) {
       {TABS.map((t) => (
         <NavLink
           key={t.slug}
-          end
+          end={t.slug === ''}
           to={`/pacientes/${pacienteId}${t.slug ? `/${t.slug}` : ''}`}
           className={({ isActive }) =>
             cn(
