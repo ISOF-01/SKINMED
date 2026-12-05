@@ -1031,6 +1031,13 @@
             ],
             "title": "Frecuencia Cardiaca"
           },
+          "motivo": {
+            "description": "Motivo de consulta (NOM-004)",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Motivo",
+            "type": "string"
+          },
           "peso_kg": {
             "anyOf": [
               {
@@ -1090,6 +1097,7 @@
           }
         },
         "required": [
+          "motivo",
           "evolucion"
         ],
         "title": "NotaIn",
@@ -1149,6 +1157,18 @@
           "medico_id": {
             "title": "Medico Id",
             "type": "integer"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null solo en notas anteriores a que se pidiera el motivo",
+            "title": "Motivo"
           },
           "paciente_id": {
             "title": "Paciente Id",
@@ -1212,6 +1232,7 @@
           "medico_id",
           "medico",
           "fecha",
+          "motivo",
           "evolucion",
           "presion_arterial",
           "frecuencia_cardiaca",
@@ -1501,6 +1522,19 @@
               }
             ],
             "title": "Telefono"
+          },
+          "ultima_visita": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fecha de la nota de evolución más reciente",
+            "title": "Ultima Visita"
           }
         },
         "required": [
@@ -3245,7 +3279,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Lista de pacientes (con próxima revaloración)",
+        "summary": "Lista de pacientes (con última visita y próxima revaloración)",
         "tags": [
           "Pacientes"
         ]

@@ -12,13 +12,13 @@ La documentación interactiva (probar cada endpoint) está en `http://localhost:
 | `/auth/me` | GET | Médico con sesión iniciada | token | usuario | Perfil del médico |
 | `/usuarios/{id}` | GET | Datos de un médico | id en la URL + token | usuario | Panel principal, Perfil |
 | `/usuarios/{id}` | PATCH | Edita tu propio perfil | `{ nombre?, cedula_profesional?, contraseña? }` | usuario | Perfil del médico |
-| `/pacientes` | GET | Lista con próxima revaloración | `?q=&activo=&limit=&offset=` | lista de pacientes | Lista de pacientes |
+| `/pacientes` | GET | Lista con última visita y próxima revaloración | `?q=&activo=&limit=&offset=` | lista de pacientes | Lista de pacientes |
 | `/pacientes` | POST | Alta (folio automático) | `{ nombre, apellidos, fecha_nacimiento?, sexo?, telefono?, correo?, domicilio?, ocupacion?, estado_civil?, contacto_emergencia?, alergias? }` | paciente | Alta de paciente |
 | `/pacientes/{id}` | GET | Ficha del paciente | id | paciente | Ficha del paciente |
 | `/pacientes/{id}` | PATCH | Edita o da de baja (`activo=false`) | campos a cambiar | paciente | Ficha del paciente |
 | `/pacientes/{id}/historia-clinica` | GET / POST / PATCH | Historia clínica (una por paciente) | campos NOM-004 y signos vitales | historia | Historia clínica |
 | `/pacientes/{id}/notas` | GET | Notas del expediente (recientes primero) | id | lista de notas | Vista del expediente |
-| `/pacientes/{id}/notas` | POST | Nueva consulta (no se edita después) | `{ evolucion, signos?, diagnostico?, plan?, corrige_nota_id?, procedimientos: [{ zona, producto, cantidad, unidad, observaciones? }] }` | nota | Nueva consulta y procedimientos |
+| `/pacientes/{id}/notas` | POST | Nueva consulta (no se edita después) | `{ motivo, evolucion, signos?, diagnostico?, plan?, corrige_nota_id?, procedimientos: [{ zona, producto, cantidad, unidad, observaciones? }] }` | nota | Nueva consulta y procedimientos |
 | `/notas/{id}` | GET | Detalle de una nota | id | nota | Vista del expediente |
 | `/pacientes/{id}/consentimientos` | GET | Consentimientos firmados | id | lista | Consentimientos firmados |
 | `/pacientes/{id}/consentimientos` | POST | Registra consentimiento | `{ tipo: tratamiento\|fotografia, tratamiento?, respuesta: acepta\|rechaza (obligatoria en fotografia), texto_carta, firma_base64 }` | consentimiento | Consentimiento informado, Autorización de fotografías |

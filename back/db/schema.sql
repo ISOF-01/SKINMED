@@ -63,6 +63,7 @@ CREATE TABLE notas_evolucion (
     paciente_id          INTEGER NOT NULL REFERENCES pacientes (id) ON DELETE RESTRICT,
     medico_id            INTEGER NOT NULL REFERENCES usuarios (id),
     fecha                TIMESTAMPTZ NOT NULL DEFAULT now(),
+    motivo               TEXT,  -- motivo de consulta (NOM-004); la API lo exige, las notas anteriores no lo tienen
     evolucion            TEXT NOT NULL,
     presion_arterial     VARCHAR(10),
     frecuencia_cardiaca  SMALLINT,
