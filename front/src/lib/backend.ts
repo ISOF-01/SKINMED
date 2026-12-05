@@ -87,6 +87,10 @@ export const backend = {
       api.post<Consentimiento>(`/pacientes/${pacienteId}/consentimientos`, datos),
     /** PNG de la firma (`firma_url` del consentimiento). Solo con sesión iniciada. */
     firma: (consentimiento: Consentimiento) => api.blob(consentimiento.firma_url),
+    /** PNG de la firma de un testigo (`testigos[n].firma_url`). */
+    firmaTestigo: (firmaUrl: string) => api.blob(firmaUrl),
+    /** PDF de la carta con el formato de la carta en papel (`pdf_url`). */
+    pdf: (consentimiento: Consentimiento) => api.blob(consentimiento.pdf_url),
   },
 
   fotos: {
