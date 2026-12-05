@@ -15,6 +15,7 @@ import { Ficha } from './componentes/Ficha'
 import { IndicadorPasos, MarcoCaptura, PieBloqueo } from './componentes/MarcoCaptura'
 import { Gracias, Salida } from './componentes/Salida'
 import { sesionCaptura, useBloquearAtras, type SesionCaptura } from './sesionCaptura'
+import { Select } from '@/components/ui/select'
 
 /**
  * Modo captura (issue #28, propuesta de Carlos Ponce).
@@ -220,9 +221,9 @@ function Preparar({
           <label className="mt-6 block text-sm font-semibold" htmlFor="carta-captura">
             Carta de consentimiento
           </label>
-          <select
+          <Select
             id="carta-captura"
-            className="mt-1.5 h-11 w-full rounded-md border border-gris-300 bg-blanco px-3 text-sm"
+            contenedor="mt-1.5"
             value={tratamiento}
             onChange={(e) => setTratamiento(e.target.value as Tratamiento | '')}
           >
@@ -232,7 +233,7 @@ function Preparar({
                 {c.procedimiento}
               </option>
             ))}
-          </select>
+          </Select>
 
           <label className="mt-4 flex min-h-11 items-center gap-3 text-sm">
             <input type="checkbox" className="size-5 accent-azul-600" checked={ficha} onChange={(e) => setFicha(e.target.checked)} />

@@ -4,7 +4,7 @@ import { expedienteApi, mensajeDeError } from '@/features/expediente/api'
 import { useAsync } from '@/lib/useAsync'
 import { backend } from '@/lib/backend'
 import { Breadcrumb } from '@/features/expediente/componentes/Breadcrumb'
-import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados'
+import { ErrorCarga, EsqueletoExpediente, SkeletonFormulario, SkeletonTarjeta } from '@/features/expediente/componentes/Estados'
 import { PacienteHeader } from '@/features/expediente/componentes/PacienteHeader'
 import { ExpedienteTabs } from '@/features/expediente/componentes/ExpedienteTabs'
 import {
@@ -33,6 +33,7 @@ import { fechaLocal, formatFecha, parseDecimal } from '@/lib/utils'
 import { errorDeRango } from '@/features/expediente/rangos'
 import { SIN_ALERGIAS, sinAlergias, type HistoriaClinica, type HistoriaIn, type Paciente } from '@/features/expediente/tipos'
 import type { ExploracionSistemas, GinecoObstetricos, Heredofamiliar, NoPatologicos, Patologicos } from '@/lib/esquemas'
+import { Select } from '@/components/ui/select'
 
 /**
  * Historia clínica (GET/POST/PATCH /pacientes/{id}/historia-clinica), con el formato en papel y de Figma
@@ -172,7 +173,21 @@ export function HistoriaClinicaPage() {
     }
   }, [cargada])
 
-  if (datos.status === 'loading' || (datos.status === 'ok' && (!form || !paciente))) return <Cargando texto="Cargando historia clínica…" />
+  if (datos.status === 'loading' || (datos.status === 'ok' && (!form || !paciente)))
+    return (
+      <EsqueletoExpediente pacienteId={id} seccion="Historia clínica" texto="Cargando historia clínica…">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="flex flex-col gap-6">
+            <SkeletonTarjeta lineas={5} />
+            <SkeletonTarjeta lineas={6} />
+          </div>
+          <div className="flex flex-col gap-6">
+            <SkeletonFormulario campos={6} />
+            <SkeletonTarjeta lineas={4} />
+          </div>
+        </div>
+      </EsqueletoExpediente>
+    )
   if (datos.status === 'error') return <ErrorCarga error={datos.error} onReintentar={datos.recargar} />
   const f = form!
   const p = paciente!
@@ -393,8 +408,7 @@ export function HistoriaClinicaPage() {
                 {areaTexto('plan_tratamiento', 4, intentado && !f.textos.plan_tratamiento.trim())}
               </Field>
               <Field label="Pronóstico" className="mt-4">
-                <select
-                  className="h-11 w-full rounded-md border border-gris-300 bg-blanco px-3 text-sm focus:border-azul-600 focus:outline-none focus:ring-2 focus:ring-azul-100"
+                <Select
                   value={f.pronostico}
                   onChange={(e) => poner({ pronostico: e.target.value as Pronostico | '' })}
                 >
@@ -402,7 +416,7 @@ export function HistoriaClinicaPage() {
                   <option value="bueno">Bueno</option>
                   <option value="reservado">Reservado</option>
                   <option value="malo">Malo</option>
-                </select>
+                </Select>
               </Field>
             </Card>
           </div>

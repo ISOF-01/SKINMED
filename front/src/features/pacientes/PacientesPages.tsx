@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { ChevronRight, Loader2, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados'
+import { Select } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
+import { ErrorCarga } from '@/features/expediente/componentes/Estados'
 import { useAsync } from '@/lib/useAsync'
 import { pacientesApi } from './api'
 import type { Paciente } from './tipos'
@@ -131,7 +134,8 @@ export function ListaPacientesPage({
   )
 
   const pacientes = useMemo(
-    () => (datos.status === 'ok' ? datos.data.map(convertirPaciente) : []),
+    // Mientras se busca, se sigue mostrando el resultado anterior (no se vacía la tabla con cada tecla).
+    () => (datos.status === 'ok' ? datos.data : datos.status === 'loading' ? (datos.anterior ?? []) : []).map(convertirPaciente),
     [datos],
   )
 
@@ -179,6 +183,8 @@ export function ListaPacientesPage({
     )
 
   const cargando = datos.status === 'loading'
+  /** Primera carga: todavía no hay nada que mostrar, va el skeleton de la tabla. */
+  const primeraCarga = cargando && datos.anterior === undefined
 
   return (
     <section className="mx-auto w-full max-w-[1200px] space-y-5 font-sans text-gris-900">
@@ -187,13 +193,19 @@ export function ListaPacientesPage({
           <h1 className="font-display text-2xl font-bold tracking-tight sm:text-[28px]">
             Pacientes
           </h1>
-          <p className="mt-0.5 text-xs text-gris-500 sm:text-sm">
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-gris-500 sm:text-sm">
             {estadoFiltro === 'baja' ? 'Dados de baja' : 'Expedientes activos'}
             {termino && ` · búsqueda «${termino}»`}
+            {cargando && !primeraCarga && (
+              <span role="status" className="inline-flex items-center gap-1">
+                <Loader2 className="size-3.5 animate-spin" aria-hidden /> Buscando…
+              </span>
+            )}
           </p>
         </div>
         <Button onClick={handleNuevo} className="shrink-0">
-          + <span className="sm:hidden">Nuevo</span>
+          <Plus aria-hidden />
+          <span className="sm:hidden">Nuevo</span>
           <span className="hidden sm:inline">Nuevo paciente</span>
         </Button>
       </header>
@@ -211,19 +223,18 @@ export function ListaPacientesPage({
         </div>
         <div className="hidden sm:block sm:col-span-4">
           <Label htmlFor="filtro-estado">Estado</Label>
-          <select
+          <Select
             id="filtro-estado"
             value={estadoFiltro}
             onChange={(e) => {
               setEstadoFiltro(e.target.value as FiltroEstado)
               setPagina(1)
             }}
-            className="h-11 w-full rounded-md border border-gris-300 bg-blanco px-3 text-sm text-gris-900 focus:border-azul-600 focus:outline-none focus:ring-2 focus:ring-azul-100"
           >
             {ESTADOS_FILTRO.map(({ label, valor }) => (
               <option key={valor} value={valor}>{label}</option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 
@@ -250,10 +261,10 @@ export function ListaPacientesPage({
       </div>
 
       {datos.status === 'error' && <ErrorCarga error={datos.error} onReintentar={datos.recargar} />}
-      {cargando && <Cargando texto="Buscando pacientes…" />}
+      {primeraCarga && <SkeletonPacientes />}
 
-      {datos.status === 'ok' && (
-      <>
+      {datos.status !== 'error' && !primeraCarga && (
+      <div aria-busy={cargando} className={cargando ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
       <div className="space-y-2.5 md:hidden">
         {pacientesPagina.length === 0 ? (
           <Card className="p-6 text-center text-sm text-gris-500">
@@ -280,9 +291,9 @@ export function ListaPacientesPage({
                 <Link
                   aria-label={`Abrir expediente de ${paciente.nombre}`}
                   to={`/pacientes/${paciente.id}`}
-                  className="shrink-0 text-lg text-azul-600"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-md text-azul-600 hover:bg-azul-50"
                 >
-                  &rsaquo;
+                  <ChevronRight className="size-5" aria-hidden />
                 </Link>
               )}
             </Card>
@@ -339,7 +350,7 @@ export function ListaPacientesPage({
         </div>
       </Card>
 
-      </>
+      </div>
       )}
 
       <footer className="flex items-center justify-between gap-3 text-xs text-gris-500">
@@ -364,6 +375,43 @@ export function ListaPacientesPage({
         </div>
       </footer>
     </section>
+  )
+}
+
+/** Primera carga: la misma tabla (y tarjetas en celular) con renglones grises. */
+function SkeletonPacientes() {
+  const filas = [0, 1, 2, 3, 4, 5]
+  return (
+    <div role="status" aria-busy="true">
+      <span className="sr-only">Cargando pacientes…</span>
+      <div className="space-y-2.5 md:hidden">
+        {filas.map((i) => (
+          <Card key={i} className="flex items-center gap-3 p-3.5">
+            <Skeleton className="size-10 shrink-0 rounded-full" />
+            <div className="flex-1">
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="mt-2 h-3 w-1/3" />
+            </div>
+          </Card>
+        ))}
+      </div>
+      <Card className="hidden overflow-hidden p-0 md:block">
+        <div className="flex gap-4 border-b border-gris-100 bg-gris-50 px-4 py-3">
+          {[16, 40, 14, 18, 12].map((w, i) => (
+            <Skeleton key={i} className="h-3" style={{ width: `${w}%` }} />
+          ))}
+        </div>
+        {filas.map((i) => (
+          <div key={i} className="flex items-center gap-4 border-b border-gris-100 px-4 py-4 last:border-0">
+            <Skeleton className="h-3.5 w-[12%]" />
+            <Skeleton className="h-4 w-[30%]" />
+            <Skeleton className="h-3.5 w-[8%]" />
+            <Skeleton className="h-3.5 w-[14%]" />
+            <Skeleton className="ml-auto h-6 w-20 rounded-full" />
+          </div>
+        ))}
+      </Card>
+    </div>
   )
 }
 

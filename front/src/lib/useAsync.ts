@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 export type AsyncState<T> =
-  | { status: 'loading' }
+  /** `anterior`: lo último que se cargó, para seguir mostrándolo mientras se recarga (búsquedas, filtros). */
+  | { status: 'loading'; anterior?: T }
   | { status: 'error'; error: Error }
   | { status: 'ok'; data: T }
 
@@ -12,7 +13,10 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): AsyncState<T
 
   useEffect(() => {
     let vivo = true
-    setState({ status: 'loading' })
+    setState((previo) => ({
+      status: 'loading',
+      anterior: previo.status === 'ok' ? previo.data : previo.status === 'loading' ? previo.anterior : undefined,
+    }))
     fn()
       .then((data) => vivo && setState({ status: 'ok', data }))
       .catch((error: Error) => vivo && setState({ status: 'error', error }))

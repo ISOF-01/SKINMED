@@ -3,7 +3,7 @@ import { Link, useLocation, useParams } from 'react-router'
 import { Columns2, Images, Plus, Search } from 'lucide-react'
 import { expedienteApi } from '@/features/expediente/api'
 import { Breadcrumb } from '@/features/expediente/componentes/Breadcrumb'
-import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados'
+import { ErrorCarga, EsqueletoExpediente } from '@/features/expediente/componentes/Estados'
 import { PacienteHeader } from '@/features/expediente/componentes/PacienteHeader'
 import { ExpedienteTabs } from '@/features/expediente/componentes/ExpedienteTabs'
 import { fotosApi } from '@/features/fotos/api'
@@ -27,17 +27,17 @@ import { BadgeAutorizacion, motivoBloqueo } from '@/features/fotos/componentes/A
 import { Button } from '@/components/ui/button'
 import { Callout } from '@/components/ui/callout'
 import { Card, CardTitle } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { PillGroup } from '@/components/ui/segmented'
 import { useAsync } from '@/lib/useAsync'
 import { formatFecha } from '@/lib/utils'
+import { Select } from '@/components/ui/select'
 
 type FiltroAngulo = 'todos' | Angulo
 
 
 /** El buscador aparece solo con muchos procedimientos; con pocos, bastan los filtros. */
 const MINIMO_PARA_BUSCAR = 8
-
-const selectCls = 'h-11 rounded-md border border-gris-300 bg-blanco px-3 text-base'
 
 /** Etiqueta corta de cada sesión dentro de su procedimiento ("Antes", "Reval."…) */
 function etapas(grupos: GrupoProcedimiento[]): Map<number, string> {
@@ -121,7 +121,12 @@ export function GaleriaPage() {
   const abrir = useCallback((f: Fotografia) => setAbierta(visibles.findIndex((v) => v.id === f.id)), [visibles])
   const cerrar = useCallback(() => setAbierta(null), [])
 
-  if (estado.status === 'loading') return <Cargando texto="Cargando fotos…" />
+  if (estado.status === 'loading')
+    return (
+      <EsqueletoExpediente pacienteId={id} texto="Cargando fotos…">
+        <SkeletonGaleria />
+      </EsqueletoExpediente>
+    )
   if (estado.status === 'error') return <ErrorCarga error={estado.error} onReintentar={estado.recargar} />
 
   const [paciente, sesiones, autorizacion] = estado.data
@@ -254,11 +259,11 @@ export function GaleriaPage() {
                 </label>
               )}
               {tipos.length > 1 && (
-                <select
+                <Select
                   aria-label="Tipo de procedimiento"
                   value={tipo}
                   onChange={(e) => setTipo(e.target.value)}
-                  className={selectCls}
+                  className="text-base"
                 >
                   <option value="todos">Todos los productos</option>
                   {tipos.map((t) => (
@@ -266,14 +271,14 @@ export function GaleriaPage() {
                       {t}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
               {anios.length > 1 && (
-                <select
+                <Select
                   aria-label="Año"
                   value={anio}
                   onChange={(e) => setAnio(e.target.value === 'todos' ? 'todos' : Number(e.target.value))}
-                  className={selectCls}
+                  className="text-base"
                 >
                   <option value="todos">Todos los años</option>
                   {anios.map((a) => (
@@ -281,13 +286,13 @@ export function GaleriaPage() {
                       {a}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
-              <select
+              <Select
                 aria-label="Ángulo"
                 value={angulo}
                 onChange={(e) => setAngulo(e.target.value as FiltroAngulo)}
-                className={selectCls}
+                className="text-base"
               >
                 <option value="todos">Todos los ángulos</option>
                 {ANGULOS.map((a) => (
@@ -295,7 +300,7 @@ export function GaleriaPage() {
                     Solo {a.label.toLowerCase()}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -384,5 +389,23 @@ export function GaleriaPage() {
         <VisorAmpliado fotos={visibles} indice={abierta} onCambiar={setAbierta} onCerrar={cerrar} />
       )}
     </>
+  )
+}
+
+/** Sesiones de fotos: tres miniaturas por sesión. */
+function SkeletonGaleria() {
+  return (
+    <div className="flex flex-col gap-6">
+      {[0, 1].map((i) => (
+        <Card key={i}>
+          <Skeleton className="mb-4 h-6 w-48" />
+          <div className="grid grid-cols-3 gap-4">
+            {[0, 1, 2].map((j) => (
+              <Skeleton key={j} className="aspect-[3/4] w-full" />
+            ))}
+          </div>
+        </Card>
+      ))}
+    </div>
   )
 }

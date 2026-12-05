@@ -1,9 +1,10 @@
 import { Link } from 'react-router'
-import { CalendarDays, ClipboardList, Search, UserPlus } from 'lucide-react'
+import { CalendarDays, CalendarPlus, ClipboardList, Search, UserPlus } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
-import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados'
+import { Skeleton } from '@/components/ui/skeleton'
+import { ErrorCarga, SkeletonLista } from '@/features/expediente/componentes/Estados'
 import { BadgeTipo } from '@/features/citas/componentes'
 import { usePacientes } from '@/features/citas/nombres'
 import { backend } from '@/lib/backend'
@@ -30,7 +31,7 @@ export function PanelPage() {
   )
   const { nombre } = usePacientes()
 
-  if (datos.status === 'loading') return <Cargando texto="Cargando el panel…" />
+  if (datos.status === 'loading') return <SkeletonPanel />
   if (datos.status === 'error') return <ErrorCarga error={datos.error} onReintentar={datos.recargar} />
   const [medico, citasHoy, revaloraciones] = datos.data
   const ahora = new Date().toISOString()
@@ -46,29 +47,30 @@ export function PanelPage() {
       </header>
 
       <div className="grid gap-4 landscape:grid-cols-3 portrait:grid-cols-2">
-        <Card className="flex flex-col gap-1 p-5">
-          <p className="text-sm text-gris-500">Citas de hoy</p>
-          <p className="font-display text-3xl font-bold">{citasHoy.length}</p>
-          <p className="text-xs text-gris-500">programadas</p>
-        </Card>
-        <Card className="flex flex-col gap-1 p-5">
-          <p className="text-sm text-gris-500">Revaloraciones pendientes</p>
-          <p className="font-display text-3xl font-bold">{revaloraciones.length}</p>
-          <p className={vencidas.length ? 'text-xs font-semibold text-error' : 'text-xs text-gris-500'}>
-            {vencidas.length ? `${vencidas.length} ${vencidas.length === 1 ? 'vencida' : 'vencidas'}` : 'ninguna vencida'}
-          </p>
-        </Card>
-        <Card className="flex flex-col gap-2 p-5 portrait:col-span-2">
+        <Indicador titulo="Citas de hoy" valor={citasHoy.length} nota="programadas" />
+        <Indicador
+          titulo="Revaloraciones pendientes"
+          valor={revaloraciones.length}
+          nota={vencidas.length ? `${vencidas.length} ${vencidas.length === 1 ? 'vencida' : 'vencidas'}` : 'ninguna vencida'}
+          alerta={vencidas.length > 0}
+        />
+        <Card className="flex min-h-36 flex-col justify-between gap-3 p-5 portrait:col-span-2">
           <p className="text-sm text-gris-500">Accesos rápidos</p>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild>
+          {/* Botones del mismo ancho, apilados en la columna de la tarjeta (en vertical, en un renglón). */}
+          <div className="grid gap-2 portrait:grid-cols-3">
+            <Button asChild className="w-full justify-start">
               <Link to="/pacientes/nuevo">
                 <UserPlus aria-hidden /> Nuevo paciente
               </Link>
             </Button>
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" className="w-full justify-start">
               <Link to="/pacientes">
                 <Search aria-hidden /> Buscar paciente
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="w-full justify-start">
+              <Link to="/citas">
+                <CalendarPlus aria-hidden /> Agendar cita
               </Link>
             </Button>
           </div>
@@ -128,6 +130,50 @@ export function PanelPage() {
             <p className="mt-2 text-xs text-gris-500">Y {revaloraciones.length - 8} más en la agenda.</p>
           )}
         </Card>
+      </div>
+    </section>
+  )
+}
+
+/** Tarjeta de indicador: título arriba, número al centro y nota abajo (justify-between, misma altura). */
+function Indicador({ titulo, valor, nota, alerta = false }: { titulo: string; valor: number; nota: string; alerta?: boolean }) {
+  return (
+    <Card className="flex min-h-36 flex-col justify-between p-5">
+      <p className="text-sm text-gris-500">{titulo}</p>
+      <p className="font-display text-4xl font-bold leading-none">{valor}</p>
+      <p className={alerta ? 'text-xs font-semibold text-error' : 'text-xs text-gris-500'}>{nota}</p>
+    </Card>
+  )
+}
+
+function SkeletonPanel() {
+  return (
+    <section role="status" aria-busy="true" className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
+      <span className="sr-only">Cargando el panel…</span>
+      <header>
+        <Skeleton className="h-8 w-72" />
+        <Skeleton className="mt-2 h-4 w-48" />
+      </header>
+      <div className="grid gap-4 landscape:grid-cols-3 portrait:grid-cols-2">
+        {[0, 1].map((i) => (
+          <Card key={i} className="flex min-h-36 flex-col justify-between p-5">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-9 w-12" />
+            <Skeleton className="h-3 w-20" />
+          </Card>
+        ))}
+        <Card className="flex min-h-36 flex-col justify-between gap-3 p-5 portrait:col-span-2">
+          <Skeleton className="h-4 w-28" />
+          <div className="grid gap-2 portrait:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-11 w-full" />
+            ))}
+          </div>
+        </Card>
+      </div>
+      <div className="grid gap-6 landscape:grid-cols-2">
+        <SkeletonLista filas={4} className="p-5" />
+        <SkeletonLista filas={4} className="p-5" />
       </div>
     </section>
   )

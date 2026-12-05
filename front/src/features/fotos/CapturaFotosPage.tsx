@@ -17,6 +17,7 @@ import { Card, CardTitle } from '@/components/ui/card'
 import { useAsync } from '@/lib/useAsync'
 import { nombreCompleto } from '@/features/expediente/tipos'
 import { cn, fechaLocal, formatFecha } from '@/lib/utils'
+import { Select } from '@/components/ui/select'
 
 type Tomada = { blob: Blob; url: string }
 
@@ -204,11 +205,11 @@ export function CapturaFotosPage() {
 
               <label className="flex flex-col gap-1.5 text-sm">
                 <span className="font-semibold text-gris-700">¿Para qué son estas fotos?</span>
-                <select
+                <Select
                   value={notaId ?? ''}
                   onChange={(e) => setNotaId(e.target.value ? Number(e.target.value) : null)}
                   disabled={guardando || sesionRef.current !== null}
-                  className="h-11 rounded-md border border-gris-300 bg-blanco px-3 text-base"
+                  className="text-base"
                 >
                   <option value="">Revaloración o seguimiento</option>
                   {consultas
@@ -219,7 +220,7 @@ export function CapturaFotosPage() {
                         Antes de: {c.procedimientos.map((p) => `${p.producto} en ${p.zona.toLowerCase()}`).join(' y ')} ({formatFecha(c.fecha)})
                       </option>
                     ))}
-                </select>
+                </Select>
                 <span className="text-gris-500">
                   La revaloración se agrupa sola con el procedimiento anterior.
                 </span>

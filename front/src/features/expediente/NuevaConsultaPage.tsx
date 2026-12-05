@@ -20,6 +20,7 @@ import { errorDeRango } from '@/features/expediente/rangos'
 import { TRATAMIENTO } from '@/features/consentimientos/cartas'
 import type { Consentimiento, NotaIn } from '@/lib/esquemas'
 import type { TipoProcedimiento, Unidad } from '@/features/expediente/tipos'
+import { Select } from '@/components/ui/select'
 
 const CATALOGO: Record<TipoProcedimiento, { nombre: string; unidad: Unidad }> = {
   botox: { nombre: TRATAMIENTO.botox, unidad: 'U' },
@@ -35,9 +36,6 @@ interface FilaProc {
   producto: string
   cantidad: string
 }
-
-const selectCls =
-  'h-11 w-full rounded-md border border-gris-300 bg-blanco px-3 text-sm focus:border-azul-600 focus:outline-none focus:ring-2 focus:ring-azul-100'
 
 interface Borrador {
   signos: { ta: string; fc: string; peso: string; temp: string }
@@ -336,8 +334,7 @@ export function NuevaConsultaPage() {
                     </div>
                     <div className="grid grid-cols-2 gap-3 xl:grid-cols-[1.2fr_1.2fr_1fr_0.9fr_auto] xl:items-end">
                       <Field label="Procedimiento" requerido>
-                        <select
-                          className={selectCls}
+                        <Select
                           value={p.tipo}
                           onChange={(e) => actualizar(p.key, { tipo: e.target.value as TipoProcedimiento })}
                         >
@@ -346,7 +343,7 @@ export function NuevaConsultaPage() {
                               {v.nombre}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </Field>
                       <Field label="Zona tratada" requerido>
                         <Input
