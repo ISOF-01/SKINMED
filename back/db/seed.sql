@@ -39,12 +39,12 @@ INSERT INTO procedimientos (nota_id, zona, producto, cantidad, unidad, observaci
   (3, 'Labio superior',  'Ácido hialurónico',        1,  'ml', NULL),
   (5, 'Frente',          'Toxina botulínica tipo A', 4,  'U',  'Retoque');
 
-INSERT INTO consentimientos (paciente_id, medico_id, tipo, tratamiento, respuesta, texto_carta, firma_ruta, fecha_firma) VALUES
-  (1, 1, 'fotografia',  NULL,                'acepta', 'Autorizo la toma de fotografías con fines exclusivamente clínicos, no publicitarios.', 'firmas/1/fotografia.png', now() - interval '30 days'),
-  (1, 1, 'tratamiento', 'Toxina botulínica', 'acepta', 'Declaro haber sido informado de los riesgos y beneficios de la aplicación de toxina botulínica.', 'firmas/1/toxina.png', now() - interval '30 days'),
-  (2, 1, 'tratamiento', 'Peeling químico',   'acepta', 'Declaro haber sido informado de los riesgos y beneficios del peeling químico.', 'firmas/2/peeling.png', now() - interval '20 days'),
-  (3, 2, 'fotografia',  NULL,                'acepta', 'Autorizo la toma de fotografías con fines exclusivamente clínicos, no publicitarios.', 'firmas/3/fotografia.png', now() - interval '10 days'),
-  (3, 2, 'tratamiento', 'Ácido hialurónico', 'acepta', 'Declaro haber sido informado de los riesgos y beneficios de la aplicación de ácido hialurónico.', 'firmas/3/hialuronico.png', now() - interval '10 days');
+INSERT INTO consentimientos (paciente_id, medico_id, medico_nombre, medico_cedula, tipo, tratamiento, respuesta, texto_carta, firma_ruta, fecha_firma) VALUES
+  (1, 1, 'Dr. Zaulo Emmanuel Alcaraz Hernandez', '12345678', 'fotografia',  NULL,                'acepta', 'Autorizo la toma de fotografías con fines exclusivamente clínicos, no publicitarios.', 'firmas/1/fotografia.png', now() - interval '30 days'),
+  (1, 1, 'Dr. Zaulo Emmanuel Alcaraz Hernandez', '12345678', 'tratamiento', 'Toxina botulínica', 'acepta', 'Declaro haber sido informado de los riesgos y beneficios de la aplicación de toxina botulínica.', 'firmas/1/toxina.png', now() - interval '30 days'),
+  (2, 1, 'Dr. Zaulo Emmanuel Alcaraz Hernandez', '12345678', 'tratamiento', 'Peeling químico',   'acepta', 'Declaro haber sido informado de los riesgos y beneficios del peeling químico.', 'firmas/2/peeling.png', now() - interval '20 days'),
+  (3, 2, 'Dra. Laura Méndez Ruiz',               '87654321', 'fotografia',  NULL,                'acepta', 'Autorizo la toma de fotografías con fines exclusivamente clínicos, no publicitarios.', 'firmas/3/fotografia.png', now() - interval '10 days'),
+  (3, 2, 'Dra. Laura Méndez Ruiz',               '87654321', 'tratamiento', 'Ácido hialurónico', 'acepta', 'Declaro haber sido informado de los riesgos y beneficios de la aplicación de ácido hialurónico.', 'firmas/3/hialuronico.png', now() - interval '10 days');
 
 -- Patient 1: before (day -30) and after (day -15) for the comparison screen
 INSERT INTO sesiones_foto (paciente_id, medico_id, nota_id, fecha) VALUES

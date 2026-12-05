@@ -4,15 +4,16 @@ import binascii
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Path, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app import storage
+from app.pdf import carta_pdf
 from app.database import get_db
-from app.models import Consentimiento, Fotografia, NotaEvolucion, SesionFoto, Usuario
+from app.models import Consentimiento, Fotografia, NotaEvolucion, Paciente, SesionFoto, Usuario
 from app.schemas import ConsentimientoIn, ConsentimientoOut, FotografiaOut, SesionFotoIn, SesionFotoOut
 from app.security import usuario_actual
 from app.utils import exigir_autorizacion_fotos, obtener_paciente, registrar
@@ -57,16 +58,27 @@ def listar_consentimientos(paciente_id: int, db: Session = Depends(get_db), usua
 
 
 @router.post("/pacientes/{paciente_id}/consentimientos", response_model=ConsentimientoOut, status_code=201,
-             summary="Registra un consentimiento firmado (tipo 'tratamiento' o 'fotografia')")
+             summary="Registra un consentimiento firmado (tipo 'tratamiento' o 'fotografia'), con lugar y testigos")
 def crear_consentimiento(paciente_id: int, datos: ConsentimientoIn, db: Session = Depends(get_db),
                          usuario: Usuario = Depends(usuario_actual)):
     obtener_paciente(db, paciente_id, escritura=True)
-    firma = _decodificar_firma(datos.firma_base64)
-    ruta = f"firmas/{paciente_id}/{uuid.uuid4().hex}.png"
-    storage.guardar(ruta, firma)
+    # Se validan todas las firmas antes de guardar ninguna.
+    firmas = {"paciente": _decodificar_firma(datos.firma_base64)}
+    for n in (1, 2):
+        texto = getattr(datos, f"testigo{n}_firma_base64")
+        if texto is not None:
+            firmas[f"testigo{n}"] = _decodificar_firma(texto)
+    rutas = {}
+    for quien, contenido in firmas.items():
+        rutas[quien] = f"firmas/{paciente_id}/{uuid.uuid4().hex}.png"
+        storage.guardar(rutas[quien], contenido)
     consentimiento = Consentimiento(paciente_id=paciente_id, medico_id=usuario.id, tipo=datos.tipo,
                                     tratamiento=datos.tratamiento, respuesta=datos.respuesta,
-                                    texto_carta=datos.texto_carta, firma_ruta=ruta)
+                                    texto_carta=datos.texto_carta, firma_ruta=rutas["paciente"],
+                                    medico_nombre=usuario.nombre, medico_cedula=usuario.cedula_profesional,
+                                    lugar=datos.lugar,
+                                    testigo1_nombre=datos.testigo1_nombre, testigo1_firma_ruta=rutas.get("testigo1"),
+                                    testigo2_nombre=datos.testigo2_nombre, testigo2_firma_ruta=rutas.get("testigo2"))
     db.add(consentimiento)
     db.flush()
     db.refresh(consentimiento)
@@ -83,6 +95,40 @@ def ver_firma(consentimiento_id: int, db: Session = Depends(get_db), usuario: Us
     registrar(db, usuario, "consulta", "consentimientos", c.id, c.paciente_id)
     db.commit()
     return _enviar(c.firma_ruta)
+
+
+@router.get("/consentimientos/{consentimiento_id}/testigos/{numero}/firma", summary="Imagen PNG de la firma de un testigo")
+def ver_firma_testigo(consentimiento_id: int, numero: int = Path(ge=1, le=2), db: Session = Depends(get_db),
+                      usuario: Usuario = Depends(usuario_actual)):
+    c = db.get(Consentimiento, consentimiento_id)
+    if c is None:
+        raise HTTPException(404, "Consentimiento no encontrado")
+    ruta = getattr(c, f"testigo{numero}_firma_ruta")
+    if ruta is None:
+        raise HTTPException(404, f"La carta no tiene testigo {numero}")
+    registrar(db, usuario, "consulta", "consentimientos", c.id, c.paciente_id)
+    db.commit()
+    return _enviar(ruta)
+
+
+@router.get("/consentimientos/{consentimiento_id}/pdf", summary="Carta firmada en PDF (texto, datos y firmas)",
+            response_class=Response, responses={200: {"content": {"application/pdf": {}}}})
+def descargar_pdf(consentimiento_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
+    c = db.get(Consentimiento, consentimiento_id)
+    if c is None:
+        raise HTTPException(404, "Consentimiento no encontrado")
+    paciente = db.get(Paciente, c.paciente_id)
+    firmas = {"paciente": storage.leer(c.firma_ruta)}
+    for n in (1, 2):
+        ruta = getattr(c, f"testigo{n}_firma_ruta")
+        if ruta:
+            firmas[f"testigo{n}"] = storage.leer(ruta)
+    contenido = carta_pdf(c, paciente, firmas)
+    registrar(db, usuario, "consulta", "consentimientos", c.id, c.paciente_id, {"pdf": True})
+    db.commit()
+    nombre = f"consentimiento-{paciente.folio}-{c.id}.pdf"
+    return Response(contenido, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{nombre}"', "Cache-Control": "private, no-store"})
 
 
 # ---------- Sesiones de fotos ----------

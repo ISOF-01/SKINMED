@@ -205,6 +205,62 @@ def test_consentimientos(client, auth):
     assert len(client.get("/pacientes/4/consentimientos", headers=auth).json()) == 1
 
 
+def _png_real() -> str:
+    from io import BytesIO
+
+    from PIL import Image
+    buf = BytesIO()
+    Image.new("RGB", (120, 40), "white").save(buf, "PNG")
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+def test_consentimiento_con_lugar_testigos_y_copia_del_medico(client, auth):
+    firma = _png_real()
+    base = {"tipo": "tratamiento", "tratamiento": "Peeling", "texto_carta": "Acepto “el tratamiento” — con riesgos…",
+            "firma_base64": firma, "lugar": "Culiacán, Sinaloa"}
+    testigos = {"testigo1_nombre": "Ana Ruiz", "testigo1_firma_base64": firma,
+                "testigo2_nombre": "Luis Soto", "testigo2_firma_base64": firma}
+    r = client.post("/pacientes/4/consentimientos", headers=auth, json={**base, **testigos})
+    assert r.status_code == 201, r.text
+    c = r.json()
+    assert c["lugar"] == "Culiacán, Sinaloa" and c["medico_cedula"] == "12345678"
+    assert [t["nombre"] for t in c["testigos"]] == ["Ana Ruiz", "Luis Soto"]
+    assert "testigo1_nombre" not in c
+    assert client.get(c["testigos"][1]["firma_url"], headers=auth).content.startswith(b"\x89PNG")
+    assert client.get(f"/consentimientos/{c['id']}/testigos/3/firma", headers=auth).status_code == 422
+
+    # sin testigos también se puede (las cartas de fotografía no los llevan)
+    sin = client.post("/pacientes/4/consentimientos", headers=auth, json=base).json()
+    assert sin["testigos"] == [] and client.get(f"/consentimientos/{sin['id']}/testigos/1/firma", headers=auth).status_code == 404
+
+    # un testigo lleva nombre y firma; una firma mala no deja nada guardado
+    assert client.post("/pacientes/4/consentimientos", headers=auth,
+                       json={**base, "testigo1_nombre": "Ana Ruiz"}).status_code == 422
+    assert client.post("/pacientes/4/consentimientos", headers=auth,
+                       json={**base, **testigos, "testigo2_firma_base64": "no-es-base64!!"}).status_code == 422
+    assert len(client.get("/pacientes/4/consentimientos", headers=auth).json()) == 2
+
+    # la carta conserva el nombre del médico aunque después cambie su perfil
+    client.patch("/usuarios/1", headers=auth, json={"nombre": "Dr. Otro Nombre"})
+    cartas = client.get("/pacientes/4/consentimientos", headers=auth).json()
+    assert all(x["medico_nombre"] == "Dr. Zaulo Emmanuel Alcaraz Hernandez" for x in cartas)
+
+
+def test_pdf_del_consentimiento(client, auth):
+    firma = _png_real()
+    c = client.post("/pacientes/4/consentimientos", headers=auth, json={
+        "tipo": "tratamiento", "tratamiento": "Ácido hialurónico", "texto_carta": "Declaro “haber sido informado”…\n" * 40,
+        "firma_base64": firma, "lugar": "Culiacán", "testigo1_nombre": "Ana Ruiz", "testigo1_firma_base64": firma}).json()
+    r = client.get(c["pdf_url"], headers=auth)
+    assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
+    assert r.content.startswith(b"%PDF") and "PAC-000004" in r.headers["content-disposition"]
+    assert client.get("/bitacora", headers=auth, params={"paciente_id": 4}).json()[0]["detalle"] == {"pdf": True}
+    # las cartas del seed apuntan a firmas que no existen: el PDF sale igual, sin la imagen
+    assert client.get("/consentimientos/1/pdf", headers=auth).content.startswith(b"%PDF")
+    assert client.get("/consentimientos/999/pdf", headers=auth).status_code == 404
+    assert client.get(c["pdf_url"]).status_code == 401
+
+
 def test_fotos_exigen_consentimiento_y_un_angulo_por_sesion(client, auth):
     # el paciente 2 solo tiene consentimiento de tratamiento
     assert client.post("/pacientes/2/sesiones-foto", headers=auth, json={}).status_code == 403

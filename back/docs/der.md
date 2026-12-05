@@ -103,6 +103,13 @@ erDiagram
         text texto_carta
         varchar firma_ruta
         timestamptz fecha_firma
+        varchar medico_nombre "copia al firmar"
+        varchar medico_cedula "copia al firmar"
+        varchar lugar
+        varchar testigo1_nombre
+        varchar testigo1_firma_ruta
+        varchar testigo2_nombre
+        varchar testigo2_firma_ruta
     }
     sesiones_foto {
         int id PK

@@ -221,6 +221,11 @@ class ConsentimientoIn(BaseModel):
     respuesta: Literal["acepta", "rechaza"] | None = Field(None, description="Obligatoria cuando tipo = 'fotografia'")
     texto_carta: str = Field(min_length=1)
     firma_base64: str = Field(min_length=1, description="PNG en base64; acepta el prefijo 'data:image/png;base64,'")
+    lugar: str | None = Field(None, max_length=150, description="Lugar donde se firma, p. ej. 'Culiacán, Sinaloa'")
+    testigo1_nombre: str | None = Field(None, min_length=1, max_length=150)
+    testigo1_firma_base64: str | None = Field(None, min_length=1, description="PNG en base64, como firma_base64")
+    testigo2_nombre: str | None = Field(None, min_length=1, max_length=150)
+    testigo2_firma_base64: str | None = Field(None, min_length=1, description="PNG en base64, como firma_base64")
 
     @model_validator(mode="after")
     def _tratamiento_obligatorio(self):
@@ -228,7 +233,15 @@ class ConsentimientoIn(BaseModel):
             raise ValueError("'tratamiento' es obligatorio cuando tipo = 'tratamiento'")
         if self.tipo == "fotografia" and self.respuesta is None:
             raise ValueError("'respuesta' es obligatoria cuando tipo = 'fotografia'")
+        for n in (1, 2):
+            if (getattr(self, f"testigo{n}_nombre") is None) != (getattr(self, f"testigo{n}_firma_base64") is None):
+                raise ValueError(f"El testigo {n} lleva nombre y firma, o ninguno de los dos")
         return self
+
+
+class TestigoOut(BaseModel):
+    nombre: str
+    firma_url: str
 
 
 class ConsentimientoOut(Salida):
@@ -236,16 +249,31 @@ class ConsentimientoOut(Salida):
     paciente_id: int
     medico_id: int
     medico_nombre: str
+    medico_cedula: str | None
     tipo: Literal["tratamiento", "fotografia"]
     tratamiento: str | None
     respuesta: Literal["acepta", "rechaza"] | None
     texto_carta: str
     fecha_firma: datetime
+    lugar: str | None
+    testigo1_nombre: str | None = Field(exclude=True)
+    testigo2_nombre: str | None = Field(exclude=True)
 
     @computed_field
     @property
     def firma_url(self) -> str:
         return f"/consentimientos/{self.id}/firma"
+
+    @computed_field
+    @property
+    def testigos(self) -> list[TestigoOut]:
+        return [TestigoOut(nombre=nombre, firma_url=f"/consentimientos/{self.id}/testigos/{n}/firma")
+                for n, nombre in ((1, self.testigo1_nombre), (2, self.testigo2_nombre)) if nombre]
+
+    @computed_field
+    @property
+    def pdf_url(self) -> str:
+        return f"/consentimientos/{self.id}/pdf"
 
 
 # ---------- Fotografías ----------

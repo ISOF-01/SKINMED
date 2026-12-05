@@ -297,6 +297,19 @@
             "title": "Firma Base64",
             "type": "string"
           },
+          "lugar": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lugar donde se firma, p. ej. 'Culiacán, Sinaloa'",
+            "title": "Lugar"
+          },
           "respuesta": {
             "anyOf": [
               {
@@ -312,6 +325,58 @@
             ],
             "description": "Obligatoria cuando tipo = 'fotografia'",
             "title": "Respuesta"
+          },
+          "testigo1_firma_base64": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "PNG en base64, como firma_base64",
+            "title": "Testigo1 Firma Base64"
+          },
+          "testigo1_nombre": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Testigo1 Nombre"
+          },
+          "testigo2_firma_base64": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "PNG en base64, como firma_base64",
+            "title": "Testigo2 Firma Base64"
+          },
+          "testigo2_nombre": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Testigo2 Nombre"
           },
           "texto_carta": {
             "minLength": 1,
@@ -363,6 +428,28 @@
             "title": "Id",
             "type": "integer"
           },
+          "lugar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lugar"
+          },
+          "medico_cedula": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Medico Cedula"
+          },
           "medico_id": {
             "title": "Medico Id",
             "type": "integer"
@@ -374,6 +461,11 @@
           "paciente_id": {
             "title": "Paciente Id",
             "type": "integer"
+          },
+          "pdf_url": {
+            "readOnly": true,
+            "title": "Pdf Url",
+            "type": "string"
           },
           "respuesta": {
             "anyOf": [
@@ -389,6 +481,14 @@
               }
             ],
             "title": "Respuesta"
+          },
+          "testigos": {
+            "items": {
+              "$ref": "#/components/schemas/TestigoOut"
+            },
+            "readOnly": true,
+            "title": "Testigos",
+            "type": "array"
           },
           "texto_carta": {
             "title": "Texto Carta",
@@ -419,12 +519,16 @@
           "paciente_id",
           "medico_id",
           "medico_nombre",
+          "medico_cedula",
           "tipo",
           "tratamiento",
           "respuesta",
           "texto_carta",
           "fecha_firma",
-          "firma_url"
+          "lugar",
+          "firma_url",
+          "testigos",
+          "pdf_url"
         ],
         "title": "ConsentimientoOut",
         "type": "object"
@@ -2029,6 +2133,24 @@
         "title": "SesionFotoOut",
         "type": "object"
       },
+      "TestigoOut": {
+        "properties": {
+          "firma_url": {
+            "title": "Firma Url",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nombre",
+          "firma_url"
+        ],
+        "title": "TestigoOut",
+        "type": "object"
+      },
       "TokenOut": {
         "properties": {
           "access_token": {
@@ -3033,6 +3155,105 @@
         ]
       }
     },
+    "/api/consentimientos/{consentimiento_id}/pdf": {
+      "get": {
+        "operationId": "descargar_pdf_api_consentimientos__consentimiento_id__pdf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "consentimiento_id",
+            "required": true,
+            "schema": {
+              "title": "Consentimiento Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Carta firmada en PDF (texto, datos y firmas)",
+        "tags": [
+          "Consentimientos y fotografías"
+        ]
+      }
+    },
+    "/api/consentimientos/{consentimiento_id}/testigos/{numero}/firma": {
+      "get": {
+        "operationId": "ver_firma_testigo_api_consentimientos__consentimiento_id__testigos__numero__firma_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "consentimiento_id",
+            "required": true,
+            "schema": {
+              "title": "Consentimiento Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "numero",
+            "required": true,
+            "schema": {
+              "maximum": 2,
+              "minimum": 1,
+              "title": "Numero",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Imagen PNG de la firma de un testigo",
+        "tags": [
+          "Consentimientos y fotografías"
+        ]
+      }
+    },
     "/api/fotografias/{foto_id}/archivo": {
       "get": {
         "operationId": "ver_foto_api_fotografias__foto_id__archivo_get",
@@ -3473,7 +3694,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Registra un consentimiento firmado (tipo 'tratamiento' o 'fotografia')",
+        "summary": "Registra un consentimiento firmado (tipo 'tratamiento' o 'fotografia'), con lugar y testigos",
         "tags": [
           "Consentimientos y fotografías"
         ]

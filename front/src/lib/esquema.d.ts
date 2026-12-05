@@ -209,6 +209,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/consentimientos/{consentimiento_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Carta firmada en PDF (texto, datos y firmas) */
+        get: operations["descargar_pdf_api_consentimientos__consentimiento_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/consentimientos/{consentimiento_id}/testigos/{numero}/firma": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Imagen PNG de la firma de un testigo */
+        get: operations["ver_firma_testigo_api_consentimientos__consentimiento_id__testigos__numero__firma_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fotografias/{foto_id}/archivo": {
         parameters: {
             query?: never;
@@ -289,7 +323,7 @@ export interface paths {
         /** Consentimientos firmados del paciente */
         get: operations["listar_consentimientos_api_pacientes__paciente_id__consentimientos_get"];
         put?: never;
-        /** Registra un consentimiento firmado (tipo 'tratamiento' o 'fotografia') */
+        /** Registra un consentimiento firmado (tipo 'tratamiento' o 'fotografia'), con lugar y testigos */
         post: operations["crear_consentimiento_api_pacientes__paciente_id__consentimientos_post"];
         delete?: never;
         options?: never;
@@ -517,10 +551,29 @@ export interface components {
              */
             firma_base64: string;
             /**
+             * Lugar
+             * @description Lugar donde se firma, p. ej. 'Culiacán, Sinaloa'
+             */
+            lugar?: string | null;
+            /**
              * Respuesta
              * @description Obligatoria cuando tipo = 'fotografia'
              */
             respuesta?: ("acepta" | "rechaza") | null;
+            /**
+             * Testigo1 Firma Base64
+             * @description PNG en base64, como firma_base64
+             */
+            testigo1_firma_base64?: string | null;
+            /** Testigo1 Nombre */
+            testigo1_nombre?: string | null;
+            /**
+             * Testigo2 Firma Base64
+             * @description PNG en base64, como firma_base64
+             */
+            testigo2_firma_base64?: string | null;
+            /** Testigo2 Nombre */
+            testigo2_nombre?: string | null;
             /** Texto Carta */
             texto_carta: string;
             /**
@@ -542,14 +595,22 @@ export interface components {
             readonly firma_url: string;
             /** Id */
             id: number;
+            /** Lugar */
+            lugar: string | null;
+            /** Medico Cedula */
+            medico_cedula: string | null;
             /** Medico Id */
             medico_id: number;
             /** Medico Nombre */
             medico_nombre: string;
             /** Paciente Id */
             paciente_id: number;
+            /** Pdf Url */
+            readonly pdf_url: string;
             /** Respuesta */
             respuesta: ("acepta" | "rechaza") | null;
+            /** Testigos */
+            readonly testigos: components["schemas"]["TestigoOut"][];
             /** Texto Carta */
             texto_carta: string;
             /**
@@ -947,6 +1008,13 @@ export interface components {
             nota_id: number | null;
             /** Paciente Id */
             paciente_id: number;
+        };
+        /** TestigoOut */
+        TestigoOut: {
+            /** Firma Url */
+            firma_url: string;
+            /** Nombre */
+            nombre: string;
         };
         /** TokenOut */
         TokenOut: {
@@ -1413,6 +1481,69 @@ export interface operations {
             header?: never;
             path: {
                 consentimiento_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    descargar_pdf_api_consentimientos__consentimiento_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                consentimiento_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ver_firma_testigo_api_consentimientos__consentimiento_id__testigos__numero__firma_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                consentimiento_id: number;
+                numero: number;
             };
             cookie?: never;
         };

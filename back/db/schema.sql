@@ -98,8 +98,18 @@ CREATE TABLE consentimientos (
     texto_carta  TEXT NOT NULL,
     firma_ruta   VARCHAR(255) NOT NULL,  -- signature PNG lives in file storage
     fecha_firma  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- Copia del médico al firmar: la carta conserva el nombre y la cédula aunque después cambien en su perfil
+    medico_nombre        VARCHAR(150) NOT NULL,
+    medico_cedula        VARCHAR(20),
+    lugar                VARCHAR(150),
+    testigo1_nombre      VARCHAR(150),
+    testigo1_firma_ruta  VARCHAR(255),
+    testigo2_nombre      VARCHAR(150),
+    testigo2_firma_ruta  VARCHAR(255),
     CHECK (tipo = 'fotografia' OR tratamiento IS NOT NULL),
-    CONSTRAINT ck_consentimientos_respuesta_foto CHECK (tipo <> 'fotografia' OR respuesta IS NOT NULL)
+    CONSTRAINT ck_consentimientos_respuesta_foto CHECK (tipo <> 'fotografia' OR respuesta IS NOT NULL),
+    CONSTRAINT ck_consentimientos_testigo1 CHECK ((testigo1_nombre IS NULL) = (testigo1_firma_ruta IS NULL)),
+    CONSTRAINT ck_consentimientos_testigo2 CHECK ((testigo2_nombre IS NULL) = (testigo2_firma_ruta IS NULL))
 );
 CREATE INDEX ix_consentimientos_paciente ON consentimientos (paciente_id, tipo);
 

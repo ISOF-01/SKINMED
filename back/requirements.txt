@@ -11,3 +11,4 @@ pytest
 httpx
 alembic
 boto3
+fpdf2
