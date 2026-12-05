@@ -8,7 +8,7 @@ from app.models import HistoriaClinica, NotaEvolucion, Procedimiento, Usuario
 from app.pdf_historia import historia_pdf
 from app.schemas import HistoriaIn, HistoriaOut, NotaIn, NotaOut
 from app.security import usuario_actual
-from app.utils import aplicar_cambios, obtener_paciente, registrar
+from app.utils import aplicar_cambios, exigir_consentimiento_tratamiento, obtener_paciente, registrar
 
 router = APIRouter(tags=["Expediente clínico"])
 
@@ -96,7 +96,7 @@ def listar_notas(paciente_id: int, db: Session = Depends(get_db), usuario: Usuar
 
 
 @router.post("/pacientes/{paciente_id}/notas", response_model=NotaOut, status_code=201,
-             summary="Nueva consulta: crea la nota con sus procedimientos. Las notas no se editan")
+             summary="Nueva consulta: crea la nota con sus procedimientos (409 si alguno no tiene consentimiento firmado). Las notas no se editan")
 def crear_nota(paciente_id: int, datos: NotaIn, db: Session = Depends(get_db),
                usuario: Usuario = Depends(usuario_actual)):
     paciente = obtener_paciente(db, paciente_id, escritura=True)
@@ -104,6 +104,8 @@ def crear_nota(paciente_id: int, datos: NotaIn, db: Session = Depends(get_db),
         original = db.get(NotaEvolucion, datos.corrige_nota_id)
         if original is None or original.paciente_id != paciente.id:
             raise HTTPException(422, "La nota a corregir no existe o pertenece a otro paciente")
+    # Regla de negocio: no se registra un procedimiento sin su carta de consentimiento firmada.
+    exigir_consentimiento_tratamiento(db, paciente.id, [p.producto for p in datos.procedimientos])
     nota = NotaEvolucion(**datos.model_dump(exclude={"procedimientos"}), paciente_id=paciente.id, medico_id=usuario.id)
     nota.procedimientos = [Procedimiento(**p.model_dump()) for p in datos.procedimientos]
     db.add(nota)

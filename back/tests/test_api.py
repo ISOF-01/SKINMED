@@ -262,6 +262,10 @@ def test_datos_generales_del_paciente(client, auth):
 def test_notas_con_procedimientos_y_correccion(client, auth):
     cuerpo = {"motivo": "Arrugas en la frente", "evolucion": "Aplicación sin complicaciones", "presion_arterial": "115/75",
               "procedimientos": [{"zona": "Frente", "producto": "Toxina", "cantidad": 20, "unidad": "U"}]}
+    # El paciente 2 solo firmó la carta de peeling químico: la toxina se rechaza y no se guarda nada
+    r = client.post("/pacientes/2/notas", headers=auth, json=cuerpo)
+    assert r.status_code == 409 and "Toxina" in r.json()["detail"]
+    cuerpo["procedimientos"] = [{"zona": "Pómulos", "producto": "Peeling quimico", "cantidad": 20, "unidad": "U"}]
     r = client.post("/pacientes/2/notas", headers=auth, json=cuerpo)
     assert r.status_code == 201
     nota = r.json()

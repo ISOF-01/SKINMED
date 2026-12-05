@@ -1,5 +1,7 @@
+import unicodedata
+
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.models import Bitacora, Consentimiento, Paciente, Usuario
@@ -23,6 +25,30 @@ def exigir_autorizacion_fotos(db: Session, paciente_id: int) -> None:
                           .limit(1))
     if respuesta != "acepta":
         raise HTTPException(403, "El paciente no ha autorizado que se le tomen fotografías")
+
+
+def _normal(texto: str) -> str:
+    """'Toxina Botulínica ' -> 'toxina botulinica' (sin acentos ni mayúsculas) para comparar nombres de tratamiento."""
+    sin_acentos = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
+    return " ".join(sin_acentos.lower().split())
+
+
+def exigir_consentimiento_tratamiento(db: Session, paciente_id: int, productos: list[str]) -> None:
+    """409 si algún procedimiento no tiene carta de consentimiento firmada (una por tratamiento).
+
+    La carta cubre el procedimiento cuando su nombre está contenido en el del procedimiento o al revés
+    ('Toxina botulínica' cubre 'Toxina botulínica tipo A').
+    """
+    firmados = [_normal(t) for t in db.scalars(
+        select(Consentimiento.tratamiento).where(
+            Consentimiento.paciente_id == paciente_id, Consentimiento.tipo == "tratamiento",
+            Consentimiento.tratamiento.is_not(None),
+            or_(Consentimiento.respuesta.is_(None), Consentimiento.respuesta == "acepta"),
+        ))]
+    faltan = sorted({p for p in productos
+                     if not any(f and (f in _normal(p) or _normal(p) in f) for f in firmados)})
+    if faltan:
+        raise HTTPException(409, f"Falta el consentimiento firmado del paciente para: {', '.join(faltan)}")
 
 
 def registrar(db: Session, usuario: Usuario, accion: str, tabla: str, registro_id: int | None = None,
