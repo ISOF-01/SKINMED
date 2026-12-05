@@ -6,11 +6,11 @@
 /usuarios/{id},GET,Consulta los datos de un médico,id en la URL + token,Hecho,"Panel principal, Perfil del médico",Alta
 /usuarios/{id},PATCH,Edita el perfil propio,"{ nombre?, cedula_profesional?, especialidad?, contraseña? + contraseña_actual } + token",Hecho,Perfil del médico,Alta
 /pacientes,GET,Lista de pacientes con última visita y próxima revaloración,?q=&activo=&limit=&offset= + token,Hecho,Lista de pacientes,Alta
-/pacientes,POST,Alta de paciente (folio automático),"{ nombre, apellidos, fecha_nacimiento?, sexo?, telefono?, correo?, domicilio?, ocupacion?, estado_civil?, contacto_emergencia?, alergias? } + token",Hecho,"Alta de paciente, Ficha del paciente por pasos",Alta
+/pacientes,POST,Alta de paciente (folio automático),"{ nombre, apellidos, fecha_nacimiento?, sexo?, telefono?, correo?, domicilio?, ocupacion?, estado_civil?, contacto_emergencia?, alergias?, escolaridad?, lugar_nacimiento?, entidad?, grupo_sanguineo? } + token",Hecho,"Alta de paciente, Ficha del paciente por pasos",Alta
 /pacientes/{id},GET,Ficha del paciente,id + token,Hecho,Vista del expediente,Alta
 /pacientes/{id},PATCH,Edita datos o da de baja (activo=false),campos a cambiar + token,Hecho,"Ficha del paciente por pasos, Vista del expediente",Alta
 /pacientes/{id}/historia-clinica,GET,Historia clínica del paciente,id + token,Hecho,Historia clínica,Alta
-/pacientes/{id}/historia-clinica,POST,Crea la historia clínica (una por paciente),campos NOM-004 y signos vitales + token,Hecho,Historia clínica,Alta
+/pacientes/{id}/historia-clinica,POST,Crea la historia clínica (una por paciente),"campos NOM-004, antecedentes Sí/No, presión de ambos brazos, fototipo, tipo de piel y pronóstico + token",Hecho,Historia clínica,Alta
 /pacientes/{id}/historia-clinica,PATCH,Modifica la historia clínica,campos a cambiar + token,Hecho,Historia clínica,Alta
 /pacientes/{id}/notas,GET,Notas de evolución del expediente,id + token,Hecho,Vista del expediente,Alta
 /pacientes/{id}/notas,POST,Nueva consulta con procedimientos (no se edita),"{ motivo, evolucion, signos?, diagnostico?, plan?, corrige_nota_id?, procedimientos[] } + token",Hecho,Nueva consulta y procedimientos,Alta

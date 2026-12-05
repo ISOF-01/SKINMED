@@ -46,6 +46,10 @@ erDiagram
         varchar estado_civil
         varchar contacto_emergencia
         text alergias
+        varchar escolaridad
+        varchar lugar_nacimiento
+        varchar entidad
+        varchar grupo_sanguineo
         bool activo
     }
     historias_clinicas {
@@ -57,17 +61,26 @@ erDiagram
         text antecedentes_patologicos
         text antecedentes_no_patologicos
         text antecedentes_gineco_obstetricos
+        jsonb heredofamiliares "Sí/No por enfermedad y parentesco"
+        jsonb patologicos "Sí/No + detalle"
+        jsonb no_patologicos "Sí/No + detalle; drogas con fechas"
+        jsonb gineco_obstetricos "FUM, embarazo, lactancia, G P C A"
         text padecimiento_actual
         numeric peso_kg
         numeric talla_cm
         varchar presion_arterial
+        varchar presion_arterial_derecha
+        varchar presion_arterial_izquierda
         smallint frecuencia_cardiaca
         smallint frecuencia_respiratoria
         numeric temperatura_c
+        varchar fototipo "I a VI"
+        varchar tipo_piel
         text exploracion_fisica
+        jsonb exploracion_sistemas
         text diagnostico
         text plan_tratamiento
-        text pronostico
+        varchar pronostico "bueno reservado malo"
     }
     notas_evolucion {
         int id PK

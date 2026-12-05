@@ -442,6 +442,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Antecedente */
+        Antecedente: {
+            /** Detalle */
+            detalle?: string | null;
+            /** Presente */
+            presente?: boolean | null;
+        };
         /** BitacoraOut */
         BitacoraOut: {
             /**
@@ -621,6 +628,30 @@ export interface components {
             /** Tratamiento */
             tratamiento: string | null;
         };
+        /** Drogas */
+        Drogas: {
+            /** Detalle */
+            detalle?: string | null;
+            /** Fecha Fin */
+            fecha_fin?: string | null;
+            /** Fecha Inicio */
+            fecha_inicio?: string | null;
+            /** Presente */
+            presente?: boolean | null;
+        };
+        /** ExploracionSistemas */
+        ExploracionSistemas: {
+            /** Abdomen */
+            abdomen?: string | null;
+            /** Cabeza Cuello */
+            cabeza_cuello?: string | null;
+            /** Extremidades */
+            extremidades?: string | null;
+            /** Neurologico */
+            neurologico?: string | null;
+            /** Torax */
+            torax?: string | null;
+        };
         /** FotografiaOut */
         FotografiaOut: {
             /**
@@ -640,43 +671,121 @@ export interface components {
             /** Sesion Id */
             sesion_id: number;
         };
+        /** GinecoObstetricos */
+        GinecoObstetricos: {
+            /** Abortos */
+            abortos?: number | null;
+            /** Cesareas */
+            cesareas?: number | null;
+            /** Embarazo Actual */
+            embarazo_actual?: boolean | null;
+            /**
+             * Fum
+             * @description Fecha de la última menstruación
+             */
+            fum?: string | null;
+            /** Gestas */
+            gestas?: number | null;
+            /** Lactancia */
+            lactancia?: boolean | null;
+            /** Metodo Anticonceptivo */
+            metodo_anticonceptivo?: string | null;
+            /** Partos */
+            partos?: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** Heredofamiliar */
+        Heredofamiliar: {
+            /**
+             * Enfermedad
+             * @description Diabetes, hipertensión, cáncer, enfermedades de la piel…
+             */
+            enfermedad: string;
+            /**
+             * Parentesco
+             * @description Quién y detalle, p. ej. 'Madre, tipo 2'
+             */
+            parentesco?: string | null;
+            /** Presente */
+            presente?: boolean | null;
+        };
         /** HistoriaIn */
         HistoriaIn: {
-            /** Antecedentes Gineco Obstetricos */
+            /**
+             * Antecedentes Gineco Obstetricos
+             * @description Texto libre (registros anteriores u observaciones)
+             */
             antecedentes_gineco_obstetricos?: string | null;
-            /** Antecedentes Heredofamiliares */
+            /**
+             * Antecedentes Heredofamiliares
+             * @description Texto libre (registros anteriores u observaciones)
+             */
             antecedentes_heredofamiliares?: string | null;
-            /** Antecedentes No Patologicos */
+            /**
+             * Antecedentes No Patologicos
+             * @description Texto libre (registros anteriores u observaciones)
+             */
             antecedentes_no_patologicos?: string | null;
-            /** Antecedentes Patologicos */
+            /**
+             * Antecedentes Patologicos
+             * @description Texto libre (registros anteriores u observaciones)
+             */
             antecedentes_patologicos?: string | null;
             /** Diagnostico */
             diagnostico?: string | null;
-            /** Exploracion Fisica */
+            /**
+             * Exploracion Fisica
+             * @description Exploración de la zona
+             */
             exploracion_fisica?: string | null;
+            exploracion_sistemas?: components["schemas"]["ExploracionSistemas"] | null;
+            /**
+             * Fototipo
+             * @description Escala de Fitzpatrick
+             */
+            fototipo?: ("I" | "II" | "III" | "IV" | "V" | "VI") | null;
             /** Frecuencia Cardiaca */
             frecuencia_cardiaca?: number | null;
             /** Frecuencia Respiratoria */
             frecuencia_respiratoria?: number | null;
+            gineco_obstetricos?: components["schemas"]["GinecoObstetricos"] | null;
+            /** Heredofamiliares */
+            heredofamiliares?: components["schemas"]["Heredofamiliar"][] | null;
+            no_patologicos?: components["schemas"]["NoPatologicos"] | null;
             /** Padecimiento Actual */
             padecimiento_actual?: string | null;
+            patologicos?: components["schemas"]["Patologicos"] | null;
             /** Peso Kg */
             peso_kg?: number | null;
             /** Plan Tratamiento */
             plan_tratamiento?: string | null;
-            /** Presion Arterial */
+            /**
+             * Presion Arterial
+             * @description Sin brazo especificado (registros anteriores)
+             */
             presion_arterial?: string | null;
+            /**
+             * Presion Arterial Derecha
+             * @description Brazo derecho, p. ej. 120/80
+             */
+            presion_arterial_derecha?: string | null;
+            /**
+             * Presion Arterial Izquierda
+             * @description Brazo izquierdo, p. ej. 120/80
+             */
+            presion_arterial_izquierda?: string | null;
             /** Pronostico */
-            pronostico?: string | null;
+            pronostico?: ("bueno" | "reservado" | "malo") | null;
             /** Talla Cm */
             talla_cm?: number | null;
             /** Temperatura C */
             temperatura_c?: number | null;
+            /** Tipo Piel */
+            tipo_piel?: ("normal" | "seca" | "grasa" | "mixta" | "sensible") | null;
         };
         /** HistoriaOut */
         HistoriaOut: {
@@ -692,36 +801,55 @@ export interface components {
             diagnostico: string | null;
             /** Exploracion Fisica */
             exploracion_fisica: string | null;
+            exploracion_sistemas: components["schemas"]["ExploracionSistemas"] | null;
             /**
              * Fecha
              * Format: date-time
              */
             fecha: string;
+            /** Fototipo */
+            fototipo: ("I" | "II" | "III" | "IV" | "V" | "VI") | null;
             /** Frecuencia Cardiaca */
             frecuencia_cardiaca: number | null;
             /** Frecuencia Respiratoria */
             frecuencia_respiratoria: number | null;
+            gineco_obstetricos: components["schemas"]["GinecoObstetricos"] | null;
+            /** Heredofamiliares */
+            heredofamiliares: components["schemas"]["Heredofamiliar"][] | null;
             /** Id */
             id: number;
+            /**
+             * Imc
+             * @description Índice de masa corporal (kg/m²), calculado con peso y talla
+             */
+            readonly imc: number | null;
             medico: components["schemas"]["MedicoResumen"];
             /** Medico Id */
             medico_id: number;
+            no_patologicos: components["schemas"]["NoPatologicos"] | null;
             /** Paciente Id */
             paciente_id: number;
             /** Padecimiento Actual */
             padecimiento_actual: string | null;
+            patologicos: components["schemas"]["Patologicos"] | null;
             /** Peso Kg */
             peso_kg: number | null;
             /** Plan Tratamiento */
             plan_tratamiento: string | null;
             /** Presion Arterial */
             presion_arterial: string | null;
+            /** Presion Arterial Derecha */
+            presion_arterial_derecha: string | null;
+            /** Presion Arterial Izquierda */
+            presion_arterial_izquierda: string | null;
             /** Pronostico */
-            pronostico: string | null;
+            pronostico: ("bueno" | "reservado" | "malo") | null;
             /** Talla Cm */
             talla_cm: number | null;
             /** Temperatura C */
             temperatura_c: number | null;
+            /** Tipo Piel */
+            tipo_piel: ("normal" | "seca" | "grasa" | "mixta" | "sensible") | null;
         };
         /** LoginIn */
         LoginIn: {
@@ -738,6 +866,22 @@ export interface components {
             id: number;
             /** Nombre */
             nombre: string;
+        };
+        /** NoPatologicos */
+        NoPatologicos: {
+            /** @default {} */
+            actividad_fisica: components["schemas"]["Antecedente"];
+            /** @default {} */
+            alcoholismo: components["schemas"]["Antecedente"];
+            /** @default {} */
+            drogas: components["schemas"]["Drogas"];
+            /**
+             * @description Exposición solar frecuente
+             * @default {}
+             */
+            exposicion_solar: components["schemas"]["Antecedente"];
+            /** @default {} */
+            tabaquismo: components["schemas"]["Antecedente"];
         };
         /** NotaIn */
         NotaIn: {
@@ -818,10 +962,21 @@ export interface components {
             correo?: string | null;
             /** Domicilio */
             domicilio?: string | null;
+            /**
+             * Entidad
+             * @description Entidad federativa
+             */
+            entidad?: string | null;
+            /** Escolaridad */
+            escolaridad?: string | null;
             /** Estado Civil */
             estado_civil?: string | null;
             /** Fecha Nacimiento */
             fecha_nacimiento?: string | null;
+            /** Grupo Sanguineo */
+            grupo_sanguineo?: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
+            /** Lugar Nacimiento */
+            lugar_nacimiento?: string | null;
             /** Nombre */
             nombre: string;
             /** Ocupacion */
@@ -845,6 +1000,10 @@ export interface components {
             correo: string | null;
             /** Domicilio */
             domicilio: string | null;
+            /** Entidad */
+            entidad: string | null;
+            /** Escolaridad */
+            escolaridad: string | null;
             /** Estado Civil */
             estado_civil: string | null;
             /** Fecha Nacimiento */
@@ -856,8 +1015,12 @@ export interface components {
             fecha_registro: string;
             /** Folio */
             folio: string;
+            /** Grupo Sanguineo */
+            grupo_sanguineo: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
             /** Id */
             id: number;
+            /** Lugar Nacimiento */
+            lugar_nacimiento: string | null;
             /** Nombre */
             nombre: string;
             /** Ocupacion */
@@ -888,6 +1051,10 @@ export interface components {
             correo: string | null;
             /** Domicilio */
             domicilio: string | null;
+            /** Entidad */
+            entidad: string | null;
+            /** Escolaridad */
+            escolaridad: string | null;
             /** Estado Civil */
             estado_civil: string | null;
             /** Fecha Nacimiento */
@@ -899,8 +1066,12 @@ export interface components {
             fecha_registro: string;
             /** Folio */
             folio: string;
+            /** Grupo Sanguineo */
+            grupo_sanguineo: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
             /** Id */
             id: number;
+            /** Lugar Nacimiento */
+            lugar_nacimiento: string | null;
             /** Nombre */
             nombre: string;
             /** Ocupacion */
@@ -927,10 +1098,21 @@ export interface components {
             correo?: string | null;
             /** Domicilio */
             domicilio?: string | null;
+            /**
+             * Entidad
+             * @description Entidad federativa
+             */
+            entidad?: string | null;
+            /** Escolaridad */
+            escolaridad?: string | null;
             /** Estado Civil */
             estado_civil?: string | null;
             /** Fecha Nacimiento */
             fecha_nacimiento?: string | null;
+            /** Grupo Sanguineo */
+            grupo_sanguineo?: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
+            /** Lugar Nacimiento */
+            lugar_nacimiento?: string | null;
             /** Nombre */
             nombre?: string | null;
             /** Ocupacion */
@@ -939,6 +1121,26 @@ export interface components {
             sexo?: ("F" | "M" | "O") | null;
             /** Telefono */
             telefono?: string | null;
+        };
+        /** Patologicos */
+        Patologicos: {
+            /** @default {} */
+            cirugias: components["schemas"]["Antecedente"];
+            /** @default {} */
+            enfermedades_cronicas: components["schemas"]["Antecedente"];
+            /** @default {} */
+            hospitalizaciones: components["schemas"]["Antecedente"];
+            /** @default {} */
+            medicamentos_actuales: components["schemas"]["Antecedente"];
+            /**
+             * @description Queloides o mala cicatrización
+             * @default {}
+             */
+            queloides: components["schemas"]["Antecedente"];
+            /** @default {} */
+            transfusiones: components["schemas"]["Antecedente"];
+            /** @default {} */
+            traumatismos: components["schemas"]["Antecedente"];
         };
         /** ProcedimientoIn */
         ProcedimientoIn: {
