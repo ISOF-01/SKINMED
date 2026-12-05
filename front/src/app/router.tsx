@@ -4,7 +4,7 @@ import { LoginPage, RequiereSesion } from '@/features/acceso/AccesoPages'
 import { RegistroPage } from '@/features/acceso/RegistroPage'
 import { PanelPage } from '@/features/inicio/PanelPage'
 import { ListaPacientesPage } from '@/features/pacientes/PacientesPages'
-import { AltaPacientePage } from '@/features/pacientes/AltaPacientePage'
+import { AltaPacientePage, EditarPacientePage } from '@/features/pacientes/AltaPacientePage'
 import {
   ConsultasPage,
   ExpedientePage,
@@ -38,6 +38,7 @@ export const router = createBrowserRouter([
       { path: 'pacientes', element: <ListaPacientesPage /> },
       { path: 'pacientes/nuevo', element: <AltaPacientePage /> },
       { path: 'pacientes/:id', element: <ExpedientePage /> },
+      { path: 'pacientes/:id/editar', element: <EditarPacientePage /> },
       { path: 'pacientes/:id/historia-clinica', element: <HistoriaClinicaPage /> },
       { path: 'pacientes/:id/consultas', element: <ConsultasPage /> },
       { path: 'pacientes/:id/consultas/nueva', element: <NuevaConsultaPage /> },

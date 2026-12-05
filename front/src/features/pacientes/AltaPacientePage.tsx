@@ -1,13 +1,17 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Callout } from '@/components/ui/callout';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados';
+import { backend } from '@/lib/backend';
+import type { Paciente, PacienteUpdate } from '@/lib/esquemas';
+import { useAsync } from '@/lib/useAsync';
 import { mensajeDeError, pacientesApi } from './api';
 
-export type SexoPaciente = 'Femenino' | 'Masculino' | '';
+export type SexoPaciente = 'Femenino' | 'Masculino' | 'Otro' | '';
 
 export interface AltaPacienteFormData {
   nombres: string;
@@ -21,6 +25,59 @@ export interface AltaPacienteFormData {
   ocupacion: string;
   domicilio: string;
   contactoEmergencia: string;
+  /** Texto libre: "Penicilina, látex". Vacío = no se ha preguntado; "Negadas" = no tiene. */
+  alergias: string;
+}
+
+const SEXO_A_BACKEND = { Femenino: 'F', Masculino: 'M', Otro: 'O' } as const;
+const SEXO_DESDE_BACKEND: Record<'F' | 'M' | 'O', SexoPaciente> = { F: 'Femenino', M: 'Masculino', O: 'Otro' };
+
+/** Formulario → campos del backend (PacienteIn / PacienteUpdate). */
+function aBackend(f: AltaPacienteFormData) {
+  return {
+    nombre: f.nombres.trim(),
+    apellidos: [f.apellidoPaterno, f.apellidoMaterno]
+      .map((apellido) => apellido.trim())
+      .filter(Boolean)
+      .join(' '),
+    fecha_nacimiento: f.fechaNacimiento || null,
+    sexo: f.sexo ? SEXO_A_BACKEND[f.sexo] : null,
+    telefono: f.telefonoCelular.trim() || null,
+    correo: f.correoElectronico.trim() || null,
+    ocupacion: f.ocupacion.trim() || null,
+    domicilio: f.domicilio.trim() || null,
+    contacto_emergencia: f.contactoEmergencia.trim() || null,
+    estado_civil: f.estadoCivil || null,
+    alergias: f.alergias.trim() || null,
+  };
+}
+
+/** Paciente del backend → formulario. El backend guarda los apellidos juntos: se separan en el primer espacio. */
+function desdeBackend(p: Paciente): AltaPacienteFormData {
+  const [paterno = '', ...materno] = p.apellidos.trim().split(/\s+/);
+  return {
+    nombres: p.nombre,
+    apellidoPaterno: paterno,
+    apellidoMaterno: materno.join(' '),
+    fechaNacimiento: p.fecha_nacimiento ?? '',
+    sexo: p.sexo ? SEXO_DESDE_BACKEND[p.sexo] : '',
+    estadoCivil: p.estado_civil ?? '',
+    telefonoCelular: p.telefono ?? '',
+    correoElectronico: p.correo ?? '',
+    ocupacion: p.ocupacion ?? '',
+    domicilio: p.domicilio ?? '',
+    contactoEmergencia: p.contacto_emergencia ?? '',
+    alergias: p.alergias ?? '',
+  };
+}
+
+/** /pacientes/:id/editar: el mismo formulario del alta, lleno con los datos del paciente. */
+export function EditarPacientePage() {
+  const id = Number(useParams().id);
+  const datos = useAsync(() => backend.pacientes.ver(id), [id]);
+  if (datos.status === 'loading') return <Cargando texto="Cargando paciente…" />;
+  if (datos.status === 'error') return <ErrorCarga error={datos.error} onReintentar={datos.recargar} />;
+  return <AltaPacientePage paciente={datos.data} />;
 }
 
 interface AlertaState {
@@ -30,17 +87,21 @@ interface AlertaState {
 }
 
 interface AltaPacientePageProps {
+  /** Con paciente = edición (PATCH solo de lo que cambió); sin paciente = alta. */
+  paciente?: Paciente;
   onSalir?: () => void;
   onSiguiente?: (nuevoId: string, data: AltaPacienteFormData) => void;
 }
 
 export function AltaPacientePage({
+  paciente: existente,
   onSalir,
   onSiguiente,
 }: AltaPacientePageProps) {
   const navigate = useNavigate();
 
-  const [formData, setFormData] = useState<AltaPacienteFormData>({
+  const editando = existente !== undefined;
+  const [formData, setFormData] = useState<AltaPacienteFormData>(() => existente ? desdeBackend(existente) : {
     nombres: '',
     apellidoPaterno: '',
     apellidoMaterno: '',
@@ -52,7 +113,10 @@ export function AltaPacientePage({
     ocupacion: '',
     domicilio: '',
     contactoEmergencia: '',
+    alergias: '',
   });
+  const [activo, setActivo] = useState(existente?.activo ?? true);
+  const [confirmarBaja, setConfirmarBaja] = useState(false);
 
   const [alerta, setAlerta] = useState<AlertaState>({
     visible: false,
@@ -69,7 +133,7 @@ export function AltaPacientePage({
   ].join('-');
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
@@ -136,7 +200,7 @@ export function AltaPacientePage({
       onSalir();
       return;
     }
-    navigate('/pacientes');
+    navigate(editando ? `/pacientes/${existente.id}` : '/pacientes');
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -145,26 +209,18 @@ export function AltaPacientePage({
 
     setGuardando(true);
     try {
-      const paciente = await pacientesApi.crear({
-        nombre: formData.nombres.trim(),
-        apellidos: [formData.apellidoPaterno, formData.apellidoMaterno]
-          .map((apellido) => apellido.trim())
-          .filter(Boolean)
-          .join(' '),
-        fecha_nacimiento: formData.fechaNacimiento,
-        sexo:
-          formData.sexo === 'Femenino'
-            ? 'F'
-            : formData.sexo === 'Masculino'
-              ? 'M'
-              : null,
-        telefono: formData.telefonoCelular.trim() || null,
-        correo: formData.correoElectronico.trim() || null,
-        ocupacion: formData.ocupacion.trim() || null,
-        domicilio: formData.domicilio.trim() || null,
-        contacto_emergencia: formData.contactoEmergencia.trim() || null,
-        estado_civil: formData.estadoCivil || null,
-      });
+      if (editando) {
+        // PATCH: solo lo que cambió. Queda en la bitácora del paciente.
+        const nuevo = aBackend(formData) as Record<string, unknown>;
+        const actual = existente as unknown as Record<string, unknown>;
+        const cambios = Object.fromEntries(
+          Object.entries(nuevo).filter(([campo, valor]) => (actual[campo] ?? null) !== valor),
+        ) as PacienteUpdate;
+        if (Object.keys(cambios).length > 0) await backend.pacientes.editar(existente.id, cambios);
+        navigate(`/pacientes/${existente.id}`, { replace: true });
+        return;
+      }
+      const paciente = await pacientesApi.crear(aBackend(formData));
 
       if (onSiguiente) {
         onSiguiente(String(paciente.id), formData);
@@ -176,7 +232,7 @@ export function AltaPacientePage({
     } catch (error) {
       setAlerta({
         visible: true,
-        titulo: 'No se pudo registrar al paciente',
+        titulo: editando ? 'No se pudieron guardar los cambios' : 'No se pudo registrar al paciente',
         mensaje: mensajeDeError(error, 'Inténtalo de nuevo más tarde.'),
       });
     } finally {
@@ -189,7 +245,7 @@ export function AltaPacientePage({
       {/* Cabecera de página */}
       <header>
         <h1 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-gris-900 leading-tight">
-          Alta de Paciente
+          {editando ? 'Editar paciente' : 'Alta de Paciente'}
         </h1>
         <p className="text-xs sm:text-sm text-gris-500 mt-1">
           <span className="sm:hidden block">Completa lo que falta.</span>
@@ -296,6 +352,21 @@ export function AltaPacientePage({
                   )}
                   <span>Masculino</span>
                 </Button>
+
+                <Button
+                  type="button"
+                  variant={formData.sexo === 'Otro' ? 'default' : 'outline'}
+                  onClick={() => handleSeleccionarSexo('Otro')}
+                  aria-pressed={formData.sexo === 'Otro'}
+                  className="h-9 rounded-full"
+                >
+                  {formData.sexo === 'Otro' && (
+                    <span aria-hidden="true" className="text-[11px] font-bold">
+                      ✓
+                    </span>
+                  )}
+                  <span>Otro</span>
+                </Button>
               </div>
             </div>
 
@@ -382,6 +453,23 @@ export function AltaPacientePage({
                 placeholder="Ana Ruiz · 667 765 4321"
               />
             </div>
+
+            {/* 12. Alergias: el expediente las muestra en rojo en el encabezado */}
+            <div className="col-span-2 sm:col-span-6 order-12">
+              <Label htmlFor="alergias">Alergias</Label>
+              <Input
+                id="alergias"
+                name="alergias"
+                type="text"
+                value={formData.alergias}
+                onChange={handleChange}
+                placeholder="Penicilina, látex"
+                aria-describedby="alergias-ayuda"
+              />
+              <p id="alergias-ayuda" className="mt-1 text-xs text-gris-500">
+                Si no tiene alergias, escribe «Negadas». Vacío = todavía no se ha preguntado.
+              </p>
+            </div>
           </div>
 
           {/* Banner de alerta / error */}
@@ -392,14 +480,66 @@ export function AltaPacientePage({
           )}
         </Card>
 
+        {editando && confirmarBaja && (
+          <Callout
+            tipo="aviso"
+            titulo={activo ? '¿Dar de baja a este paciente?' : '¿Reactivar a este paciente?'}
+            accion={
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => setConfirmarBaja(false)} disabled={guardando}>
+                  No
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={activo ? 'destructive' : 'default'}
+                  disabled={guardando}
+                  onClick={async () => {
+                    setGuardando(true);
+                    try {
+                      // Nunca se borra: solo se marca activo = false (queda en la bitácora).
+                      await backend.pacientes.editar(existente.id, { activo: !activo });
+                      setActivo(!activo);
+                      setConfirmarBaja(false);
+                    } catch (error) {
+                      setAlerta({ visible: true, titulo: 'No se pudo cambiar el estado', mensaje: mensajeDeError(error, 'Inténtalo de nuevo.') });
+                    } finally {
+                      setGuardando(false);
+                    }
+                  }}
+                >
+                  {activo ? 'Sí, dar de baja' : 'Sí, reactivar'}
+                </Button>
+              </div>
+            }
+          >
+            {activo
+              ? 'El expediente no se borra: deja de aparecer en «Activos» y se puede reactivar después.'
+              : 'Volverá a aparecer en la lista de pacientes activos.'}
+          </Callout>
+        )}
+
         {/* Barra inferior de acciones */}
         <div className="rounded-md border border-gris-100 bg-blanco px-4 py-3 sm:px-6 sm:py-3.5 flex items-center justify-between gap-4">
-          <Button type="button" variant="outline" onClick={handleSalir}>
-            Salir
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="outline" onClick={handleSalir}>
+              {editando ? 'Cancelar' : 'Salir'}
+            </Button>
+            {editando && (
+              <Button
+                type="button"
+                variant="ghost"
+                className={activo ? 'text-error hover:bg-error-bg' : undefined}
+                onClick={() => setConfirmarBaja(true)}
+                disabled={guardando}
+              >
+                {activo ? 'Dar de baja' : 'Reactivar'}
+              </Button>
+            )}
+          </div>
 
           <Button type="submit" disabled={guardando}>
-            {guardando ? 'Guardando…' : 'Siguiente'}
+            {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Siguiente'}
           </Button>
         </div>
       </form>
