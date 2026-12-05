@@ -60,7 +60,7 @@ export function LoginPage() {
           </p>
           <div>
             <p className="font-display text-2xl font-semibold leading-snug">Expediente clínico y fotografías antes y después.</p>
-            <p className="mt-2 text-sm text-gris-700">Solo personal autorizado. Cada consulta queda registrada en la bitácora.</p>
+            <p className="mt-2 text-sm text-gris-700">Los datos de cada paciente, sus tratamientos y su evolución, en un solo lugar y con apego a la NOM-004.</p>
           </div>
         </div>
 
