@@ -34,6 +34,9 @@ export function Camara({
   const archivoRef = useRef<HTMLInputElement>(null)
   const [estado, setEstado] = useState<'iniciando' | 'lista' | 'sin-camara'>('iniciando')
   const [procesando, setProcesando] = useState(false)
+  // Cámara frontal (o webcam de laptop): la vista previa va en espejo, como en la app de cámara.
+  // La foto se guarda sin invertir para que el lado derecho del paciente siga siendo el derecho.
+  const [espejo, setEspejo] = useState(false)
   const actual = ANGULOS.findIndex((a) => a.valor === angulo)
   // Pantalla completa: solo la cámara, como en la app de cámara (sin menú, encabezado ni panel lateral).
   const [completa, setCompleta] = useState(false)
@@ -71,6 +74,8 @@ export function Camara({
         if (!vivo) return s.getTracks().forEach((t) => t.stop())
         stream = s
         if (videoRef.current) videoRef.current.srcObject = s
+        // Las webcams de laptop no informan facingMode: también son frontales.
+        setEspejo(s.getVideoTracks()[0]?.getSettings().facingMode !== 'environment')
         setEstado('lista')
       })
       .catch(() => vivo && setEstado('sin-camara'))
@@ -168,7 +173,7 @@ export function Camara({
             autoPlay
             playsInline
             muted
-            className={cn('absolute inset-0 size-full object-cover', estado !== 'lista' && 'hidden')}
+            className={cn('absolute inset-0 size-full object-cover', espejo && '-scale-x-100', estado !== 'lista' && 'hidden')}
           />
           {/* Guía de encuadre: mismo lugar en cada sesión para que las fotos sean comparables */}
           <svg viewBox="0 0 400 300" className="pointer-events-none absolute inset-0 size-full" aria-hidden>
