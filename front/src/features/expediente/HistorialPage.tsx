@@ -37,7 +37,13 @@ export function HistorialPage() {
   const estado = useAsync(() => expedienteApi.paciente(id), [id])
   const [limite, setLimite] = useState(LOTE)
   const [conConsultas, setConConsultas] = useState(false)
-  const eventos = useAsync(() => backend.bitacora.listar({ paciente_id: id, limit: limite + 1 }), [id, limite])
+  // Sin la casilla, se piden solo altas y modificaciones: si no, las aperturas del expediente llenarían el lote.
+  const eventos = useAsync(async () => {
+    const pedir = (accion?: 'alta' | 'modificacion') => backend.bitacora.listar({ paciente_id: id, accion, limit: limite + 1 })
+    if (conConsultas) return pedir()
+    const [altas, cambios] = await Promise.all([pedir('alta'), pedir('modificacion')])
+    return [...altas, ...cambios].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id)
+  }, [id, limite, conConsultas])
 
   if (estado.status === 'loading')
     return (
@@ -86,7 +92,7 @@ function Actividad({
   onMas: () => void
 }) {
   const lista = estado.status === 'ok' ? estado.data : estado.status === 'loading' ? estado.anterior : undefined
-  const visibles = (lista ?? []).slice(0, limite).filter((e) => conConsultas || e.accion !== 'consulta')
+  const visibles = (lista ?? []).slice(0, limite)
   const usuarios = useUsuarios(visibles)
   if (estado.status === 'error') return <ErrorCarga error={estado.error} onReintentar={estado.recargar} />
   if (!lista) return <SkeletonLista filas={6} />
