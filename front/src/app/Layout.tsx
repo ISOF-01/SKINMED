@@ -8,12 +8,6 @@ import { cn } from '@/lib/utils'
 
 type Seccion = 'inicio' | 'pacientes' | 'citas' | 'bitacora'
 
-/**
- * Especialidad que se muestra bajo el nombre del médico.
- * Texto fijo: el backend no la guarda (GET /auth/me no la manda).
- */
-const ESPECIALIDAD = 'Dermatología'
-
 /** Sección activa según la ruta. Fotos, consentimientos y consultas se abren desde el paciente: cuentan como Pacientes. */
 function seccionActiva(ruta: string): Seccion | null {
   if (ruta === '/') return 'inicio'
@@ -87,7 +81,7 @@ export function Layout() {
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{medico.status === 'ok' ? medico.data.nombre : ' '}</p>
-              <p className="text-xs text-gris-300">{ESPECIALIDAD}</p>
+              <p className="text-xs text-gris-300">{medico.status === 'ok' ? medico.data.especialidad : ' '}</p>
             </div>
           </div>
           {/* Figma: "Bloquear" al pie, para cuando el médico deja la tablet. Cierra la sesión. */}

@@ -26,7 +26,7 @@ def registro(datos: RegistroIn, db: Session = Depends(get_db)):
     if db.scalar(select(Usuario.id).where(func.lower(Usuario.correo) == correo)):
         raise HTTPException(409, "Ya existe una cuenta con ese correo")
     usuario = Usuario(nombre=datos.nombre, correo=correo, password_hash=hash_password(datos.contraseña),
-                      cedula_profesional=datos.cedula_profesional)
+                      cedula_profesional=datos.cedula_profesional, especialidad=datos.especialidad or "Dermatología")
     db.add(usuario)
     db.flush()
     db.refresh(usuario)

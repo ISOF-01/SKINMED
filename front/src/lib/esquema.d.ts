@@ -455,25 +455,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Edita tu propio perfil */
+        /** Edita tu propio perfil. Para cambiar la contraseña pide la actual (403 si no coincide) */
         patch: operations["editar_usuario_api_usuarios__usuario_id__patch"];
-        trace?: never;
-    };
-    "/api/usuarios/{usuario_id}/contrasena": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Put Contrasena */
-        put: operations["put_contrasena_api_usuarios__usuario_id__contrasena_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
 }
@@ -640,11 +623,6 @@ export interface components {
             tipo: "tratamiento" | "fotografia";
             /** Tratamiento */
             tratamiento: string | null;
-        };
-        /** ContrasenaUpdate */
-        ContrasenaUpdate: {
-            /** Contraseña */
-            "contrase\u00F1a": string;
         };
         /** FotografiaOut */
         FotografiaOut: {
@@ -1003,6 +981,11 @@ export interface components {
             "contrase\u00F1a": string;
             /** Correo */
             correo: string;
+            /**
+             * Especialidad
+             * @description Por defecto, Dermatología
+             */
+            especialidad?: string | null;
             /** Nombre */
             nombre: string;
         };
@@ -1053,6 +1036,8 @@ export interface components {
              * Format: date-time
              */
             creado_en: string;
+            /** Especialidad */
+            especialidad: string;
             /** Id */
             id: number;
             /** Nombre */
@@ -1062,8 +1047,18 @@ export interface components {
         UsuarioUpdate: {
             /** Cedula Profesional */
             cedula_profesional?: string | null;
-            /** Contraseña */
+            /**
+             * Contraseña
+             * @description Nueva contraseña
+             */
             "contrase\u00F1a"?: string | null;
+            /**
+             * Contraseña Actual
+             * @description Obligatoria cuando se manda `contraseña`
+             */
+            "contrase\u00F1a_actual"?: string | null;
+            /** Especialidad */
+            especialidad?: string | null;
             /** Nombre */
             nombre?: string | null;
         };
@@ -2336,41 +2331,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UsuarioUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UsuarioOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_contrasena_api_usuarios__usuario_id__contrasena_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                usuario_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ContrasenaUpdate"];
             };
         };
         responses: {

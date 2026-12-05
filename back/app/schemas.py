@@ -21,6 +21,7 @@ class RegistroIn(BaseModel):
     correo: Correo
     contraseña: str = Field(min_length=8, max_length=72)
     cedula_profesional: str | None = Field(None, max_length=20)
+    especialidad: str | None = Field(None, min_length=1, max_length=100, description="Por defecto, Dermatología")
     codigo_registro: str | None = None  # solo se exige si el servidor define CODIGO_REGISTRO
 
 
@@ -36,7 +37,16 @@ class VerificarIn(BaseModel):
 class UsuarioUpdate(BaseModel):
     nombre: str | None = Field(None, min_length=1, max_length=150)
     cedula_profesional: str | None = Field(None, max_length=20)
-    contraseña: str | None = Field(None, min_length=8, max_length=72)
+    especialidad: str | None = Field(None, min_length=1, max_length=100)
+    contraseña: str | None = Field(None, min_length=8, max_length=72, description="Nueva contraseña")
+    contraseña_actual: str | None = Field(None, min_length=1, max_length=72,
+                                          description="Obligatoria cuando se manda `contraseña`")
+
+    @model_validator(mode="after")
+    def _actual_para_cambiar(self):
+        if self.contraseña is not None and not self.contraseña_actual:
+            raise ValueError("Para cambiar la contraseña manda también 'contraseña_actual'")
+        return self
 
 
 class UsuarioOut(Salida):
@@ -44,6 +54,7 @@ class UsuarioOut(Salida):
     nombre: str
     correo: str
     cedula_profesional: str | None
+    especialidad: str
     activo: bool
     creado_en: datetime
 

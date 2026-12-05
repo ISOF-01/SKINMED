@@ -8,6 +8,7 @@ CREATE TABLE usuarios (
     correo              VARCHAR(150) NOT NULL UNIQUE,
     password_hash       VARCHAR(255) NOT NULL,
     cedula_profesional  VARCHAR(20),
+    especialidad        VARCHAR(100) NOT NULL DEFAULT 'Dermatología',
     activo              BOOLEAN      NOT NULL DEFAULT TRUE,
     creado_en           TIMESTAMPTZ  NOT NULL DEFAULT now()
 );

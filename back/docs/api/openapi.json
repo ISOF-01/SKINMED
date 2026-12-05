@@ -474,21 +474,6 @@
         "title": "ConsentimientoOut",
         "type": "object"
       },
-      "ContrasenaUpdate": {
-        "properties": {
-          "contraseña": {
-            "maxLength": 72,
-            "minLength": 8,
-            "title": "Contraseña",
-            "type": "string"
-          }
-        },
-        "required": [
-          "contraseña"
-        ],
-        "title": "ContrasenaUpdate",
-        "type": "object"
-      },
       "FotografiaOut": {
         "properties": {
           "angulo": {
@@ -1994,6 +1979,20 @@
             "title": "Correo",
             "type": "string"
           },
+          "especialidad": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Por defecto, Dermatología",
+            "title": "Especialidad"
+          },
           "nombre": {
             "maxLength": 150,
             "minLength": 1,
@@ -2123,6 +2122,10 @@
             "title": "Creado En",
             "type": "string"
           },
+          "especialidad": {
+            "title": "Especialidad",
+            "type": "string"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -2137,6 +2140,7 @@
           "nombre",
           "correo",
           "cedula_profesional",
+          "especialidad",
           "activo",
           "creado_en"
         ],
@@ -2168,7 +2172,35 @@
                 "type": "null"
               }
             ],
+            "description": "Nueva contraseña",
             "title": "Contraseña"
+          },
+          "contraseña_actual": {
+            "anyOf": [
+              {
+                "maxLength": 72,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Obligatoria cuando se manda `contraseña`",
+            "title": "Contraseña Actual"
+          },
+          "especialidad": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Especialidad"
           },
           "nombre": {
             "anyOf": [
@@ -4365,7 +4397,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Edita tu propio perfil",
+        "summary": "Edita tu propio perfil. Para cambiar la contraseña pide la actual (403 si no coincide)",
         "tags": [
           "Usuarios"
         ]
@@ -4421,63 +4453,6 @@
           }
         ],
         "summary": "Put Usuario",
-        "tags": [
-          "Compatibilidad Repo"
-        ]
-      }
-    },
-    "/api/usuarios/{usuario_id}/contrasena": {
-      "put": {
-        "operationId": "put_contrasena_api_usuarios__usuario_id__contrasena_put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "usuario_id",
-            "required": true,
-            "schema": {
-              "title": "Usuario Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ContrasenaUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UsuarioOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Put Contrasena",
         "tags": [
           "Compatibilidad Repo"
         ]
