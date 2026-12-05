@@ -207,6 +207,12 @@ def _pronostico(v):
     return v.strip().lower() if isinstance(v, str) else v
 
 
+def _sin_repetidas(v):
+    if v and len({h.enfermedad.strip().lower() for h in v}) != len(v):
+        raise ValueError("Cada enfermedad va una sola vez en heredofamiliares")
+    return v
+
+
 LIBRE = "Texto libre (registros anteriores u observaciones)"
 
 
@@ -238,12 +244,17 @@ class HistoriaIn(BaseModel):
 
     _normalizar_pronostico = field_validator("pronostico", mode="before")(_pronostico)
 
-    @field_validator("heredofamiliares")
-    @classmethod
-    def _sin_repetidas(cls, v):
-        if v and len({h.enfermedad.strip().lower() for h in v}) != len(v):
-            raise ValueError("Cada enfermedad va una sola vez en heredofamiliares")
-        return v
+    _heredo_sin_repetidas = field_validator("heredofamiliares")(_sin_repetidas)
+
+
+class AntecedentesCapturaIn(BaseModel):
+    """Lo que el paciente contesta en la tablet (paso 2 de la ficha). Solo se cambian las secciones que se envían."""
+    heredofamiliares: list[Heredofamiliar] | None = Field(None, max_length=30)
+    patologicos: Patologicos | None = None
+    no_patologicos: NoPatologicos | None = None
+    gineco_obstetricos: GinecoObstetricos | None = None
+
+    _heredo_sin_repetidas = field_validator("heredofamiliares")(_sin_repetidas)
 
 
 class HistoriaOut(Salida):
