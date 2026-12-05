@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { diasHasta, fechaLocal, formatFecha, formatHora } from '@/lib/utils'
 import { tituloDe } from '@/features/consentimientos/tipos'
-import type { Nota } from '@/features/expediente/tipos'
+import type { Nota, Paciente } from '@/features/expediente/tipos'
 
 const UNIDAD: Record<string, string> = { U: 'U', ml: 'ml', sesion: 'sesión' }
 const MESES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC']
@@ -161,8 +161,45 @@ export function VistaExpedientePage() {
               ))}
             </ul>
           </Card>
+
+          <DatosDelPaciente paciente={paciente} />
         </div>
       </div>
     </>
+  )
+}
+
+const SIN_DATO = '—'
+
+/** Datos generales del formato en papel. Se editan en "Editar datos". */
+function DatosDelPaciente({ paciente: p }: { paciente: Paciente }) {
+  const nacimiento = [p.lugar_nacimiento, p.entidad].filter(Boolean).join(', ')
+  const filas: [string, string | null | undefined, boolean?][] = [
+    ['Domicilio', p.domicilio],
+    ['Correo', p.correo],
+    ['Contacto de emergencia', p.contacto_emergencia],
+    ['Ocupación', p.ocupacion],
+    ['Estado civil', p.estado_civil],
+    ['Escolaridad', p.escolaridad],
+    ['Lugar de nacimiento', nacimiento],
+    ['Grupo sanguíneo', p.grupo_sanguineo, true],
+  ]
+  return (
+    <Card>
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <CardTitle>Datos del paciente</CardTitle>
+        <Link to={`/pacientes/${p.id}/editar`} className="text-sm font-semibold text-azul-600 hover:underline">
+          Editar
+        </Link>
+      </div>
+      <dl>
+        {filas.map(([etiqueta, valor, mono]) => (
+          <div key={etiqueta} className="flex items-baseline justify-between gap-4 border-b border-gris-100 py-2.5 text-sm last:border-0">
+            <dt className="shrink-0 text-gris-500">{etiqueta}</dt>
+            <dd className={`min-w-0 text-right break-words ${mono ? 'font-mono' : ''}`}>{valor || SIN_DATO}</dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
   )
 }
