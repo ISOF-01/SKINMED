@@ -467,7 +467,8 @@
           "tipo": {
             "enum": [
               "tratamiento",
-              "fotografia"
+              "fotografia",
+              "ficha"
             ],
             "title": "Tipo",
             "type": "string"
@@ -578,7 +579,8 @@
           "tipo": {
             "enum": [
               "tratamiento",
-              "fotografia"
+              "fotografia",
+              "ficha"
             ],
             "title": "Tipo",
             "type": "string"

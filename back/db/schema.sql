@@ -101,12 +101,13 @@ CREATE TABLE procedimientos (
 );
 CREATE INDEX ix_procedimientos_nota ON procedimientos (nota_id);
 
--- Signed letters: one per treatment, plus the photo authorization ('fotografia')
+-- Signed letters: one per treatment, the photo authorization ('fotografia') and the patient's
+-- declaration that the ficha is true ('ficha', signed in the tablet)
 CREATE TABLE consentimientos (
     id           INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     paciente_id  INTEGER NOT NULL REFERENCES pacientes (id) ON DELETE RESTRICT,
     medico_id    INTEGER NOT NULL REFERENCES usuarios (id),
-    tipo         VARCHAR(20) NOT NULL CHECK (tipo IN ('tratamiento', 'fotografia')),
+    tipo         VARCHAR(20) NOT NULL CONSTRAINT consentimientos_tipo_check CHECK (tipo IN ('tratamiento', 'fotografia', 'ficha')),
     tratamiento  VARCHAR(150),
     respuesta    VARCHAR(10) CHECK (respuesta IN ('acepta', 'rechaza')),
     texto_carta  TEXT NOT NULL,
@@ -120,7 +121,7 @@ CREATE TABLE consentimientos (
     testigo1_firma_ruta  VARCHAR(255),
     testigo2_nombre      VARCHAR(150),
     testigo2_firma_ruta  VARCHAR(255),
-    CHECK (tipo = 'fotografia' OR tratamiento IS NOT NULL),
+    CONSTRAINT consentimientos_check CHECK (tipo <> 'tratamiento' OR tratamiento IS NOT NULL),
     CONSTRAINT ck_consentimientos_respuesta_foto CHECK (tipo <> 'fotografia' OR respuesta IS NOT NULL),
     CONSTRAINT ck_consentimientos_testigo1 CHECK ((testigo1_nombre IS NULL) = (testigo1_firma_ruta IS NULL)),
     CONSTRAINT ck_consentimientos_testigo2 CHECK ((testigo2_nombre IS NULL) = (testigo2_firma_ruta IS NULL))

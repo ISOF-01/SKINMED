@@ -18,4 +18,8 @@ export type Firma =
 
 /** Título de la carta para mostrarla en listas. */
 export const tituloDe = (c: Consentimiento) =>
-  c.tipo === 'fotografia' ? 'Autorización de fotografías' : `Consentimiento informado · ${c.tratamiento ?? 'Tratamiento'}`
+  c.tipo === 'fotografia'
+    ? 'Autorización de fotografías'
+    : c.tipo === 'ficha'
+      ? 'Declaración de veracidad · Ficha'
+      : `Consentimiento informado · ${c.tratamiento ?? 'Tratamiento'}`

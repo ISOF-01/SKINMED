@@ -619,7 +619,7 @@ export interface components {
              * Tipo
              * @enum {string}
              */
-            tipo: "tratamiento" | "fotografia";
+            tipo: "tratamiento" | "fotografia" | "ficha";
             /** Tratamiento */
             tratamiento?: string | null;
         };
@@ -656,7 +656,7 @@ export interface components {
              * Tipo
              * @enum {string}
              */
-            tipo: "tratamiento" | "fotografia";
+            tipo: "tratamiento" | "fotografia" | "ficha";
             /** Tratamiento */
             tratamiento: string | null;
         };

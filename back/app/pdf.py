@@ -62,8 +62,9 @@ def _cuerpo(pdf: FPDF, c: Consentimiento) -> None:
         # El nombre y la cédula del médico van en su bloque de firma, no se repiten en el texto.
         resto = [r for r in resto if not r.startswith("Médico: ")]
     else:
-        titulo = ("Autorización para la toma de fotografías clínicas" if c.tipo == "fotografia"
-                  else f"Carta de consentimiento informado: {c.tratamiento or 'tratamiento'}")
+        titulo = {"fotografia": "Autorización para la toma de fotografías clínicas",
+                  "ficha": "Declaración de veracidad de la ficha del paciente"}.get(
+            c.tipo, f"Carta de consentimiento informado: {c.tratamiento or 'tratamiento'}")
         pdf.set_font("Helvetica", "B", 12.5)
         pdf.multi_cell(0, 6, _texto(titulo), align="C", new_x="LMARGIN", new_y="NEXT")
         pdf.ln(4)

@@ -347,7 +347,7 @@ class NotaOut(Salida):
 
 # ---------- Consentimientos ----------
 class ConsentimientoIn(BaseModel):
-    tipo: Literal["tratamiento", "fotografia"]
+    tipo: Literal["tratamiento", "fotografia", "ficha"]
     tratamiento: str | None = Field(None, max_length=150)
     respuesta: Literal["acepta", "rechaza"] | None = Field(None, description="Obligatoria cuando tipo = 'fotografia'")
     texto_carta: str = Field(min_length=1)
@@ -381,7 +381,7 @@ class ConsentimientoOut(Salida):
     medico_id: int
     medico_nombre: str
     medico_cedula: str | None
-    tipo: Literal["tratamiento", "fotografia"]
+    tipo: Literal["tratamiento", "fotografia", "ficha"]
     tratamiento: str | None
     respuesta: Literal["acepta", "rechaza"] | None
     texto_carta: str
