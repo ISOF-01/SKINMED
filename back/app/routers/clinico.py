@@ -1,10 +1,11 @@
 """Historia clínica, notas de evolución (con procedimientos) y bitácora de consultas del expediente."""
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.models import HistoriaClinica, NotaEvolucion, Procedimiento, Usuario
+from app.pdf_historia import historia_pdf
 from app.schemas import HistoriaIn, HistoriaOut, NotaIn, NotaOut
 from app.security import usuario_actual
 from app.utils import aplicar_cambios, obtener_paciente, registrar
@@ -33,6 +34,21 @@ def ver_historia(paciente_id: int, db: Session = Depends(get_db), usuario: Usuar
     registrar(db, usuario, "consulta", "historias_clinicas", historia.id, paciente_id)
     db.commit()
     return historia
+
+
+@router.get("/pacientes/{paciente_id}/historia-clinica/pdf", response_class=Response,
+            responses={200: {"content": {"application/pdf": {}}}, 404: {"description": "Sin historia clínica"}},
+            summary="Historia clínica en PDF con el formato en papel (Hoja 1 y Hoja 2)")
+def descargar_historia_pdf(paciente_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
+    paciente = obtener_paciente(db, paciente_id)
+    historia = _historia(db, paciente_id)
+    if historia is None:
+        raise HTTPException(404, "El paciente aún no tiene historia clínica")
+    contenido = historia_pdf(historia, paciente, HistoriaOut.model_validate(historia).imc)
+    registrar(db, usuario, "consulta", "historias_clinicas", historia.id, paciente_id, {"pdf": True})
+    db.commit()
+    return Response(contenido, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="historia-clinica-{paciente.folio}.pdf"'})
 
 
 @router.post("/pacientes/{paciente_id}/historia-clinica", response_model=HistoriaOut, status_code=201,

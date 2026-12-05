@@ -34,19 +34,45 @@ class VerificarIn(BaseModel):
     contraseña: str = Field(min_length=1, max_length=72)
 
 
+Rol = Literal["medico", "admin"]
+
+
 class UsuarioUpdate(BaseModel):
+    """Lo que cada quien puede cambiar de su propia cuenta."""
     nombre: str | None = Field(None, min_length=1, max_length=150)
+    correo: Correo | None = Field(None, description="Pide `contraseña_actual`")
     cedula_profesional: str | None = Field(None, max_length=20)
     especialidad: str | None = Field(None, min_length=1, max_length=100)
-    contraseña: str | None = Field(None, min_length=8, max_length=72, description="Nueva contraseña")
+    contraseña: str | None = Field(None, min_length=8, max_length=72, description="Nueva contraseña; pide `contraseña_actual`")
     contraseña_actual: str | None = Field(None, min_length=1, max_length=72,
-                                          description="Obligatoria cuando se manda `contraseña`")
+                                          description="Obligatoria para cambiar el correo o la contraseña")
 
     @model_validator(mode="after")
     def _actual_para_cambiar(self):
-        if self.contraseña is not None and not self.contraseña_actual:
-            raise ValueError("Para cambiar la contraseña manda también 'contraseña_actual'")
+        if (self.contraseña is not None or self.correo is not None) and not self.contraseña_actual:
+            raise ValueError("Para cambiar el correo o la contraseña manda también 'contraseña_actual'")
         return self
+
+
+class UsuarioNuevo(BaseModel):
+    """Cuenta que crea el administrador. La contraseña es temporal: se la da a la persona y ella la cambia."""
+    nombre: str = Field(min_length=1, max_length=150)
+    correo: Correo
+    contraseña: str = Field(min_length=8, max_length=72)
+    cedula_profesional: str | None = Field(None, max_length=20)
+    especialidad: str = Field("Dermatología", min_length=1, max_length=100)
+    rol: Rol = "medico"
+
+
+class UsuarioAdminUpdate(BaseModel):
+    """Lo que el administrador puede cambiar de cualquier cuenta (incluida la contraseña, sin pedir la anterior)."""
+    nombre: str | None = Field(None, min_length=1, max_length=150)
+    correo: Correo | None = None
+    cedula_profesional: str | None = Field(None, max_length=20)
+    especialidad: str | None = Field(None, min_length=1, max_length=100)
+    rol: Rol | None = None
+    activo: bool | None = None
+    contraseña: str | None = Field(None, min_length=8, max_length=72, description="Contraseña nueva (temporal)")
 
 
 class UsuarioOut(Salida):
@@ -56,6 +82,7 @@ class UsuarioOut(Salida):
     cedula_profesional: str | None
     especialidad: str
     activo: bool
+    rol: Rol
     creado_en: datetime
 
 
@@ -147,19 +174,60 @@ class Antecedente(BaseModel):
     detalle: str | None = Field(None, max_length=500)
 
 
+# Columnas de la tabla "Antecedentes Familiares y Hereditarios" de la historia en papel:
+# línea materna (Madre, Abuela, Abuelo, Otros) y paterna (Padre, Abuela, Abuelo, Otros) y Hermanos.
+Familiar = Literal[
+    "madre", "abuela_materna", "abuelo_materno", "otros_maternos",
+    "padre", "abuela_paterna", "abuelo_paterno", "otros_paternos", "hermanos",
+]
+
+
 class Heredofamiliar(BaseModel):
-    enfermedad: str = Field(min_length=1, max_length=100, description="Diabetes, hipertensión, cáncer, enfermedades de la piel…")
+    enfermedad: str = Field(min_length=1, max_length=100, description="Renglón del papel: Diabetes, Hipertensión arterial, Cardiopatías…")
     presente: bool | None = None
-    parentesco: str | None = Field(None, max_length=200, description="Quién y detalle, p. ej. 'Madre, tipo 2'")
+    familiares: list[Familiar] = Field([], description="Familiares que la tienen (casillas del papel)")
+    parentesco: str | None = Field(None, max_length=200, description="Detalle libre, p. ej. 'tipo 2' o cuál en 'Otra'")
+
+    @model_validator(mode="after")
+    def _coherente(self):
+        if len(set(self.familiares)) != len(self.familiares):
+            raise ValueError("Cada familiar va una sola vez")
+        if self.familiares and self.presente is False:
+            raise ValueError("Si nadie en la familia la tiene, no se marcan familiares")
+        if self.familiares and self.presente is None:
+            self.presente = True
+        return self
 
 
-# Las alergias no van en Patologicos: son `pacientes.alergias`, las del encabezado del expediente.
+# Las alergias no van en Patologicos: son `pacientes.alergias` ("Alergias a:" en el papel).
+# El orden es el de "Antecedentes Personales & Patológicos" del papel; `detalle` es su columna "Fechas".
 class Patologicos(BaseModel):
-    enfermedades_cronicas: Antecedente = Antecedente()
-    cirugias: Antecedente = Antecedente()
+    varicela: Antecedente = Antecedente()
+    rubeola: Antecedente = Antecedente()
+    sarampion: Antecedente = Antecedente()
+    parotiditis: Antecedente = Antecedente()
+    tosferina: Antecedente = Antecedente()
+    escarlatina: Antecedente = Antecedente()
+    parasitosis: Antecedente = Antecedente()
+    hepatitis: Antecedente = Antecedente()
+    sida: Antecedente = Antecedente()
+    asma: Antecedente = Antecedente()
+    disfunciones_endocrinas: Antecedente = Antecedente()
+    hipertension: Antecedente = Antecedente()
+    cancer: Antecedente = Antecedente()
+    ets: Antecedente = Field(Antecedente(), description="Enfermedades de transmisión sexual")
+    epilepsia: Antecedente = Antecedente()
+    amigdalitis: Antecedente = Antecedente()
+    tuberculosis: Antecedente = Antecedente()
+    fiebre_reumatica: Antecedente = Antecedente()
+    diabetes: Antecedente = Antecedente()
+    cardiovasculares: Antecedente = Field(Antecedente(), description="Enfermedades cardiovasculares")
+    artritis: Antecedente = Antecedente()
+    traumatismos: Antecedente = Field(Antecedente(), description="Traumatismos con secuelas")
+    cirugias: Antecedente = Field(Antecedente(), description="Intervención quirúrgica")
+    transfusiones: Antecedente = Field(Antecedente(), description="Transfusión sanguínea")
+    # No vienen en el papel pero importan en estética (se ven en la pantalla, no en el PDF).
     hospitalizaciones: Antecedente = Antecedente()
-    transfusiones: Antecedente = Antecedente()
-    traumatismos: Antecedente = Antecedente()
     medicamentos_actuales: Antecedente = Antecedente()
     queloides: Antecedente = Field(Antecedente(), description="Queloides o mala cicatrización")
 
@@ -181,6 +249,7 @@ class NoPatologicos(BaseModel):
     drogas: Drogas = Drogas()
     actividad_fisica: Antecedente = Antecedente()
     exposicion_solar: Antecedente = Field(Antecedente(), description="Exposición solar frecuente")
+    otros: Antecedente = Field(Antecedente(), description="\"Otros\" del papel: especifique")
 
 
 class GinecoObstetricos(BaseModel):
@@ -194,17 +263,24 @@ class GinecoObstetricos(BaseModel):
     metodo_anticonceptivo: str | None = Field(None, max_length=150)
 
 
+# Las cinco columnas de la hoja 2 del papel, cada una con sus observaciones.
 class ExploracionSistemas(BaseModel):
-    cabeza_cuello: str | None = None
-    torax: str | None = None
-    abdomen: str | None = None
-    extremidades: str | None = None
-    neurologico: str | None = None
+    circulatorio: str | None = None
+    nervioso: str | None = None
+    respiratorio: str | None = None
+    digestivo: str | None = None
+    oseo: str | None = None
 
 
 def _pronostico(v):
     # Acepta 'Bueno' o 'bueno' (el frontend mandaba la etiqueta) y lo guarda en minúsculas.
     return v.strip().lower() if isinstance(v, str) else v
+
+
+def _sin_repetidas(v):
+    if v and len({h.enfermedad.strip().lower() for h in v}) != len(v):
+        raise ValueError("Cada enfermedad va una sola vez en heredofamiliares")
+    return v
 
 
 LIBRE = "Texto libre (registros anteriores u observaciones)"
@@ -238,12 +314,17 @@ class HistoriaIn(BaseModel):
 
     _normalizar_pronostico = field_validator("pronostico", mode="before")(_pronostico)
 
-    @field_validator("heredofamiliares")
-    @classmethod
-    def _sin_repetidas(cls, v):
-        if v and len({h.enfermedad.strip().lower() for h in v}) != len(v):
-            raise ValueError("Cada enfermedad va una sola vez en heredofamiliares")
-        return v
+    _heredo_sin_repetidas = field_validator("heredofamiliares")(_sin_repetidas)
+
+
+class AntecedentesCapturaIn(BaseModel):
+    """Lo que el paciente contesta en la tablet (paso 2 de la ficha). Solo se cambian las secciones que se envían."""
+    heredofamiliares: list[Heredofamiliar] | None = Field(None, max_length=30)
+    patologicos: Patologicos | None = None
+    no_patologicos: NoPatologicos | None = None
+    gineco_obstetricos: GinecoObstetricos | None = None
+
+    _heredo_sin_repetidas = field_validator("heredofamiliares")(_sin_repetidas)
 
 
 class HistoriaOut(Salida):
@@ -336,7 +417,7 @@ class NotaOut(Salida):
 
 # ---------- Consentimientos ----------
 class ConsentimientoIn(BaseModel):
-    tipo: Literal["tratamiento", "fotografia"]
+    tipo: Literal["tratamiento", "fotografia", "ficha"]
     tratamiento: str | None = Field(None, max_length=150)
     respuesta: Literal["acepta", "rechaza"] | None = Field(None, description="Obligatoria cuando tipo = 'fotografia'")
     texto_carta: str = Field(min_length=1)
@@ -370,7 +451,7 @@ class ConsentimientoOut(Salida):
     medico_id: int
     medico_nombre: str
     medico_cedula: str | None
-    tipo: Literal["tratamiento", "fotografia"]
+    tipo: Literal["tratamiento", "fotografia", "ficha"]
     tratamiento: str | None
     respuesta: Literal["acepta", "rechaza"] | None
     texto_carta: str

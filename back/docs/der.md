@@ -30,6 +30,7 @@ erDiagram
         varchar especialidad
         bool activo
         timestamptz creado_en
+        varchar rol "medico | admin"
     }
     pacientes {
         int id PK
@@ -61,7 +62,7 @@ erDiagram
         text antecedentes_patologicos
         text antecedentes_no_patologicos
         text antecedentes_gineco_obstetricos
-        jsonb heredofamiliares "Sí/No por enfermedad y parentesco"
+        jsonb heredofamiliares "Enfermedad por familiar (formato en papel)"
         jsonb patologicos "Sí/No + detalle"
         jsonb no_patologicos "Sí/No + detalle; drogas con fechas"
         jsonb gineco_obstetricos "FUM, embarazo, lactancia, G P C A"
@@ -175,6 +176,7 @@ erDiagram
 | bitacora | Quién consultó, agregó o modificó qué | Bitácora de cambios |
 
 ## Reglas
+- `usuarios.rol`: el administrador (`admin`) trabaja como médico y además crea, edita y desactiva cuentas (`/api/admin/usuarios`). Las cuentas no se borran: se desactivan.
 - No se borran pacientes ni su expediente (`ON DELETE RESTRICT`; NOM-004 exige conservarlo). Para darlos de baja se usa `activo = false`.
 - Las firmas y fotos se guardan como archivos; la base de datos solo guarda la ruta.
 - La captura de fotos se bloquea salvo que el consentimiento `tipo='fotografia'` más reciente tenga `respuesta='acepta'`.

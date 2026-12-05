@@ -12,11 +12,15 @@
 /pacientes/{id}/historia-clinica,GET,Historia clínica del paciente,id + token,Hecho,Historia clínica,Alta
 /pacientes/{id}/historia-clinica,POST,Crea la historia clínica (una por paciente),"campos NOM-004, antecedentes Sí/No, presión de ambos brazos, fototipo, tipo de piel y pronóstico + token",Hecho,Historia clínica,Alta
 /pacientes/{id}/historia-clinica,PATCH,Modifica la historia clínica,campos a cambiar + token,Hecho,Historia clínica,Alta
+/captura/sesiones/{paciente_id}/iniciar,POST,El médico entrega la tablet al paciente (modo captura),id del paciente + token,Hecho,Entrega de tablet,Alta
+/captura/sesiones/{sesion_id}/ficha,PUT,El paciente guarda los cambios de su ficha,campos del paciente + token,Hecho,Ficha · Paso 1,Alta
+/captura/sesiones/{sesion_id}/antecedentes,PUT,El paciente contesta sus antecedentes (se guardan en la historia clínica),"{ heredofamiliares?, patologicos?, no_patologicos?, gineco_obstetricos? } + token",Hecho,Ficha · Paso 2,Alta
+/captura/sesiones/{sesion_id}/finalizar,POST,El médico recupera la tablet con su contraseña,{ contraseña } + token,Hecho,Salida del modo captura,Alta
 /pacientes/{id}/notas,GET,Notas de evolución del expediente,id + token,Hecho,Vista del expediente,Alta
 /pacientes/{id}/notas,POST,Nueva consulta con procedimientos (no se edita),"{ motivo, evolucion, signos?, diagnostico?, plan?, corrige_nota_id?, procedimientos[] } + token",Hecho,Nueva consulta y procedimientos,Alta
 /notas/{id},GET,Detalle de una nota,id + token,Hecho,Vista del expediente,Alta
 /pacientes/{id}/consentimientos,GET,Consentimientos firmados del paciente,id + token,Hecho,Consentimientos firmados,Alta
-/pacientes/{id}/consentimientos,POST,Registra consentimiento firmado,"{ tipo, tratamiento?, respuesta (obligatoria en fotografia), texto_carta, firma_base64, lugar?, testigo1_nombre?, testigo1_firma_base64?, testigo2_nombre?, testigo2_firma_base64? } + token",Hecho,"Consentimiento informado con firma, Autorización de fotografías",Alta
+/pacientes/{id}/consentimientos,POST,Registra consentimiento firmado,"{ tipo, tratamiento?, respuesta (obligatoria en fotografia), texto_carta, firma_base64, lugar?, testigo1_nombre?, testigo1_firma_base64?, testigo2_nombre?, testigo2_firma_base64? } + token",Hecho,"Consentimiento informado con firma, Autorización de fotografías, Ficha · Paso 3 (tipo ficha)",Alta
 /consentimientos/{id}/firma,GET,Imagen PNG de la firma,id + token,Hecho,Consentimientos firmados,Alta
 /consentimientos/{id}/testigos/{n}/firma,GET,Imagen PNG de la firma de un testigo (n = 1 o 2),id + n + token,Hecho,Consentimientos firmados,Media
 /consentimientos/{id}/pdf,GET,Carta firmada en PDF,id + token,Hecho,Consentimientos firmados,Media

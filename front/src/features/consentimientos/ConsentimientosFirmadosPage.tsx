@@ -6,15 +6,16 @@ import { Callout } from '@/components/ui/callout'
 import { Card } from '@/components/ui/card'
 import { expedienteApi } from '@/features/expediente/api'
 import { Breadcrumb } from '@/features/expediente/componentes/Breadcrumb'
-import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados'
+import { ErrorCarga, EsqueletoExpediente, SkeletonLista, SkeletonTarjeta } from '@/features/expediente/componentes/Estados'
 import { ExpedienteTabs } from '@/features/expediente/componentes/ExpedienteTabs'
 import { PacienteHeader } from '@/features/expediente/componentes/PacienteHeader'
 import { useAsync } from '@/lib/useAsync'
 import { cn, formatFecha, formatHora } from '@/lib/utils'
 import { backend } from '@/lib/backend'
-import { consentimientosApi, PDF_DISPONIBLE } from './api'
+import { consentimientosApi } from './api'
 import { CARTAS } from './cartas'
 import { tituloDe, type CartaFirmada, type Tratamiento } from './tipos'
+import { Select } from '@/components/ui/select'
 
 /** Una etiqueta "Firmada" no basta: una autorización firmada puede ser un "No". */
 function Etiqueta({ carta }: { carta: CartaFirmada }) {
@@ -29,7 +30,12 @@ export function ConsentimientosFirmadosPage() {
   const id = Number(useParams().id)
   const paciente = useAsync(() => expedienteApi.paciente(id), [id])
 
-  if (paciente.status === 'loading') return <Cargando />
+  if (paciente.status === 'loading')
+    return (
+      <EsqueletoExpediente pacienteId={id} seccion="Consentimientos" texto="Cargando consentimientos…">
+        <SkeletonCartas />
+      </EsqueletoExpediente>
+    )
   if (paciente.status === 'error') return <ErrorCarga error={paciente.error} onReintentar={paciente.recargar} />
 
   return (
@@ -44,7 +50,7 @@ export function ConsentimientosFirmadosPage() {
       <PacienteHeader paciente={paciente.data} />
       <ExpedienteTabs pacienteId={id} />
       <FirmarEnTablet pacienteId={id} />
-      <Cartas pacienteId={id} />
+      <Cartas pacienteId={id} folio={paciente.data.folio} />
     </>
   )
 }
@@ -57,8 +63,8 @@ function FirmarEnTablet({ pacienteId }: { pacienteId: number }) {
     <div className="mt-4 flex flex-wrap items-end justify-end gap-3">
       <label className="text-sm font-semibold">
         <span className="mb-1.5 block">Carta por firmar</span>
-        <select
-          className="h-11 min-w-64 rounded-md border border-gris-300 bg-blanco px-3 text-sm font-normal"
+        <Select
+          contenedor="min-w-64" className="font-normal"
           value={tratamiento}
           onChange={(e) => setTratamiento(e.target.value as Tratamiento)}
         >
@@ -67,7 +73,7 @@ function FirmarEnTablet({ pacienteId }: { pacienteId: number }) {
               {c.procedimiento}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <Button
         type="button"
@@ -81,11 +87,11 @@ function FirmarEnTablet({ pacienteId }: { pacienteId: number }) {
   )
 }
 
-function Cartas({ pacienteId }: { pacienteId: number }) {
+function Cartas({ pacienteId, folio }: { pacienteId: number; folio: string }) {
   const lista = useAsync(() => consentimientosApi.listar(pacienteId), [pacienteId])
   const [elegida, setElegida] = useState<number | null>(null)
 
-  if (lista.status === 'loading') return <Cargando texto="Cargando consentimientos…" />
+  if (lista.status === 'loading') return <SkeletonCartas />
   if (lista.status === 'error') {
     return (
       <Card className="mt-4 flex flex-col items-start gap-4">
@@ -128,12 +134,12 @@ function Cartas({ pacienteId }: { pacienteId: number }) {
         ))}
       </ul>
       {/* key: cada carta empieza con su propia carga y descarga */}
-      <Detalle key={activa.id} pacienteId={pacienteId} carta={activa} />
+      <Detalle key={activa.id} folio={folio} carta={activa} />
     </div>
   )
 }
 
-function Detalle({ pacienteId, carta }: { pacienteId: number; carta: CartaFirmada }) {
+function Detalle({ folio, carta }: { folio: string; carta: CartaFirmada }) {
   const firma = useAsync(async () => URL.createObjectURL(await backend.consentimientos.firma(carta)), [carta.id])
   const [descarga, setDescarga] = useState<{ estado: 'lista' | 'descargando' | 'error'; mensaje?: string }>({
     estado: 'lista',
@@ -142,7 +148,7 @@ function Detalle({ pacienteId, carta }: { pacienteId: number; carta: CartaFirmad
   async function descargar() {
     setDescarga({ estado: 'descargando' })
     try {
-      await consentimientosApi.descargarPdf(pacienteId, carta.id)
+      await consentimientosApi.descargarPdf(carta, folio)
       setDescarga({ estado: 'lista' })
     } catch (e) {
       setDescarga({ estado: 'error', mensaje: e instanceof Error ? e.message : 'Intenta de nuevo.' })
@@ -153,16 +159,13 @@ function Detalle({ pacienteId, carta }: { pacienteId: number; carta: CartaFirmad
     <Card className="flex max-h-[640px] min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h2 className="min-w-0 flex-1 basis-60 text-xl font-bold">{tituloDe(carta)}</h2>
-        {/* Oculto hasta que exista el endpoint del PDF: no se muestra un botón que siempre falla (issue #31). */}
-        {PDF_DISPONIBLE && (
-          <Button variant="outline" onClick={descargar} disabled={descarga.estado === 'descargando'}>
-            {descarga.estado === 'descargando'
-              ? 'Descargando…'
-              : descarga.estado === 'error'
-                ? 'Reintentar descarga'
-                : 'Descargar PDF'}
-          </Button>
-        )}
+        <Button variant="outline" onClick={descargar} disabled={descarga.estado === 'descargando'}>
+          {descarga.estado === 'descargando'
+            ? 'Descargando…'
+            : descarga.estado === 'error'
+              ? 'Reintentar descarga'
+              : 'Descargar PDF'}
+        </Button>
       </div>
       {descarga.estado === 'error' && (
         <Callout tipo="aviso" titulo="No se descargó el PDF." className="border-error bg-error-bg">
@@ -178,7 +181,8 @@ function Contenido({ carta, firma, firmaError }: { carta: CartaFirmada; firma: s
   return (
     <div tabIndex={0} aria-label="Texto de la carta" className="min-h-0 flex-1 overflow-y-auto">
       <p className="font-mono text-xs text-gris-700">
-        Firmada el {formatFecha(carta.fecha_firma)} a las {formatHora(carta.fecha_firma)} · {carta.medico_nombre}
+        Firmada el {formatFecha(carta.fecha_firma)} a las {formatHora(carta.fecha_firma)}
+        {carta.lugar && ` en ${carta.lugar}`} · {carta.medico_nombre}
       </p>
       {carta.texto_carta.split('\n').map((p, i) => (
         <p key={i} className="mt-3 text-sm">
@@ -208,6 +212,41 @@ function Contenido({ carta, firma, firmaError }: { carta: CartaFirmada; firma: s
           {firmaError ? 'No se pudo cargar la imagen de la firma.' : 'Cargando la firma…'}
         </p>
       )}
+      {carta.testigos.map((t, i) => (
+        <FirmaTestigo key={t.firma_url} numero={i + 1} nombre={t.nombre} url={t.firma_url} />
+      ))}
+    </div>
+  )
+}
+
+function FirmaTestigo({ numero, nombre, url }: { numero: number; nombre: string; url: string }) {
+  const firma = useAsync(async () => URL.createObjectURL(await backend.consentimientos.firmaTestigo(url)), [url])
+  return (
+    <>
+      <p className="mt-4 text-sm font-semibold">
+        Testigo {numero}: <span className="font-normal">{nombre}</span>
+      </p>
+      {firma.status === 'ok' ? (
+        <img
+          src={firma.data}
+          alt={`Firma del testigo ${numero}`}
+          className="mt-2 aspect-[624/300] w-full max-w-md rounded-md border border-gris-300 bg-gris-50"
+        />
+      ) : (
+        <p className="mt-2 text-sm text-gris-700">
+          {firma.status === 'error' ? 'No se pudo cargar la imagen de la firma.' : 'Cargando la firma…'}
+        </p>
+      )}
+    </>
+  )
+}
+
+/** Lista de cartas a la izquierda y la carta abierta a la derecha (mismo acomodo que con datos). */
+function SkeletonCartas() {
+  return (
+    <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+      <SkeletonLista filas={3} className="p-0 px-4" />
+      <SkeletonTarjeta lineas={8} />
     </div>
   )
 }

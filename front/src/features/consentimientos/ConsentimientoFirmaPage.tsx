@@ -3,6 +3,8 @@ import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { CircleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Callout } from '@/components/ui/callout'
+import { Input } from '@/components/ui/input'
+import { Field } from '@/components/ui/label'
 import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados'
 import { expedienteApi } from '@/features/expediente/api'
 import { useAsync } from '@/lib/useAsync'
@@ -16,6 +18,22 @@ import type { Firma, Tratamiento } from './tipos'
 
 const esTratamiento = (v: string | null): v is Tratamiento => v !== null && Object.hasOwn(CARTAS, v)
 
+/** Lugar de la carta en papel ("Lugar: ____"): el consultorio está en Los Mochis; se puede cambiar. */
+const LUGAR_POR_DEFECTO = 'Los Mochis, Sinaloa'
+
+interface Testigo {
+  nombre: string
+  firma: Firma
+}
+const SIN_TESTIGO: Testigo = { nombre: '', firma: { estado: 'vacia' } }
+
+/** Los testigos son opcionales, pero cada uno lleva nombre y firma confirmada, o ninguno de los dos. */
+function estadoDe(t: Testigo): 'vacio' | 'completo' | 'incompleto' {
+  const nombre = t.nombre.trim() !== ''
+  if (!nombre && t.firma.estado === 'vacia') return 'vacio'
+  return nombre && t.firma.estado === 'confirmada' ? 'completo' : 'incompleto'
+}
+
 export function ConsentimientoFirmaPage() {
   const id = Number(useParams().pacienteId)
   const [params] = useSearchParams()
@@ -28,6 +46,8 @@ export function ConsentimientoFirmaPage() {
   const [firma, setFirma] = useState<Firma>({ estado: 'vacia' })
   const [envio, setEnvio] = useState<'listo' | 'guardando' | 'error'>('listo')
   const [mensaje, setMensaje] = useState('')
+  const [lugar, setLugar] = useState(LUGAR_POR_DEFECTO)
+  const [testigos, setTestigos] = useState<[Testigo, Testigo]>([SIN_TESTIGO, SIN_TESTIGO])
   const dudas = useRef<HTMLDialogElement>(null)
   const enviando = useRef(false)
 
@@ -57,7 +77,22 @@ export function ConsentimientoFirmaPage() {
   }
 
   const guardando = envio === 'guardando'
-  const puedeEnviar = leida && firma.estado === 'confirmada' && !guardando
+  const testigosListos = testigos.every((t) => estadoDe(t) !== 'incompleto')
+  const puedeEnviar = leida && firma.estado === 'confirmada' && testigosListos && !guardando
+
+  const cambiarTestigo = (i: 0 | 1, cambio: Partial<Testigo>) =>
+    setTestigos((ts) => {
+      const nuevos: [Testigo, Testigo] = [ts[0], ts[1]]
+      nuevos[i] = { ...ts[i], ...cambio }
+      return nuevos
+    })
+
+  /** Solo se envían los testigos completos: nombre y firma confirmada. */
+  const [t1, t2] = testigos.map((t) =>
+    t.firma.estado === 'confirmada' && estadoDe(t) === 'completo'
+      ? { nombre: t.nombre.trim(), firma: t.firma.imagen }
+      : null,
+  )
 
   async function enviar() {
     if (!puedeEnviar || firma.estado !== 'confirmada' || enviando.current) return
@@ -70,6 +105,11 @@ export function ConsentimientoFirmaPage() {
         texto_carta: textoDeCarta(datosCarta),
         respuesta: 'acepta',
         firma_base64: firma.imagen,
+        lugar: lugar.trim() || null,
+        testigo1_nombre: t1?.nombre ?? null,
+        testigo1_firma_base64: t1?.firma ?? null,
+        testigo2_nombre: t2?.nombre ?? null,
+        testigo2_firma_base64: t2?.firma ?? null,
       })
       // replace: el botón "Atrás" no regresa a una carta ya firmada.
       navigate(`/captura/${id}/autorizacion-fotos${window.location.search}`, { replace: true })
@@ -145,6 +185,15 @@ export function ConsentimientoFirmaPage() {
             />
             Leí la carta y el médico respondió mis dudas.
           </label>
+          <Field label="Lugar">
+            <Input
+              value={lugar}
+              onChange={(e) => setLugar(e.target.value)}
+              maxLength={150}
+              className="h-14 text-base"
+              disabled={guardando}
+            />
+          </Field>
           {firma.estado === 'confirmada' && !leida && (
             <p role="status" className="flex gap-2 rounded-md bg-aviso-bg p-3 text-sm">
               <CircleAlert className="size-5 shrink-0 text-aviso" aria-hidden />
@@ -161,6 +210,15 @@ export function ConsentimientoFirmaPage() {
           onChange={setFirma}
           bloqueado={guardando}
         />
+        {([0, 1] as const).map((i) => (
+          <SeccionTestigo
+            key={i}
+            numero={i + 1}
+            testigo={testigos[i]}
+            onChange={(cambio) => cambiarTestigo(i, cambio)}
+            bloqueado={guardando}
+          />
+        ))}
       </div>
 
       <dialog
@@ -182,5 +240,60 @@ export function ConsentimientoFirmaPage() {
         </div>
       </dialog>
     </PantallaPaciente>
+  )
+}
+
+/** Testigo de la carta en papel ("NOMBRE Y FIRMA DEL TESTIGO"). Opcional: nombre y firma, o nada. */
+function SeccionTestigo({
+  numero,
+  testigo,
+  onChange,
+  bloqueado,
+}: {
+  numero: number
+  testigo: Testigo
+  onChange: (cambio: Partial<Testigo>) => void
+  bloqueado: boolean
+}) {
+  const estado = estadoDe(testigo)
+  return (
+    <>
+      <div className="flex flex-col gap-3 border-t border-gris-100 pt-4">
+        <Field label={`Testigo ${numero} (opcional)`}>
+          <Input
+            value={testigo.nombre}
+            onChange={(e) => onChange({ nombre: e.target.value })}
+            placeholder="Nombre completo del testigo"
+            maxLength={150}
+            autoComplete="off"
+            className="h-14 text-base"
+            disabled={bloqueado}
+            invalid={estado === 'incompleto' && testigo.nombre.trim() === ''}
+          />
+        </Field>
+        {estado === 'incompleto' && (
+          <p role="status" className="flex gap-2 rounded-md bg-aviso-bg p-3 text-sm">
+            <CircleAlert className="size-5 shrink-0 text-aviso" aria-hidden />
+            <span>
+              <strong>Falta un paso.</strong>{' '}
+              {testigo.nombre.trim() === ''
+                ? 'Escribe el nombre del testigo.'
+                : 'El testigo debe firmar y confirmar su firma.'}{' '}
+              Si no hay testigo, deja vacíos el nombre y la firma.
+            </span>
+          </p>
+        )}
+      </div>
+      <div className="portrait:border-t portrait:border-gris-100 portrait:pt-4">
+        <PanelFirma
+          titulo={`Firma del testigo ${numero}`}
+          documento="Consentimiento informado"
+          firmante={testigo.nombre.trim() || `Testigo ${numero}`}
+          firma={testigo.firma}
+          onChange={(firma) => onChange({ firma })}
+          bloqueado={bloqueado}
+        />
+      </div>
+    </>
   )
 }

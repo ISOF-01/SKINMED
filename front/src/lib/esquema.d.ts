@@ -4,6 +4,41 @@
  */
 
 export interface paths {
+    "/api/admin/usuarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Todas las cuentas del sistema */
+        get: operations["listar_usuarios_api_admin_usuarios_get"];
+        put?: never;
+        /** Crea una cuenta (médico o administrador) */
+        post: operations["crear_usuario_api_admin_usuarios_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/usuarios/{usuario_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edita cualquier cuenta: datos, rol, activa/desactiva o pone una contraseña temporal */
+        patch: operations["administrar_usuario_api_admin_usuarios__usuario_id__patch"];
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -100,6 +135,27 @@ export interface paths {
         put?: never;
         /** El médico entrega la tablet al paciente */
         post: operations["iniciar_captura_api_captura_sesiones__paciente_id__iniciar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/captura/sesiones/{sesion_id}/antecedentes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * El paciente contesta sus antecedentes (paso 2 de la ficha)
+         * @description Guarda en la historia clínica solo las secciones enviadas. Si el paciente aún no tiene historia, la crea
+         *     a nombre del médico que entregó la tablet; el médico completa la exploración y el diagnóstico después.
+         */
+        put: operations["guardar_antecedentes_captura_api_captura_sesiones__sesion_id__antecedentes_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -350,6 +406,23 @@ export interface paths {
         patch: operations["editar_historia_api_pacientes__paciente_id__historia_clinica_patch"];
         trace?: never;
     };
+    "/api/pacientes/{paciente_id}/historia-clinica/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Historia clínica en PDF con el formato en papel (Hoja 1 y Hoja 2) */
+        get: operations["descargar_historia_pdf_api_pacientes__paciente_id__historia_clinica_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pacientes/{paciente_id}/notas": {
         parameters: {
             query?: never;
@@ -434,7 +507,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Edita tu propio perfil. Para cambiar la contraseña pide la actual (403 si no coincide) */
+        /** Edita tu propia cuenta. Cambiar el correo o la contraseña pide la actual (403 si no coincide) */
         patch: operations["editar_usuario_api_usuarios__usuario_id__patch"];
         trace?: never;
     };
@@ -448,6 +521,17 @@ export interface components {
             detalle?: string | null;
             /** Presente */
             presente?: boolean | null;
+        };
+        /**
+         * AntecedentesCapturaIn
+         * @description Lo que el paciente contesta en la tablet (paso 2 de la ficha). Solo se cambian las secciones que se envían.
+         */
+        AntecedentesCapturaIn: {
+            gineco_obstetricos?: components["schemas"]["GinecoObstetricos"] | null;
+            /** Heredofamiliares */
+            heredofamiliares?: components["schemas"]["Heredofamiliar"][] | null;
+            no_patologicos?: components["schemas"]["NoPatologicos"] | null;
+            patologicos?: components["schemas"]["Patologicos"] | null;
         };
         /** BitacoraOut */
         BitacoraOut: {
@@ -587,7 +671,7 @@ export interface components {
              * Tipo
              * @enum {string}
              */
-            tipo: "tratamiento" | "fotografia";
+            tipo: "tratamiento" | "fotografia" | "ficha";
             /** Tratamiento */
             tratamiento?: string | null;
         };
@@ -624,7 +708,7 @@ export interface components {
              * Tipo
              * @enum {string}
              */
-            tipo: "tratamiento" | "fotografia";
+            tipo: "tratamiento" | "fotografia" | "ficha";
             /** Tratamiento */
             tratamiento: string | null;
         };
@@ -641,16 +725,16 @@ export interface components {
         };
         /** ExploracionSistemas */
         ExploracionSistemas: {
-            /** Abdomen */
-            abdomen?: string | null;
-            /** Cabeza Cuello */
-            cabeza_cuello?: string | null;
-            /** Extremidades */
-            extremidades?: string | null;
-            /** Neurologico */
-            neurologico?: string | null;
-            /** Torax */
-            torax?: string | null;
+            /** Circulatorio */
+            circulatorio?: string | null;
+            /** Digestivo */
+            digestivo?: string | null;
+            /** Nervioso */
+            nervioso?: string | null;
+            /** Oseo */
+            oseo?: string | null;
+            /** Respiratorio */
+            respiratorio?: string | null;
         };
         /** FotografiaOut */
         FotografiaOut: {
@@ -702,12 +786,18 @@ export interface components {
         Heredofamiliar: {
             /**
              * Enfermedad
-             * @description Diabetes, hipertensión, cáncer, enfermedades de la piel…
+             * @description Renglón del papel: Diabetes, Hipertensión arterial, Cardiopatías…
              */
             enfermedad: string;
             /**
+             * Familiares
+             * @description Familiares que la tienen (casillas del papel)
+             * @default []
+             */
+            familiares: ("madre" | "abuela_materna" | "abuelo_materno" | "otros_maternos" | "padre" | "abuela_paterna" | "abuelo_paterno" | "otros_paternos" | "hermanos")[];
+            /**
              * Parentesco
-             * @description Quién y detalle, p. ej. 'Madre, tipo 2'
+             * @description Detalle libre, p. ej. 'tipo 2' o cuál en 'Otra'
              */
             parentesco?: string | null;
             /** Presente */
@@ -880,6 +970,11 @@ export interface components {
              * @default {}
              */
             exposicion_solar: components["schemas"]["Antecedente"];
+            /**
+             * @description "Otros" del papel: especifique
+             * @default {}
+             */
+            otros: components["schemas"]["Antecedente"];
             /** @default {} */
             tabaquismo: components["schemas"]["Antecedente"];
         };
@@ -1125,22 +1220,77 @@ export interface components {
         /** Patologicos */
         Patologicos: {
             /** @default {} */
+            amigdalitis: components["schemas"]["Antecedente"];
+            /** @default {} */
+            artritis: components["schemas"]["Antecedente"];
+            /** @default {} */
+            asma: components["schemas"]["Antecedente"];
+            /** @default {} */
+            cancer: components["schemas"]["Antecedente"];
+            /**
+             * @description Enfermedades cardiovasculares
+             * @default {}
+             */
+            cardiovasculares: components["schemas"]["Antecedente"];
+            /**
+             * @description Intervención quirúrgica
+             * @default {}
+             */
             cirugias: components["schemas"]["Antecedente"];
             /** @default {} */
-            enfermedades_cronicas: components["schemas"]["Antecedente"];
+            diabetes: components["schemas"]["Antecedente"];
+            /** @default {} */
+            disfunciones_endocrinas: components["schemas"]["Antecedente"];
+            /** @default {} */
+            epilepsia: components["schemas"]["Antecedente"];
+            /** @default {} */
+            escarlatina: components["schemas"]["Antecedente"];
+            /**
+             * @description Enfermedades de transmisión sexual
+             * @default {}
+             */
+            ets: components["schemas"]["Antecedente"];
+            /** @default {} */
+            fiebre_reumatica: components["schemas"]["Antecedente"];
+            /** @default {} */
+            hepatitis: components["schemas"]["Antecedente"];
+            /** @default {} */
+            hipertension: components["schemas"]["Antecedente"];
             /** @default {} */
             hospitalizaciones: components["schemas"]["Antecedente"];
             /** @default {} */
             medicamentos_actuales: components["schemas"]["Antecedente"];
+            /** @default {} */
+            parasitosis: components["schemas"]["Antecedente"];
+            /** @default {} */
+            parotiditis: components["schemas"]["Antecedente"];
             /**
              * @description Queloides o mala cicatrización
              * @default {}
              */
             queloides: components["schemas"]["Antecedente"];
             /** @default {} */
-            transfusiones: components["schemas"]["Antecedente"];
+            rubeola: components["schemas"]["Antecedente"];
             /** @default {} */
+            sarampion: components["schemas"]["Antecedente"];
+            /** @default {} */
+            sida: components["schemas"]["Antecedente"];
+            /** @default {} */
+            tosferina: components["schemas"]["Antecedente"];
+            /**
+             * @description Transfusión sanguínea
+             * @default {}
+             */
+            transfusiones: components["schemas"]["Antecedente"];
+            /**
+             * @description Traumatismos con secuelas
+             * @default {}
+             */
             traumatismos: components["schemas"]["Antecedente"];
+            /** @default {} */
+            tuberculosis: components["schemas"]["Antecedente"];
+            /** @default {} */
+            varicela: components["schemas"]["Antecedente"];
         };
         /** ProcedimientoIn */
         ProcedimientoIn: {
@@ -1229,6 +1379,54 @@ export interface components {
             token_type: string;
             usuario: components["schemas"]["UsuarioOut"];
         };
+        /**
+         * UsuarioAdminUpdate
+         * @description Lo que el administrador puede cambiar de cualquier cuenta (incluida la contraseña, sin pedir la anterior).
+         */
+        UsuarioAdminUpdate: {
+            /** Activo */
+            activo?: boolean | null;
+            /** Cedula Profesional */
+            cedula_profesional?: string | null;
+            /**
+             * Contraseña
+             * @description Contraseña nueva (temporal)
+             */
+            "contrase\u00F1a"?: string | null;
+            /** Correo */
+            correo?: string | null;
+            /** Especialidad */
+            especialidad?: string | null;
+            /** Nombre */
+            nombre?: string | null;
+            /** Rol */
+            rol?: ("medico" | "admin") | null;
+        };
+        /**
+         * UsuarioNuevo
+         * @description Cuenta que crea el administrador. La contraseña es temporal: se la da a la persona y ella la cambia.
+         */
+        UsuarioNuevo: {
+            /** Cedula Profesional */
+            cedula_profesional?: string | null;
+            /** Contraseña */
+            "contrase\u00F1a": string;
+            /** Correo */
+            correo: string;
+            /**
+             * Especialidad
+             * @default Dermatología
+             */
+            especialidad: string;
+            /** Nombre */
+            nombre: string;
+            /**
+             * Rol
+             * @default medico
+             * @enum {string}
+             */
+            rol: "medico" | "admin";
+        };
         /** UsuarioOut */
         UsuarioOut: {
             /** Activo */
@@ -1248,21 +1446,34 @@ export interface components {
             id: number;
             /** Nombre */
             nombre: string;
+            /**
+             * Rol
+             * @enum {string}
+             */
+            rol: "medico" | "admin";
         };
-        /** UsuarioUpdate */
+        /**
+         * UsuarioUpdate
+         * @description Lo que cada quien puede cambiar de su propia cuenta.
+         */
         UsuarioUpdate: {
             /** Cedula Profesional */
             cedula_profesional?: string | null;
             /**
              * Contraseña
-             * @description Nueva contraseña
+             * @description Nueva contraseña; pide `contraseña_actual`
              */
             "contrase\u00F1a"?: string | null;
             /**
              * Contraseña Actual
-             * @description Obligatoria cuando se manda `contraseña`
+             * @description Obligatoria para cambiar el correo o la contraseña
              */
             "contrase\u00F1a_actual"?: string | null;
+            /**
+             * Correo
+             * @description Pide `contraseña_actual`
+             */
+            correo?: string | null;
             /** Especialidad */
             especialidad?: string | null;
             /** Nombre */
@@ -1295,6 +1506,94 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listar_usuarios_api_admin_usuarios_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioOut"][];
+                };
+            };
+        };
+    };
+    crear_usuario_api_admin_usuarios_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsuarioNuevo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    administrar_usuario_api_admin_usuarios__usuario_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                usuario_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsuarioAdminUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     login_api_auth_login_post: {
         parameters: {
             query?: never;
@@ -1469,6 +1768,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    guardar_antecedentes_captura_api_captura_sesiones__sesion_id__antecedentes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sesion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AntecedentesCapturaIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoriaOut"];
                 };
             };
             /** @description Validation Error */
@@ -2123,6 +2457,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HistoriaOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    descargar_historia_pdf_api_pacientes__paciente_id__historia_clinica_pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paciente_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Sin historia clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

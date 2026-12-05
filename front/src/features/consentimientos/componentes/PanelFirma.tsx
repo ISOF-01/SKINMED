@@ -10,12 +10,15 @@ const LARGO_MINIMO = 60 // evita aceptar un toque o un punto como firma
 
 /** Guía: componente "Firma digital". El trazo solo cuenta cuando el paciente lo confirma. */
 export function PanelFirma({
+  titulo = 'Firma del paciente',
   documento,
   firmante,
   firma,
   onChange,
   bloqueado = false,
 }: {
+  /** Quién firma: "Firma del paciente", "Firma del testigo 1"… */
+  titulo?: string
   documento: string
   firmante: string
   firma: Firma
@@ -95,7 +98,7 @@ export function PanelFirma({
 
   return (
     <div>
-      <p className="text-sm font-semibold">Firma del paciente</p>
+      <p className="text-sm font-semibold">{titulo}</p>
       <p className="mb-2 text-xs text-gris-500">{documento}</p>
       <div
         className={cn(

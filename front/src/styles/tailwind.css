@@ -42,3 +42,18 @@
     outline-offset: 2px;
   }
 }
+
+/* Tailwind 4 ya no pone la manita en los botones (preflight usa cursor: default). Se recupera para todo lo
+   que se puede tocar: botones (incluidos Sí/No y píldoras), selects y casillas con su etiqueta. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  select:not(:disabled),
+  summary,
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  label:has(> input[type='checkbox']:not(:disabled)),
+  label:has(> input[type='radio']:not(:disabled)) {
+    cursor: pointer;
+  }
+}

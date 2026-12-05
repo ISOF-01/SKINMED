@@ -22,6 +22,7 @@ class Usuario(Base):
     especialidad: Mapped[str] = mapped_column(server_default=text("'Dermatología'"))
     activo: Mapped[bool] = mapped_column(server_default=text("true"))
     creado_en: Mapped[datetime] = mapped_column(server_default=text("now()"))
+    rol: Mapped[str] = mapped_column(server_default=text("'medico'"))  # 'medico' | 'admin'
 
 
 class Paciente(Base):
@@ -132,7 +133,7 @@ class Consentimiento(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     paciente_id: Mapped[int] = mapped_column(ForeignKey("pacientes.id"))
     medico_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
-    tipo: Mapped[str]  # 'tratamiento' | 'fotografia'
+    tipo: Mapped[str]  # 'tratamiento' | 'fotografia' | 'ficha'
     tratamiento: Mapped[str | None]
     respuesta: Mapped[str | None]  # 'acepta' | 'rechaza'; obligatoria en fotografías
     texto_carta: Mapped[str]

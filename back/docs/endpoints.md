@@ -17,11 +17,15 @@ La documentación interactiva (probar cada endpoint) está en `http://localhost:
 | `/pacientes/{id}` | GET | Ficha del paciente | id | paciente | Ficha del paciente |
 | `/pacientes/{id}` | PATCH | Edita o da de baja (`activo=false`) | campos a cambiar | paciente | Ficha del paciente |
 | `/pacientes/{id}/historia-clinica` | GET / POST / PATCH | Historia clínica (una por paciente) | campos NOM-004, antecedentes Sí/No (`heredofamiliares`, `patologicos`, `no_patologicos`, `gineco_obstetricos`), presión de ambos brazos, `fototipo`, `tipo_piel`, `exploracion_sistemas`, `pronostico: bueno\|reservado\|malo` | historia (con `imc` calculado) | Historia clínica |
+| `/captura/sesiones/{paciente_id}/iniciar` | POST | El médico entrega la tablet al paciente (modo captura) | id del paciente + token | `{ sesion_id, paciente }` | Entrega de tablet |
+| `/captura/sesiones/{sesion_id}/ficha` | PUT | El paciente guarda los cambios de su ficha | campos del paciente | paciente | Ficha · Paso 1 |
+| `/captura/sesiones/{sesion_id}/antecedentes` | PUT | El paciente contesta sus antecedentes; se guardan en la historia clínica (la crea si no existe). Solo cambian las secciones enviadas | `{ heredofamiliares?, patologicos?, no_patologicos?, gineco_obstetricos? }` | historia clínica | Ficha · Paso 2 |
+| `/captura/sesiones/{sesion_id}/finalizar` | POST | El médico recupera la tablet con su contraseña (403 si no coincide) | `{ contraseña }` | `{ finalizada, paciente_id }` | Salida del modo captura |
 | `/pacientes/{id}/notas` | GET | Notas del expediente (recientes primero) | id | lista de notas | Vista del expediente |
 | `/pacientes/{id}/notas` | POST | Nueva consulta (no se edita después) | `{ motivo, evolucion, signos?, diagnostico?, plan?, corrige_nota_id?, procedimientos: [{ zona, producto, cantidad, unidad, observaciones? }] }` | nota | Nueva consulta y procedimientos |
 | `/notas/{id}` | GET | Detalle de una nota | id | nota | Vista del expediente |
 | `/pacientes/{id}/consentimientos` | GET | Consentimientos firmados | id | lista | Consentimientos firmados |
-| `/pacientes/{id}/consentimientos` | POST | Registra consentimiento | `{ tipo: tratamiento\|fotografia, tratamiento?, respuesta: acepta\|rechaza (obligatoria en fotografia), texto_carta, firma_base64, lugar?, testigo1_nombre? + testigo1_firma_base64?, testigo2_nombre? + testigo2_firma_base64? }` | consentimiento (con `testigos` y `pdf_url`) | Consentimiento informado, Autorización de fotografías |
+| `/pacientes/{id}/consentimientos` | POST | Registra consentimiento | `{ tipo: tratamiento\|fotografia\|ficha, tratamiento?, respuesta: acepta\|rechaza (obligatoria en fotografia), texto_carta, firma_base64, lugar?, testigo1_nombre? + testigo1_firma_base64?, testigo2_nombre? + testigo2_firma_base64? }` | consentimiento (con `testigos` y `pdf_url`) | Consentimiento informado, Autorización de fotografías |
 | `/consentimientos/{id}/firma` | GET | Imagen de la firma | id | PNG | Consentimientos firmados |
 | `/consentimientos/{id}/testigos/{1\|2}/firma` | GET | Imagen de la firma de un testigo | id, número | PNG | Consentimientos firmados |
 | `/consentimientos/{id}/pdf` | GET | Carta firmada en PDF (texto, datos y firmas) | id | PDF | Consentimientos firmados |

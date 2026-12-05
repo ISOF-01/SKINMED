@@ -1,6 +1,7 @@
 """Pruebas de la API contra PostgreSQL real (schema.sql + seed.sql en un esquema temporal por prueba).
 Necesita una conexión directa (sin pooler), igual que test_schema.py: ver tests/bd.py."""
 import base64
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -119,6 +120,54 @@ def test_cambiar_contrasena_pide_la_actual(client, auth):
     assert client.put("/usuarios/1/contrasena", headers=auth, json={"contraseña": "otraclave1"}).status_code in (404, 405)
 
 
+
+def test_editar_cuenta_propia(client, auth):
+    cambiar = lambda **datos: client.patch("/usuarios/1", headers=auth, json=datos)
+    r = cambiar(nombre="Dr. Zaulo Alcaraz", cedula_profesional="5833903")
+    assert r.status_code == 200 and r.json()["nombre"] == "Dr. Zaulo Alcaraz" and r.json()["rol"] == "medico"
+    # El correo pide la contraseña actual y no puede repetirse
+    assert cambiar(correo="nuevo@skinmed.test").status_code == 422
+    assert cambiar(correo="nuevo@skinmed.test", contraseña_actual="mala").status_code == 403
+    assert cambiar(correo="laura.mendez@skinmed.test", contraseña_actual="clave1234").status_code == 409
+    r = cambiar(correo="Zaulo@SkinMed.test", contraseña_actual="clave1234")
+    assert r.status_code == 200 and r.json()["correo"] == "zaulo@skinmed.test"
+    assert client.post("/auth/login", json={"correo": "zaulo@skinmed.test", "contraseña": "clave1234"}).status_code == 200
+    assert cambiar(rol="admin").json()["rol"] == "medico"  # el rol no se cambia uno mismo
+
+
+def test_administracion_de_cuentas(client, auth):
+    # Un médico no entra al módulo
+    assert client.get("/admin/usuarios", headers=auth).status_code == 403
+    assert client.post("/admin/usuarios", headers=auth, json={}).status_code == 403
+    token = client.post("/auth/login", json={"correo": "admin@skinmed.test", "contraseña": "clave1234"}).json()["access_token"]
+    adm = {"Authorization": f"Bearer {token}"}
+    # El administrador también trabaja como médico
+    assert client.get("/pacientes", headers=adm).status_code == 200
+    assert {u["correo"] for u in client.get("/admin/usuarios", headers=adm).json()} >= {"admin@skinmed.test", "laura.mendez@skinmed.test"}
+
+    nuevo = {"nombre": "Dra. Ana Ruiz", "correo": "ana@skinmed.test", "contraseña": "temporal123", "cedula_profesional": "111"}
+    r = client.post("/admin/usuarios", headers=adm, json=nuevo)
+    assert r.status_code == 201 and r.json()["rol"] == "medico" and r.json()["especialidad"] == "Dermatología"
+    ana = r.json()["id"]
+    assert client.post("/admin/usuarios", headers=adm, json=nuevo).status_code == 409
+    assert client.post("/auth/login", json={"correo": "ana@skinmed.test", "contraseña": "temporal123"}).status_code == 200
+
+    # Contraseña temporal nueva, desactivar y reactivar
+    assert client.patch(f"/admin/usuarios/{ana}", headers=adm, json={"contraseña": "otra12345"}).status_code == 200
+    assert client.post("/auth/login", json={"correo": "ana@skinmed.test", "contraseña": "otra12345"}).status_code == 200
+    assert client.patch(f"/admin/usuarios/{ana}", headers=adm, json={"activo": False}).json()["activo"] is False
+    assert client.post("/auth/login", json={"correo": "ana@skinmed.test", "contraseña": "otra12345"}).status_code == 401
+    assert client.patch(f"/admin/usuarios/{ana}", headers=adm, json={"rol": "admin", "activo": True}).json()["rol"] == "admin"
+    assert client.patch(f"/admin/usuarios/{ana}", headers=adm, json={"nombre": None}).status_code == 422
+
+    # El administrador no se puede quitar el rol ni desactivarse a sí mismo
+    yo = client.get("/auth/me", headers=adm).json()["id"]
+    assert client.patch(f"/admin/usuarios/{yo}", headers=adm, json={"rol": "medico"}).status_code == 409
+    assert client.patch(f"/admin/usuarios/{yo}", headers=adm, json={"activo": False}).status_code == 409
+    alta = [f for f in client.get("/bitacora", headers=adm).json() if f["tabla"] == "usuarios" and f["registro_id"] == ana]
+    assert {f["accion"] for f in alta} >= {"alta", "modificacion"}
+
+
 # ---------- Pacientes ----------
 def test_lista_busqueda_y_proxima_revaloracion(client, auth):
     todos = client.get("/pacientes", headers=auth).json()
@@ -161,25 +210,28 @@ def test_historia_clinica_estructurada(client, auth):
     h = client.get("/pacientes/1/historia-clinica", headers=auth).json()
     assert h["fototipo"] == "III" and h["tipo_piel"] == "mixta" and h["pronostico"] == "bueno"
     assert h["imc"] == 23.0  # 62.5 kg / 1.65 m²
-    assert h["heredofamiliares"][0] == {"enfermedad": "Diabetes", "presente": True, "parentesco": "Madre, tipo 2"}
+    assert h["heredofamiliares"][0] == {"enfermedad": "Diabetes", "presente": True, "familiares": ["madre", "abuelo_paterno"], "parentesco": "tipo 2"}
+    assert h["patologicos"]["varicela"] == {"presente": True, "detalle": "1995"}
     assert h["patologicos"]["cirugias"] == {"presente": True, "detalle": "Rinoplastia, 2019"}
     assert h["patologicos"]["transfusiones"] == {"presente": None, "detalle": None}  # no se preguntó
     assert h["gineco_obstetricos"]["fum"] == "2026-11-05"
 
     cuerpo = {
-        "heredofamiliares": [{"enfermedad": "Hipertensión", "presente": True, "parentesco": "Padre"}],
+        "heredofamiliares": [{"enfermedad": "Hipertensión arterial", "familiares": ["padre", "hermanos"]}],
         "no_patologicos": {"drogas": {"presente": True, "detalle": "Marihuana", "fecha_inicio": "2015-01-01", "fecha_fin": "2018-06-30"},
                            "exposicion_solar": {"presente": True}},
         "gineco_obstetricos": {"fum": "2026-11-20", "gestas": 2, "partos": 1, "cesareas": 1, "abortos": 0, "metodo_anticonceptivo": "DIU"},
         "presion_arterial_derecha": "120/80", "presion_arterial_izquierda": "118/78",
-        "exploracion_sistemas": {"cabeza_cuello": "Sin alteraciones"},
+        "exploracion_sistemas": {"oseo": "Sin alteraciones"},
         "fototipo": "IV", "tipo_piel": "seca", "peso_kg": 70, "talla_cm": 170,
     }
     r = client.post("/pacientes/4/historia-clinica", headers=auth, json=cuerpo)
     assert r.status_code == 201, r.text
     h = r.json()
     assert h["no_patologicos"]["drogas"]["fecha_fin"] == "2018-06-30" and h["imc"] == 24.2
-    assert h["presion_arterial_izquierda"] == "118/78" and h["exploracion_sistemas"]["torax"] is None
+    assert h["presion_arterial_izquierda"] == "118/78" and h["exploracion_sistemas"]["circulatorio"] is None
+    # Marcar familiares implica que la enfermedad está presente
+    assert h["heredofamiliares"][0] == {"enfermedad": "Hipertensión arterial", "presente": True, "familiares": ["padre", "hermanos"], "parentesco": None}
     # PATCH de una sección reemplaza esa sección y deja las demás
     h = client.patch("/pacientes/4/historia-clinica", headers=auth, json={"tipo_piel": "grasa"}).json()
     assert h["tipo_piel"] == "grasa" and h["gineco_obstetricos"]["gestas"] == 2
@@ -192,6 +244,9 @@ def test_historia_clinica_estructurada(client, auth):
         {"no_patologicos": {"drogas": {"fecha_inicio": "2020-01-01", "fecha_fin": "2019-01-01"}}},
         {"heredofamiliares": [{"enfermedad": "Diabetes"}, {"enfermedad": "diabetes"}]},
         {"heredofamiliares": [{"presente": True}]},
+        {"heredofamiliares": [{"enfermedad": "Asma", "presente": False, "familiares": ["madre"]}]},
+        {"heredofamiliares": [{"enfermedad": "Asma", "familiares": ["madre", "madre"]}]},
+        {"heredofamiliares": [{"enfermedad": "Asma", "familiares": ["tia"]}]},
     ]
     for datos in invalidos:
         assert client.patch("/pacientes/4/historia-clinica", headers=auth, json=datos).status_code == 422, datos
@@ -309,6 +364,33 @@ def test_pdf_del_consentimiento(client, auth):
     assert client.get(c["pdf_url"]).status_code == 401
 
 
+def test_firma_de_la_ficha(client, auth):
+    """Paso 3 del modo captura: el paciente firma que su ficha es verdadera; no lleva tratamiento ni respuesta."""
+    r = client.post("/pacientes/2/consentimientos", headers=auth, json={
+        "tipo": "ficha", "texto_carta": "Declaro que la información de mi ficha es verdadera.", "firma_base64": _png_real()})
+    assert r.status_code == 201, r.text
+    assert r.json()["tipo"] == "ficha" and r.json()["tratamiento"] is None
+    assert client.get(r.json()["pdf_url"], headers=auth).content.startswith(b"%PDF")
+    # una carta de tratamiento sigue exigiendo el tratamiento
+    assert client.post("/pacientes/2/consentimientos", headers=auth, json={
+        "tipo": "tratamiento", "texto_carta": "x", "firma_base64": _png_real()}).status_code == 422
+
+
+def test_pdf_sigue_la_plantilla_del_consultorio():
+    """Logo de la carta en papel y el texto de la pantalla de firma con su título en negritas."""
+    from types import SimpleNamespace
+    from app import pdf
+    assert pdf.LOGO.exists()
+    carta = SimpleNamespace(
+        tipo="tratamiento", tratamiento="Toxina botulínica", respuesta="acepta", lugar=None,
+        texto_carta=f"{pdf.TITULO_PLANTILLA}\nAutorización Procedimiento\nLa Ley General de Salud…\nYo María…\n"
+                    "Médico: Dr. Alcaraz · Céd. Prof. 1",
+        medico_nombre="Dr. Alcaraz", medico_cedula="1", fecha_firma=datetime.now(timezone.utc),
+        testigo1_nombre="Ana Ruiz", testigo2_nombre="Luis Soto")
+    paciente = SimpleNamespace(nombre="María", apellidos="López", folio="PAC-000001")
+    assert pdf.carta_pdf(carta, paciente, {"paciente": None, "testigo1": base64.b64decode(_png_real())}).startswith(b"%PDF")
+
+
 def test_fotos_exigen_consentimiento_y_un_angulo_por_sesion(client, auth):
     # el paciente 2 solo tiene consentimiento de tratamiento
     assert client.post("/pacientes/2/sesiones-foto", headers=auth, json={}).status_code == 403
@@ -397,6 +479,38 @@ def test_modo_captura(client, auth):
     assert fin["detalle"] == {"modo_captura": "fin"}
 
 
+def test_antecedentes_en_modo_captura(client, auth):
+    # Paciente 4 sin historia: la crea con lo que contestó el paciente, a nombre del médico
+    sid = client.post("/captura/sesiones/4/iniciar", headers=auth).json()["sesion_id"]
+    r = client.put(f"/captura/sesiones/{sid}/antecedentes", headers=auth, json={
+        "heredofamiliares": [{"enfermedad": "Diabetes", "presente": True, "familiares": ["padre"]}],
+        "no_patologicos": {"tabaquismo": {"presente": False}, "drogas": {"presente": True, "fecha_inicio": "2020-01-01"}},
+        "gineco_obstetricos": {"embarazo_actual": False, "fum": "2026-11-20"}})
+    assert r.status_code == 200, r.text
+    h = r.json()
+    assert h["heredofamiliares"][0]["familiares"] == ["padre"] and h["medico"]["id"] == 1
+    assert h["no_patologicos"]["drogas"]["fecha_inicio"] == "2020-01-01" and h["diagnostico"] is None
+    alta = client.get("/bitacora", headers=auth, params={"paciente_id": 4}).json()[0]
+    assert alta["accion"] == "alta" and alta["detalle"] == {"modo_captura": True}
+
+    # Paciente 1 con historia: solo cambia la sección enviada; el diagnóstico del médico se queda
+    sid = client.post("/captura/sesiones/1/iniciar", headers=auth).json()["sesion_id"]
+    r = client.put(f"/captura/sesiones/{sid}/antecedentes", headers=auth,
+                   json={"patologicos": {"cirugias": {"presente": False}}})
+    h = r.json()
+    assert r.status_code == 200 and h["patologicos"]["cirugias"]["presente"] is False
+    assert h["diagnostico"] == "Arrugas dinámicas frontales" and h["heredofamiliares"][0]["enfermedad"] == "Diabetes"
+    cambio = client.get("/bitacora", headers=auth, params={"paciente_id": 1}).json()[0]
+    assert cambio["detalle"] == {"campos": ["patologicos"], "modo_captura": True}
+
+    repetidas = [{"enfermedad": "Cáncer"}, {"enfermedad": "cáncer "}]
+    assert client.put(f"/captura/sesiones/{sid}/antecedentes", headers=auth,
+                      json={"heredofamiliares": repetidas}).status_code == 422
+    assert client.put("/captura/sesiones/abc/antecedentes", headers=auth, json={}).status_code == 422
+    assert client.put("/captura/sesiones/999-x/antecedentes", headers=auth, json={}).status_code == 404
+    assert client.put(f"/captura/sesiones/{sid}/antecedentes", json={}).status_code == 401
+
+
 def test_rutas_duplicadas_ya_no_existen(client, auth):
     for metodo, ruta in [("put", "/usuarios/1"), ("put", "/pacientes/1/historia-clinica"), ("get", "/pacientes/1/consultas"),
                          ("get", "/pacientes/1/sesiones-fotos"), ("get", "/fotos/1")]:
@@ -417,3 +531,22 @@ def test_bitacora_registra_consultas_y_cambios(client, auth):
 
 def test_salud(client):
     assert client.get("/salud").json() == {"estado": "ok"}
+
+
+def test_historia_clinica_pdf(client, auth):
+    import io
+
+    from pypdf import PdfReader
+
+    r = client.get("/pacientes/1/historia-clinica/pdf", headers=auth)
+    assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
+    assert 'filename="historia-clinica-PAC-000001.pdf"' in r.headers["content-disposition"]
+    hojas = PdfReader(io.BytesIO(r.content)).pages
+    assert len(hojas) == 2
+    hoja1, hoja2 = (" ".join(p.extract_text().split()) for p in hojas)
+    assert "PAC-000001" in hoja1 and "María López García" in hoja1 and "Rinoplastia, 2019" in hoja1
+    assert "Diabetes: tipo 2" in hoja1  # detalle del renglón, en Observaciones
+    assert "Ruidos cardiacos rítmicos" in hoja2 and "Diagnóstico:" in hoja2
+    assert any(f["detalle"] == {"pdf": True} for f in client.get("/bitacora", headers=auth, params={"paciente_id": 1}).json())
+    # Paciente sin historia clínica
+    assert client.get("/pacientes/4/historia-clinica/pdf", headers=auth).status_code == 404

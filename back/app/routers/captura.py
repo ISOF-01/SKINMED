@@ -5,11 +5,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Usuario
+from app.models import HistoriaClinica, Usuario
+from app.routers.clinico import _historia
 from app.routers.pacientes import editar as editar_paciente
-from app.schemas import PacienteOut, PacienteUpdate, VerificarIn
+from app.schemas import AntecedentesCapturaIn, HistoriaOut, PacienteOut, PacienteUpdate, VerificarIn
 from app.security import usuario_actual, verify_password
-from app.utils import obtener_paciente, registrar
+from app.utils import aplicar_cambios, obtener_paciente, registrar
 
 router = APIRouter(prefix="/captura/sesiones", tags=["Modo captura"])
 
@@ -34,6 +35,30 @@ def iniciar_captura(paciente_id: int, db: Session = Depends(get_db), usuario: Us
 def guardar_ficha_captura(sesion_id: str, datos: PacienteUpdate, db: Session = Depends(get_db),
                           usuario: Usuario = Depends(usuario_actual)):
     return editar_paciente(_paciente_de(sesion_id), datos, db, usuario)
+
+
+@router.put("/{sesion_id}/antecedentes", response_model=HistoriaOut,
+            summary="El paciente contesta sus antecedentes (paso 2 de la ficha)")
+def guardar_antecedentes_captura(sesion_id: str, datos: AntecedentesCapturaIn, db: Session = Depends(get_db),
+                                 usuario: Usuario = Depends(usuario_actual)):
+    """Guarda en la historia clínica solo las secciones enviadas. Si el paciente aún no tiene historia, la crea
+    a nombre del médico que entregó la tablet; el médico completa la exploración y el diagnóstico después."""
+    paciente_id = _paciente_de(sesion_id)
+    obtener_paciente(db, paciente_id, escritura=True)
+    cambios = datos.model_dump(mode="json", exclude_unset=True)
+    historia = _historia(db, paciente_id)
+    if historia is None:
+        historia = HistoriaClinica(**cambios, paciente_id=paciente_id, medico_id=usuario.id)
+        db.add(historia)
+        db.flush()
+        registrar(db, usuario, "alta", "historias_clinicas", historia.id, paciente_id, {"modo_captura": True})
+    else:
+        campos = aplicar_cambios(historia, cambios)
+        if campos:
+            registrar(db, usuario, "modificacion", "historias_clinicas", historia.id, paciente_id,
+                      {"campos": campos, "modo_captura": True})
+    db.commit()
+    return _historia(db, paciente_id)
 
 
 @router.post("/{sesion_id}/finalizar",

@@ -30,6 +30,58 @@
         "title": "Antecedente",
         "type": "object"
       },
+      "AntecedentesCapturaIn": {
+        "description": "Lo que el paciente contesta en la tablet (paso 2 de la ficha). Solo se cambian las secciones que se envían.",
+        "properties": {
+          "gineco_obstetricos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GinecoObstetricos"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heredofamiliares": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Heredofamiliar"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heredofamiliares"
+          },
+          "no_patologicos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoPatologicos"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "patologicos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Patologicos"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "AntecedentesCapturaIn",
+        "type": "object"
+      },
       "BitacoraOut": {
         "properties": {
           "accion": {
@@ -415,7 +467,8 @@
           "tipo": {
             "enum": [
               "tratamiento",
-              "fotografia"
+              "fotografia",
+              "ficha"
             ],
             "title": "Tipo",
             "type": "string"
@@ -526,7 +579,8 @@
           "tipo": {
             "enum": [
               "tratamiento",
-              "fotografia"
+              "fotografia",
+              "ficha"
             ],
             "title": "Tipo",
             "type": "string"
@@ -617,7 +671,7 @@
       },
       "ExploracionSistemas": {
         "properties": {
-          "abdomen": {
+          "circulatorio": {
             "anyOf": [
               {
                 "type": "string"
@@ -626,9 +680,9 @@
                 "type": "null"
               }
             ],
-            "title": "Abdomen"
+            "title": "Circulatorio"
           },
-          "cabeza_cuello": {
+          "digestivo": {
             "anyOf": [
               {
                 "type": "string"
@@ -637,9 +691,9 @@
                 "type": "null"
               }
             ],
-            "title": "Cabeza Cuello"
+            "title": "Digestivo"
           },
-          "extremidades": {
+          "nervioso": {
             "anyOf": [
               {
                 "type": "string"
@@ -648,9 +702,9 @@
                 "type": "null"
               }
             ],
-            "title": "Extremidades"
+            "title": "Nervioso"
           },
-          "neurologico": {
+          "oseo": {
             "anyOf": [
               {
                 "type": "string"
@@ -659,9 +713,9 @@
                 "type": "null"
               }
             ],
-            "title": "Neurologico"
+            "title": "Oseo"
           },
-          "torax": {
+          "respiratorio": {
             "anyOf": [
               {
                 "type": "string"
@@ -670,7 +724,7 @@
                 "type": "null"
               }
             ],
-            "title": "Torax"
+            "title": "Respiratorio"
           }
         },
         "title": "ExploracionSistemas",
@@ -837,11 +891,31 @@
       "Heredofamiliar": {
         "properties": {
           "enfermedad": {
-            "description": "Diabetes, hipertensión, cáncer, enfermedades de la piel…",
+            "description": "Renglón del papel: Diabetes, Hipertensión arterial, Cardiopatías…",
             "maxLength": 100,
             "minLength": 1,
             "title": "Enfermedad",
             "type": "string"
+          },
+          "familiares": {
+            "default": [],
+            "description": "Familiares que la tienen (casillas del papel)",
+            "items": {
+              "enum": [
+                "madre",
+                "abuela_materna",
+                "abuelo_materno",
+                "otros_maternos",
+                "padre",
+                "abuela_paterna",
+                "abuelo_paterno",
+                "otros_paternos",
+                "hermanos"
+              ],
+              "type": "string"
+            },
+            "title": "Familiares",
+            "type": "array"
           },
           "parentesco": {
             "anyOf": [
@@ -853,7 +927,7 @@
                 "type": "null"
               }
             ],
-            "description": "Quién y detalle, p. ej. 'Madre, tipo 2'",
+            "description": "Detalle libre, p. ej. 'tipo 2' o cuál en 'Otra'",
             "title": "Parentesco"
           },
           "presente": {
@@ -1610,6 +1684,11 @@
             "$ref": "#/components/schemas/Antecedente",
             "default": {},
             "description": "Exposición solar frecuente"
+          },
+          "otros": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {},
+            "description": "\"Otros\" del papel: especifique"
           },
           "tabaquismo": {
             "$ref": "#/components/schemas/Antecedente",
@@ -2729,11 +2808,62 @@
       },
       "Patologicos": {
         "properties": {
-          "cirugias": {
+          "amigdalitis": {
             "$ref": "#/components/schemas/Antecedente",
             "default": {}
           },
-          "enfermedades_cronicas": {
+          "artritis": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "asma": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "cancer": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "cardiovasculares": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {},
+            "description": "Enfermedades cardiovasculares"
+          },
+          "cirugias": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {},
+            "description": "Intervención quirúrgica"
+          },
+          "diabetes": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "disfunciones_endocrinas": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "epilepsia": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "escarlatina": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "ets": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {},
+            "description": "Enfermedades de transmisión sexual"
+          },
+          "fiebre_reumatica": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "hepatitis": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "hipertension": {
             "$ref": "#/components/schemas/Antecedente",
             "default": {}
           },
@@ -2745,16 +2875,50 @@
             "$ref": "#/components/schemas/Antecedente",
             "default": {}
           },
+          "parasitosis": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "parotiditis": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
           "queloides": {
             "$ref": "#/components/schemas/Antecedente",
             "default": {},
             "description": "Queloides o mala cicatrización"
           },
-          "transfusiones": {
+          "rubeola": {
             "$ref": "#/components/schemas/Antecedente",
             "default": {}
           },
+          "sarampion": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "sida": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "tosferina": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "transfusiones": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {},
+            "description": "Transfusión sanguínea"
+          },
           "traumatismos": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {},
+            "description": "Traumatismos con secuelas"
+          },
+          "tuberculosis": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "varicela": {
             "$ref": "#/components/schemas/Antecedente",
             "default": {}
           }
@@ -3026,6 +3190,162 @@
         "title": "TokenOut",
         "type": "object"
       },
+      "UsuarioAdminUpdate": {
+        "description": "Lo que el administrador puede cambiar de cualquier cuenta (incluida la contraseña, sin pedir la anterior).",
+        "properties": {
+          "activo": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activo"
+          },
+          "cedula_profesional": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cedula Profesional"
+          },
+          "contraseña": {
+            "anyOf": [
+              {
+                "maxLength": 72,
+                "minLength": 8,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Contraseña nueva (temporal)",
+            "title": "Contraseña"
+          },
+          "correo": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correo"
+          },
+          "especialidad": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Especialidad"
+          },
+          "nombre": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre"
+          },
+          "rol": {
+            "anyOf": [
+              {
+                "enum": [
+                  "medico",
+                  "admin"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rol"
+          }
+        },
+        "title": "UsuarioAdminUpdate",
+        "type": "object"
+      },
+      "UsuarioNuevo": {
+        "description": "Cuenta que crea el administrador. La contraseña es temporal: se la da a la persona y ella la cambia.",
+        "properties": {
+          "cedula_profesional": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cedula Profesional"
+          },
+          "contraseña": {
+            "maxLength": 72,
+            "minLength": 8,
+            "title": "Contraseña",
+            "type": "string"
+          },
+          "correo": {
+            "maxLength": 150,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Correo",
+            "type": "string"
+          },
+          "especialidad": {
+            "default": "Dermatología",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Especialidad",
+            "type": "string"
+          },
+          "nombre": {
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Nombre",
+            "type": "string"
+          },
+          "rol": {
+            "default": "medico",
+            "enum": [
+              "medico",
+              "admin"
+            ],
+            "title": "Rol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nombre",
+          "correo",
+          "contraseña"
+        ],
+        "title": "UsuarioNuevo",
+        "type": "object"
+      },
       "UsuarioOut": {
         "properties": {
           "activo": {
@@ -3063,6 +3383,14 @@
           "nombre": {
             "title": "Nombre",
             "type": "string"
+          },
+          "rol": {
+            "enum": [
+              "medico",
+              "admin"
+            ],
+            "title": "Rol",
+            "type": "string"
           }
         },
         "required": [
@@ -3072,12 +3400,14 @@
           "cedula_profesional",
           "especialidad",
           "activo",
+          "rol",
           "creado_en"
         ],
         "title": "UsuarioOut",
         "type": "object"
       },
       "UsuarioUpdate": {
+        "description": "Lo que cada quien puede cambiar de su propia cuenta.",
         "properties": {
           "cedula_profesional": {
             "anyOf": [
@@ -3102,7 +3432,7 @@
                 "type": "null"
               }
             ],
-            "description": "Nueva contraseña",
+            "description": "Nueva contraseña; pide `contraseña_actual`",
             "title": "Contraseña"
           },
           "contraseña_actual": {
@@ -3116,8 +3446,22 @@
                 "type": "null"
               }
             ],
-            "description": "Obligatoria cuando se manda `contraseña`",
+            "description": "Obligatoria para cambiar el correo o la contraseña",
             "title": "Contraseña Actual"
+          },
+          "correo": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pide `contraseña_actual`",
+            "title": "Correo"
           },
           "especialidad": {
             "anyOf": [
@@ -3219,6 +3563,137 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/admin/usuarios": {
+      "get": {
+        "operationId": "listar_usuarios_api_admin_usuarios_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UsuarioOut"
+                  },
+                  "title": "Response Listar Usuarios Api Admin Usuarios Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Todas las cuentas del sistema",
+        "tags": [
+          "Administración"
+        ]
+      },
+      "post": {
+        "operationId": "crear_usuario_api_admin_usuarios_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsuarioNuevo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Crea una cuenta (médico o administrador)",
+        "tags": [
+          "Administración"
+        ]
+      }
+    },
+    "/api/admin/usuarios/{usuario_id}": {
+      "patch": {
+        "operationId": "administrar_usuario_api_admin_usuarios__usuario_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "usuario_id",
+            "required": true,
+            "schema": {
+              "title": "Usuario Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsuarioAdminUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Edita cualquier cuenta: datos, rol, activa/desactiva o pone una contraseña temporal",
+        "tags": [
+          "Administración"
+        ]
+      }
+    },
     "/api/auth/login": {
       "post": {
         "operationId": "login_api_auth_login_post",
@@ -3563,6 +4038,64 @@
           }
         ],
         "summary": "El médico entrega la tablet al paciente",
+        "tags": [
+          "Modo captura"
+        ]
+      }
+    },
+    "/api/captura/sesiones/{sesion_id}/antecedentes": {
+      "put": {
+        "description": "Guarda en la historia clínica solo las secciones enviadas. Si el paciente aún no tiene historia, la crea\na nombre del médico que entregó la tablet; el médico completa la exploración y el diagnóstico después.",
+        "operationId": "guardar_antecedentes_captura_api_captura_sesiones__sesion_id__antecedentes_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sesion_id",
+            "required": true,
+            "schema": {
+              "title": "Sesion Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AntecedentesCapturaIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoriaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "El paciente contesta sus antecedentes (paso 2 de la ficha)",
         "tags": [
           "Modo captura"
         ]
@@ -4710,6 +5243,52 @@
         ]
       }
     },
+    "/api/pacientes/{paciente_id}/historia-clinica/pdf": {
+      "get": {
+        "operationId": "descargar_historia_pdf_api_pacientes__paciente_id__historia_clinica_pdf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paciente_id",
+            "required": true,
+            "schema": {
+              "title": "Paciente Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Sin historia clínica"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Historia clínica en PDF con el formato en papel (Hoja 1 y Hoja 2)",
+        "tags": [
+          "Expediente clínico"
+        ]
+      }
+    },
     "/api/pacientes/{paciente_id}/notas": {
       "get": {
         "operationId": "listar_notas_api_pacientes__paciente_id__notas_get",
@@ -5094,7 +5673,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Edita tu propio perfil. Para cambiar la contraseña pide la actual (403 si no coincide)",
+        "summary": "Edita tu propia cuenta. Cambiar el correo o la contraseña pide la actual (403 si no coincide)",
         "tags": [
           "Usuarios"
         ]

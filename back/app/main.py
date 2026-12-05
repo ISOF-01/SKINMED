@@ -25,6 +25,7 @@ app.add_middleware(CORSMiddleware, allow_origins=origenes, allow_methods=["*"], 
 PREFIJO = os.getenv("API_PREFIX", "/api")
 for modulo in (auth, usuarios, pacientes, clinico, archivos, citas, captura):
     app.include_router(modulo.router, prefix=PREFIJO)
+app.include_router(usuarios.admin, prefix=PREFIJO)
 
 
 @app.exception_handler(IntegrityError)
