@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ImagePlus, Loader2, Maximize2, Minimize2 } from 'lucide-react'
+import { Check, ImagePlus, Loader2, Maximize2, Minimize2, SwitchCamera } from 'lucide-react'
 import type { Angulo } from '@/features/fotos/tipos'
 import { ANGULOS } from '@/features/fotos/tipos'
 import { capturarVideo, comprimirArchivo } from '@/features/fotos/imagen'
@@ -37,6 +37,9 @@ export function Camara({
   // Cámara frontal (o webcam de laptop): la vista previa va en espejo, como en la app de cámara.
   // La foto se guarda sin invertir para que el lado derecho del paciente siga siendo el derecho.
   const [espejo, setEspejo] = useState(false)
+  // Trasera (la de la tablet) o delantera. El botón para cambiar solo aparece si hay más de una cámara.
+  const [lado, setLado] = useState<'environment' | 'user'>('environment')
+  const [variasCamaras, setVariasCamaras] = useState(false)
   const actual = ANGULOS.findIndex((a) => a.valor === angulo)
   // Pantalla completa: solo la cámara, como en la app de cámara (sin menú, encabezado ni panel lateral).
   const [completa, setCompleta] = useState(false)
@@ -68,22 +71,32 @@ export function Camara({
       setEstado('sin-camara')
       return
     }
-    navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false })
-      .then((s) => {
+    setEstado('iniciando')
+    const pedir = (facingMode: ConstrainDOMString) =>
+      navigator.mediaDevices.getUserMedia({
+        video: { facingMode, width: { ideal: 1920 }, height: { ideal: 1440 } },
+        audio: false,
+      })
+    // Primero la cámara pedida exactamente; si no existe (p. ej. una laptop sin cámara trasera), la que haya.
+    pedir({ exact: lado })
+      .catch(() => pedir({ ideal: lado }))
+      .then(async (s) => {
         if (!vivo) return s.getTracks().forEach((t) => t.stop())
         stream = s
         if (videoRef.current) videoRef.current.srcObject = s
-        // Las webcams de laptop no informan facingMode: también son frontales.
+        // Las webcams de laptop no informan facingMode: también son delanteras.
         setEspejo(s.getVideoTracks()[0]?.getSettings().facingMode !== 'environment')
         setEstado('lista')
+        // Con el permiso ya dado, el navegador lista todas las cámaras.
+        const dispositivos = await navigator.mediaDevices.enumerateDevices().catch(() => [])
+        if (vivo) setVariasCamaras(dispositivos.filter((d) => d.kind === 'videoinput').length > 1)
       })
       .catch(() => vivo && setEstado('sin-camara'))
     return () => {
       vivo = false
       stream?.getTracks().forEach((t) => t.stop())
     }
-  }, [])
+  }, [lado])
 
   async function procesar(obtener: () => Promise<Blob>) {
     setProcesando(true)
@@ -111,6 +124,19 @@ export function Camara({
         completa ? 'size-20 ring-4 ring-blanco/30' : 'size-14',
       )}
     />
+  )
+  const cambiarCamara = variasCamaras && (
+    <Button
+      variant="icon"
+      size="icon"
+      onClick={() => setLado((l) => (l === 'environment' ? 'user' : 'environment'))}
+      disabled={estado === 'iniciando' || procesando}
+      aria-label={lado === 'environment' ? 'Usar la cámara delantera' : 'Usar la cámara trasera'}
+      title={lado === 'environment' ? 'Usar la cámara delantera' : 'Usar la cámara trasera'}
+      className={cn(completa && 'border-blanco/40 bg-blanco/10 text-blanco hover:bg-blanco/20')}
+    >
+      <SwitchCamera aria-hidden />
+    </Button>
   )
   const elegirArchivo = estado === 'lista' && (
     <Button
@@ -182,7 +208,7 @@ export function Camara({
           <p className={cn('absolute inset-x-0 bottom-4 px-4 text-center drop-shadow', completa ? 'text-base' : 'text-sm')}>
             {estado === 'sin-camara'
               ? 'Cámara no disponible aquí. Toca el botón para tomar o elegir la foto.'
-              : ANGULOS[actual].indicacion}
+              : indicacion(ANGULOS[actual].indicacion, espejo)}
           </p>
           {estado === 'iniciando' && (
             <Loader2 className="absolute left-1/2 top-1/2 size-8 -translate-x-1/2 -translate-y-1/2 animate-spin" aria-label="Abriendo cámara" />
@@ -224,10 +250,14 @@ export function Camara({
         {completa ? (
           <>
             {disparador}
-            <div className="flex justify-end">{elegirArchivo}</div>
+            <div className="flex justify-end gap-2">
+              {cambiarCamara}
+              {elegirArchivo}
+            </div>
           </>
         ) : (
           <div className="flex items-center gap-2">
+            {cambiarCamara}
             {elegirArchivo}
             {disparador}
           </div>
@@ -247,4 +277,16 @@ export function Camara({
       </footer>
     </section>
   )
+}
+
+/**
+ * La flecha de la indicación apunta hacia donde se ve girar al paciente en la vista previa: con la
+ * cámara delantera la vista va en espejo y la flecha se invierte. El texto ("a su izquierda") no
+ * cambia porque habla del lado del paciente, y la foto siempre se guarda sin invertir.
+ */
+function indicacion(texto: string, espejo: boolean): string {
+  if (!espejo) return texto
+  if (texto.endsWith(' →')) return `← ${texto.slice(0, -2)}`
+  if (texto.startsWith('← ')) return `${texto.slice(2)} →`
+  return texto
 }
