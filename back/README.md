@@ -18,15 +18,29 @@ FastAPI + PostgreSQL + SQLAlchemy 2.0. Base de datos: Gustavo Zavala, Eduardo Pe
 | `tests/` | `test_schema.py` (base), `test_api.py` (API), `test_storage.py` (bucket) y `bd.py` (conexión de las pruebas) |
 
 ## Ponerlo a funcionar
+Funciona con **pip** o con **[uv](https://docs.astral.sh/uv/)**, el que tengas. Con uv no hay que instalar nada a mano: `uv run` crea el `.venv` e instala lo de `pyproject.toml` la primera vez; con pip las dependencias vienen de `requirements.txt` (de preferencia dentro de un entorno virtual).
+
+**1. Configuración (igual para los dos):**
+```bash
+# PowerShell: copia .env.example a .env y configura DATABASE_URL con tu URL de Neon.
+Copy-Item .env.example .env         # Linux/macOS: cp .env.example .env
+set SECRET_KEY=una-clave-larga-y-aleatoria
+```
+
+**2. Dependencias, base y servidor**, con pip:
 ```bash
 pip install -r requirements.txt
-# PowerShell: copia .env.example a .env y configura DATABASE_URL con tu URL de Neon.
-Copy-Item .env.example .env
-set SECRET_KEY=una-clave-larga-y-aleatoria
 alembic upgrade head                # crea las tablas en la base de DATABASE_URL
 # opcional, solo desarrollo: datos de prueba con  psql "<tu URL>" -f db/seed.sql
 python -m app.seed_passwords        # solo desarrollo: contraseña skinmed123 para los usuarios del seed
-python -m uvicorn app.main:app --reload
+fastapi dev                         # o: python -m uvicorn app.main:app --reload
+```
+
+o con uv (los mismos pasos, con `uv run` delante):
+```bash
+uv run alembic upgrade head
+uv run python -m app.seed_passwords # solo desarrollo
+uv run fastapi dev
 ```
 Todas las rutas cuelgan de `/api` (ej. `POST /api/auth/login`; se cambia con `API_PREFIX`). Abre `http://localhost:8000/docs`: ahí se prueba cada endpoint (botón **Authorize**, pega el token que devuelve `/auth/login`).
 
@@ -55,7 +69,7 @@ neon link --project-id purple-brook-58364611 --branch production
 
 ## Pruebas
 ```bash
-python -m pytest tests          # necesita PostgreSQL con conexión directa (sin pooler)
+python -m pytest tests          # con uv: uv run pytest tests. Necesita PostgreSQL con conexión directa (sin pooler)
 ```
 Crean y borran sus propios esquemas (`skinmed_test`, `skinmed_api_test`); no tocan tus datos.
 

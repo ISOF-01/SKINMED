@@ -1,0 +1,24 @@
+[project]
+name = "skinmed-back"
+version = "0.1.0"
+description = "API de SKINMED (FastAPI + PostgreSQL)"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi[standard]",
+    "uvicorn[standard]",
+    "sqlalchemy>=2.0",
+    "python-dotenv",
+    "psycopg[binary]>=3.1",
+    "python-multipart",
+    "PyJWT",
+    "bcrypt",
+    "tzdata",
+    "alembic",
+    "boto3",
+]
+
+[dependency-groups]
+dev = ["pytest", "httpx"]
+
+[tool.uv]
+package = false
