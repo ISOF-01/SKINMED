@@ -346,7 +346,8 @@ export function SeccionGineco({
   const grande = tamano === 'grande' ? 'h-14 text-base' : undefined
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {/* Se acomoda según el ancho: en la columna de la tablet no caben los tres en un renglón. */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-4">
         <Field label="Última menstruación">
           <Input
             type="date"
