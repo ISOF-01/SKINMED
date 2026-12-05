@@ -1,6 +1,8 @@
-import { Link, Outlet, useLocation } from 'react-router'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { Calendar, House, List, Lock, UserRound, type LucideIcon } from 'lucide-react'
-import { expedienteApi } from '@/features/expediente/api'
+import { backend } from '@/lib/backend'
+import { sesion } from '@/lib/sesion'
+import { borrarTodosLosBorradores } from '@/features/expediente/borrador'
 import { useAsync } from '@/lib/useAsync'
 import { cn } from '@/lib/utils'
 
@@ -8,7 +10,7 @@ type Seccion = 'inicio' | 'pacientes' | 'citas' | 'bitacora'
 
 /**
  * Especialidad que se muestra bajo el nombre del médico.
- * Texto fijo mientras el backend no la mande en GET /usuarios/me.
+ * Texto fijo: el backend no la guarda (GET /auth/me no la manda).
  */
 const ESPECIALIDAD = 'Dermatología'
 
@@ -53,7 +55,8 @@ const itemCls = (activo: boolean) =>
 export function Layout() {
   const { pathname } = useLocation()
   const activa = seccionActiva(pathname)
-  const medico = useAsync(() => expedienteApi.medicoActual(), [])
+  const navigate = useNavigate()
+  const medico = useAsync(() => backend.auth.yo(), [])
 
   return (
     <div className="app">
@@ -87,11 +90,19 @@ export function Layout() {
               <p className="text-xs text-gris-300">{ESPECIALIDAD}</p>
             </div>
           </div>
-          {/* Figma: "Bloquear" al pie, para cuando el médico deja la tablet. Por ahora regresa al inicio de sesión. */}
-          <Link to="/login" className={itemCls(false)}>
+          {/* Figma: "Bloquear" al pie, para cuando el médico deja la tablet. Cierra la sesión. */}
+          <button
+            type="button"
+            onClick={() => {
+              sesion.cerrar()
+              borrarTodosLosBorradores()
+              navigate('/login', { replace: true })
+            }}
+            className={cn(itemCls(false), 'cursor-pointer border-0 bg-transparent text-blanco')}
+          >
             <Lock className="size-6 shrink-0 xl:size-5" aria-hidden />
             Bloquear
-          </Link>
+          </button>
         </div>
       </nav>
       <main className="contenido min-w-0">

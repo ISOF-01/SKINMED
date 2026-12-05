@@ -15,6 +15,13 @@ import { Miniatura } from './Miniatura'
 export const fotosEnOrden = (s: SesionFoto): Fotografia[] =>
   ANGULOS.map((a) => s.fotografias.find((f) => f.angulo === a.valor)).filter((f): f is Fotografia => Boolean(f))
 
+/** Unidades como las guarda el backend (Nueva consulta) → texto corto. */
+const UNIDAD: Record<string, string> = { U: 'U', ml: 'ml', sesion: 'sesión', sesiones: 'sesiones' }
+
+/** Comparación (pantalla de Mirtha) con el antes y la última revaloración ya elegidos, de frente. */
+export const enlaceComparar = (pacienteId: number, antesId: number, despuesId: number) =>
+  `/pacientes/${pacienteId}/fotos/comparar?angulo=frente&antes=${antesId}&despues=${despuesId}`
+
 const enlace = '-mr-2 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-azul-600 hover:underline'
 
 /** Etiqueta del estado de la revaloración de un procedimiento */
@@ -109,7 +116,8 @@ export function ProcedimientoCard({
           <span className="block font-display text-lg font-semibold">{grupo.titulo}</span>
           {consulta ? (
             <span className="block truncate text-sm text-gris-500">
-              <span className="font-mono">{formatFecha(consulta.fecha_hora)}</span> · {consulta.motivo}
+              <span className="font-mono">{formatFecha(consulta.fecha)}</span>
+              {consulta.diagnostico && <> · {consulta.diagnostico}</>}
             </span>
           ) : (
             <span className="block text-sm text-gris-500">{revaloraciones.length} sesiones sin consulta ligada</span>
@@ -130,6 +138,20 @@ export function ProcedimientoCard({
         <BadgeRevaloracion grupo={grupo} />
       </div>
       <div className="mt-4 flex flex-col gap-5">
+        {consulta && consulta.procedimientos.length > 0 && (
+          <ul aria-label="Procedimientos aplicados" className="flex flex-col gap-2">
+            {consulta.procedimientos.map((p) => (
+              <li key={p.id} className="rounded-md bg-gris-50 px-3 py-2 text-sm">
+                <span className="font-semibold">{p.producto}</span>
+                <span className="text-gris-700">
+                  {' '}
+                  · {p.zona} · <span className="font-mono">{p.cantidad} {UNIDAD[p.unidad] ?? p.unidad}</span>
+                </span>
+                {p.observaciones && <span className="block text-gris-500">{p.observaciones}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
         {consulta &&
           (antes ? (
             <Etapa
@@ -148,7 +170,7 @@ export function ProcedimientoCard({
             titulo={consulta ? (i === 0 ? 'Revaloración' : `Seguimiento ${i + 1}`) : 'Sesión'}
             detalle={
               consulta
-                ? `${formatFecha(s.fecha)} · ${Math.round((Date.parse(s.fecha) - Date.parse(consulta.fecha_hora)) / 86_400_000)} días después`
+                ? `${formatFecha(s.fecha)} · ${Math.round((Date.parse(s.fecha) - Date.parse(consulta.fecha)) / 86_400_000)} días después`
                 : `${formatFecha(s.fecha)} ${formatHora(s.fecha)}`
             }
             sesion={s}
@@ -186,7 +208,7 @@ export function ProcedimientoCard({
           Folio <span className="font-mono">{folio}</span>
         </p>
         {antes && ultima && (
-          <Link to={`/pacientes/${pacienteId}/fotos/comparar?antes=${antes.id}&despues=${ultima.id}`} className={enlace}>
+          <Link to={enlaceComparar(pacienteId, antes.id, ultima.id)} className={enlace}>
             Comparar antes y después
           </Link>
         )}

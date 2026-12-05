@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
-import { USA_MOCK } from '../api'
+import { useBloquearAtras } from '@/features/captura/sesionCaptura'
 
 /** Marco del modo paciente: pantalla completa, sin menú; encabezado y botones siempre visibles. */
 export function PantallaPaciente({ paso, children, acciones }: { paso: string; children: ReactNode; acciones: ReactNode }) {
+  // El paciente tiene la tablet: "Atrás" no debe regresar al expediente (issue #28).
+  useBloquearAtras()
   return (
     <div className="flex h-dvh flex-col bg-gris-50">
       <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-gris-100 bg-blanco px-6">
@@ -10,7 +12,6 @@ export function PantallaPaciente({ paso, children, acciones }: { paso: string; c
           SKIN<span className="text-rosa-700">MED</span>
         </span>
         <span className="text-sm text-gris-700">
-          {USA_MOCK && <span className="mr-3 rounded-full bg-aviso-bg px-2.5 py-0.5 text-xs text-aviso">Datos de prueba</span>}
           {paso}
         </span>
       </header>

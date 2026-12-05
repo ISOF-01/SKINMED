@@ -1,30 +1,21 @@
-import { api, ApiError } from '@/lib/api'
-import type { Paciente, PacienteInput } from './tipos'
-import * as mock from './mock'
+import { backend } from '@/lib/backend'
+import type { PacienteIn } from '@/lib/esquemas'
 
-const USA_MOCK = import.meta.env.VITE_USAR_MOCK === 'true'
+export { mensajeDeError } from '@/lib/api'
 
 export const pacientesApi = {
-  listar: async () => {
-    if (USA_MOCK) return mock.listar()
-    const [activos, dadosDeAlta] = await Promise.all([
-      api.get<Paciente[]>('/pacientes?activo=true&limit=200&offset=0'),
-      api.get<Paciente[]>('/pacientes?activo=false&limit=200&offset=0'),
+  /** Búsqueda y paginación en el backend: q busca en nombre, apellidos o folio. */
+  /**
+   * Con filtros: búsqueda y paginación en el backend (q busca en nombre, apellidos o folio).
+   * Sin filtros: activos y dados de baja juntos (máximo 200 de cada uno), p. ej. para la Bitácora.
+   */
+  listar: async (filtros?: { q?: string; activo: boolean; limit: number; offset: number }) => {
+    if (filtros) return backend.pacientes.listar(filtros)
+    const [activos, dadosDeBaja] = await Promise.all([
+      backend.pacientes.listar({ activo: true, limit: 200 }),
+      backend.pacientes.listar({ activo: false, limit: 200 }),
     ])
-    return [...activos, ...dadosDeAlta]
+    return [...activos, ...dadosDeBaja]
   },
-  crear: (datos: PacienteInput) =>
-    USA_MOCK ? mock.crear(datos) : api.post<Paciente>('/pacientes', datos),
-}
-
-export function mensajeDeError(err: unknown, porDefecto: string): string {
-  if (!(err instanceof ApiError)) return porDefecto
-  try {
-    const cuerpo = JSON.parse(err.message) as { detail?: unknown }
-    if (typeof cuerpo.detail === 'string') return cuerpo.detail
-    if (Array.isArray(cuerpo.detail)) return 'Revisa los campos marcados.'
-  } catch {
-    // El servidor puede responder texto plano.
-  }
-  return err.message || porDefecto
+  crear: (datos: PacienteIn) => backend.pacientes.crear(datos),
 }

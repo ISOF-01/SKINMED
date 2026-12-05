@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { Plus, X } from 'lucide-react'
 import { expedienteApi, mensajeDeError } from '@/features/expediente/api'
 import { useAsync } from '@/lib/useAsync'
@@ -14,16 +14,18 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Field } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { parseDecimal, sumarDias } from '@/lib/utils'
+import { formatFecha, parseDecimal, sumarDias } from '@/lib/utils'
 import { borrarBorrador, guardarBorrador, leerBorrador } from '@/features/expediente/borrador'
 import { errorDeRango } from '@/features/expediente/rangos'
-import type { Consentimiento, ConsultaInput, TipoProcedimiento, Unidad } from '@/features/expediente/tipos'
+import { TRATAMIENTO } from '@/features/consentimientos/cartas'
+import type { Consentimiento, NotaIn } from '@/lib/esquemas'
+import type { TipoProcedimiento, Unidad } from '@/features/expediente/tipos'
 
 const CATALOGO: Record<TipoProcedimiento, { nombre: string; unidad: Unidad }> = {
-  botox: { nombre: 'Toxina botulínica', unidad: 'U' },
-  relleno: { nombre: 'Ácido hialurónico', unidad: 'ml' },
-  laser: { nombre: 'Láser fraccionado', unidad: 'sesion' },
-  otro: { nombre: 'Otro', unidad: 'sesion' },
+  botox: { nombre: TRATAMIENTO.botox, unidad: 'U' },
+  relleno: { nombre: TRATAMIENTO.relleno, unidad: 'ml' },
+  laser: { nombre: TRATAMIENTO.laser, unidad: 'sesion' },
+  otro: { nombre: TRATAMIENTO.otro, unidad: 'sesion' },
 }
 
 interface FilaProc {
@@ -38,7 +40,6 @@ const selectCls =
   'h-11 w-full rounded-md border border-gris-300 bg-blanco px-3 text-sm focus:border-azul-600 focus:outline-none focus:ring-2 focus:ring-azul-100'
 
 interface Borrador {
-  motivo: string
   signos: { ta: string; fc: string; peso: string; temp: string }
   texto: string
   diagnostico: string
@@ -55,12 +56,14 @@ const SIGNOS_NUM = [
 
 export function NuevaConsultaPage() {
   const id = Number(useParams().id)
+  // ?corrige=<id>: la consulta es una corrección de esa nota (las notas no se editan, NOM-004).
+  const corrigeId = Number(useSearchParams()[0].get('corrige')) || null
   const navigate = useNavigate()
   const datos = useAsync(
     () =>
       Promise.all([
         expedienteApi.paciente(id),
-        expedienteApi.consultas(id, 1),
+        expedienteApi.consultas(id),
         expedienteApi.consentimientos(id),
         expedienteApi.medicoActual(),
       ]),
@@ -70,15 +73,17 @@ export function NuevaConsultaPage() {
   const ahora = useMemo(() => new Date(), [])
   const [borrador] = useState(() => leerBorrador<Borrador>(id))
   const [conBorrador, setConBorrador] = useState(borrador !== null)
-  const [motivo, setMotivo] = useState(borrador?.motivo ?? '')
   const [signos, setSignos] = useState(borrador?.signos ?? { ta: '', fc: '', peso: '', temp: '' })
   const [texto, setTexto] = useState(borrador?.texto ?? '')
   const [diagnostico, setDiagnostico] = useState(borrador?.diagnostico ?? '')
   const [indicaciones, setIndicaciones] = useState(borrador?.indicaciones ?? '')
   const [procs, setProcs] = useState<FilaProc[]>(
-    borrador?.procs ?? [{ key: 1, tipo: 'botox', zona: '', producto: '', cantidad: '' }],
+    borrador?.procs ?? (corrigeId ? [] : [{ key: 1, tipo: 'botox', zona: '', producto: '', cantidad: '' }]),
   )
-  const [revaloracion, setRevaloracion] = useState(borrador?.revaloracion ?? sumarDias(ahora, 15))
+  // Una corrección no programa revaloración salvo que se elija una fecha.
+  const [revaloracion, setRevaloracion] = useState(
+    borrador?.revaloracion ?? (corrigeId ? '' : sumarDias(ahora, 15)),
+  )
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [intentado, setIntentado] = useState(false)
@@ -87,15 +92,19 @@ export function NuevaConsultaPage() {
   // para que al salir y volver otra vez no reaparezca una versión anterior.
   useEffect(() => {
     if (conBorrador)
-      guardarBorrador<Borrador>(id, { motivo, signos, texto, diagnostico, indicaciones, procs, revaloracion })
-  }, [conBorrador, id, motivo, signos, texto, diagnostico, indicaciones, procs, revaloracion])
+      guardarBorrador<Borrador>(id, { signos, texto, diagnostico, indicaciones, procs, revaloracion })
+  }, [conBorrador, id, signos, texto, diagnostico, indicaciones, procs, revaloracion])
 
   if (datos.status === 'loading') return <Cargando />
   if (datos.status === 'error') return <ErrorCarga error={datos.error} onReintentar={datos.recargar} />
   const [paciente, anteriores, consentimientos, medico] = datos.data
+  // Solo se liga a una nota de este mismo paciente (el backend también lo valida).
+  const original = corrigeId ? anteriores.find((n) => n.id === corrigeId) : undefined
+  const titulo = original ? 'Registrar corrección' : 'Nueva consulta'
 
+  // El consentimiento se guarda con el mismo nombre de tratamiento (consentimientos/cartas.ts: TRATAMIENTO).
   const consentimientoDe = (tipo: TipoProcedimiento): Consentimiento | undefined =>
-    consentimientos.find((c) => c.tratamiento === tipo)
+    consentimientos.find((c) => c.tipo === 'tratamiento' && c.tratamiento === TRATAMIENTO[tipo])
 
   const actualizar = (key: number, cambio: Partial<FilaProc>) =>
     setProcs((ps) => ps.map((p) => (p.key === key ? { ...p, ...cambio } : p)))
@@ -105,20 +114,16 @@ export function NuevaConsultaPage() {
   const errorSigno = (s: (typeof SIGNOS_NUM)[number]) => errorDeRango(s.rango, signos[s.clave])
   const signosInvalidos = SIGNOS_NUM.filter((s) => errorSigno(s) !== null)
   const valido =
-    motivo.trim() !== '' &&
-    texto.trim() !== '' &&
-    !procsIncompletos &&
-    sinConsentimiento.length === 0 &&
-    signosInvalidos.length === 0
+    texto.trim() !== '' && !procsIncompletos && sinConsentimiento.length === 0 && signosInvalidos.length === 0
 
   const irAFirmar = () => {
-    guardarBorrador<Borrador>(id, { motivo, signos, texto, diagnostico, indicaciones, procs, revaloracion })
+    guardarBorrador<Borrador>(id, { signos, texto, diagnostico, indicaciones, procs, revaloracion })
     setConBorrador(true)
     navigate(`/pacientes/${id}/consentimientos`)
   }
   const cancelar = () => {
     borrarBorrador(id)
-    navigate(`/pacientes/${id}`)
+    navigate(original ? `/pacientes/${id}/consultas` : `/pacientes/${id}`)
   }
 
   async function guardar(e: FormEvent) {
@@ -126,38 +131,38 @@ export function NuevaConsultaPage() {
     setIntentado(true)
     if (!valido) return
     const num = parseDecimal
-    const body: ConsultaInput = {
-      motivo: motivo.trim(),
-      nota: {
-        texto: texto.trim(),
-        diagnostico: diagnostico.trim() || null,
-        indicaciones: indicaciones.trim() || null,
-        signos_vitales: {
-          tension_arterial: signos.ta || null,
-          frecuencia_cardiaca: num(signos.fc),
-          peso_kg: num(signos.peso),
-          temperatura_c: num(signos.temp),
-        },
-      },
+    const body: NotaIn = {
+      evolucion: texto.trim(),
+      corrige_nota_id: original?.id ?? null,
+      diagnostico: diagnostico.trim() || null,
+      plan: indicaciones.trim() || null,
+      presion_arterial: signos.ta.trim() || null,
+      frecuencia_cardiaca: num(signos.fc),
+      peso_kg: num(signos.peso),
+      temperatura_c: num(signos.temp),
       procedimientos: procs.map((p) => ({
-        tipo: p.tipo,
-        nombre: CATALOGO[p.tipo].nombre,
         zona: p.zona.trim(),
-        producto: p.producto.trim(),
-        lote: null,
+        producto: CATALOGO[p.tipo].nombre,
         cantidad: parseDecimal(p.cantidad)!,
         unidad: CATALOGO[p.tipo].unidad,
-        observaciones: null,
-        consentimiento_id: consentimientoDe(p.tipo)!.id,
+        // Marca o lote del producto, si se escribió.
+        observaciones: p.producto.trim() || null,
       })),
-      proxima_revaloracion: revaloracion || null,
     }
     setEnviando(true)
     setError(null)
     try {
       await expedienteApi.crearConsulta(id, body)
       borrarBorrador(id)
-      navigate(`/pacientes/${id}`)
+      // La revaloración es una cita de la agenda (a las 10:00 del día elegido, hora local).
+      if (revaloracion) {
+        try {
+          await expedienteApi.programarRevaloracion(id, new Date(`${revaloracion}T10:00:00`).toISOString())
+        } catch {
+          /* la nota ya quedó guardada; la cita se puede programar desde la agenda */
+        }
+      }
+      navigate(original ? `/pacientes/${id}/consultas` : `/pacientes/${id}`)
     } catch (err) {
       setError(mensajeDeError(err, 'No se pudo guardar la nota. Intenta de nuevo.'))
     } finally {
@@ -171,10 +176,10 @@ export function NuevaConsultaPage() {
         items={[
           { label: 'Pacientes', to: '/pacientes' },
           { label: paciente.folio, to: `/pacientes/${id}` },
-          { label: 'Nueva consulta' },
+          { label: titulo },
         ]}
       />
-      <h1 className="mb-5 text-[28px] font-bold">Nueva consulta</h1>
+      <h1 className="mb-5 text-[28px] font-bold">{titulo}</h1>
       <PacienteHeader paciente={paciente} acciones={false} />
 
       <form
@@ -186,6 +191,17 @@ export function NuevaConsultaPage() {
           {borrador && (
             <Callout tipo="info" titulo="Recuperamos lo que llevabas escrito">
               Se guardó al ir a firmar el consentimiento. Revísalo antes de guardar la nota.
+            </Callout>
+          )}
+          {corrigeId && !original && (
+            <Callout tipo="aviso" titulo={`No se encontró la nota #${corrigeId} de este paciente`}>
+              Se guardará como una consulta normal, sin ligarla a otra nota.
+            </Callout>
+          )}
+          {original && (
+            <Callout tipo="aviso" titulo={`Corrección de la nota #${original.id}`}>
+              La nota del {formatFecha(original.fecha)} no se modifica. Esta nota nueva queda ligada a ella y
+              se muestra como su corrección.
             </Callout>
           )}
           <Callout tipo="info" titulo="La nota se guarda una sola vez">
@@ -212,23 +228,15 @@ export function NuevaConsultaPage() {
                 <Input readOnly value={medico.nombre} />
               </Field>
               <Field label="Cédula">
-                <Input readOnly value={medico.cedula_profesional} className="font-mono" />
+                <Input readOnly value={medico.cedula_profesional ?? 'Sin registrar'} className="font-mono" />
               </Field>
             </div>
             <p className="mt-3 text-xs text-gris-500">Se llenan solos con la sesión del médico (NOM-004).</p>
           </Card>
 
           <Card>
-            <CardTitle className="mb-4">Motivo y signos vitales</CardTitle>
-            <Field label="Motivo de consulta" htmlFor="motivo" requerido>
-              <Input
-                id="motivo"
-                value={motivo}
-                onChange={(e) => setMotivo(e.target.value)}
-                invalid={intentado && !motivo.trim()}
-              />
-            </Field>
-            <div className="mt-4 grid grid-cols-2 gap-4 xl:grid-cols-4">
+            <CardTitle className="mb-4">Signos vitales</CardTitle>
+            <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
               <Field label="Tensión arterial">
                 <Input
                   unidad="mmHg"
@@ -288,7 +296,7 @@ export function NuevaConsultaPage() {
               <Field label="Diagnóstico">
                 <Input value={diagnostico} onChange={(e) => setDiagnostico(e.target.value)} />
               </Field>
-              <Field label="Indicaciones">
+              <Field label="Plan e indicaciones">
                 <Input value={indicaciones} onChange={(e) => setIndicaciones(e.target.value)} />
               </Field>
             </div>
@@ -335,7 +343,7 @@ export function NuevaConsultaPage() {
                           invalid={intentado && !p.zona.trim()}
                         />
                       </Field>
-                      <Field label="Producto">
+                      <Field label="Marca o lote">
                         <Input
                           value={p.producto}
                           onChange={(e) => actualizar(p.key, { producto: e.target.value })}
@@ -355,7 +363,6 @@ export function NuevaConsultaPage() {
                         variant="icon"
                         size="icon"
                         aria-label={`Quitar procedimiento ${i + 1}`}
-                        disabled={procs.length === 1}
                         onClick={() => setProcs((ps) => ps.filter((x) => x.key !== p.key))}
                       >
                         <X />
@@ -386,7 +393,7 @@ export function NuevaConsultaPage() {
                   setProcs((ps) => [
                     ...ps,
                     {
-                      key: Math.max(...ps.map((x) => x.key)) + 1,
+                      key: Math.max(0, ...ps.map((x) => x.key)) + 1,
                       tipo: 'relleno',
                       zona: '',
                       producto: '',
@@ -430,9 +437,11 @@ export function NuevaConsultaPage() {
 
         <aside className="flex min-w-0 flex-col gap-6">
           <Card>
-            <CardTitle className="mb-4">Consulta anterior</CardTitle>
-            {anteriores.items[0] ? (
-              <NotaCard consulta={anteriores.items[0]} compacta />
+            <CardTitle className="mb-4">{original ? 'Nota que se corrige' : 'Consulta anterior'}</CardTitle>
+            {original ? (
+              <NotaCard consulta={original} />
+            ) : anteriores[0] ? (
+              <NotaCard consulta={anteriores[0]} compacta />
             ) : (
               <p className="text-sm text-gris-500">Primera consulta.</p>
             )}

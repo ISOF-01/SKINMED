@@ -96,7 +96,7 @@ class PacienteOut(Salida):
     nombre: str
     apellidos: str
     fecha_nacimiento: date | None
-    sexo: str | None
+    sexo: Literal["F", "M", "O"] | None
     telefono: str | None
     correo: str | None
     domicilio: str | None
@@ -204,6 +204,7 @@ class NotaOut(Salida):
 class ConsentimientoIn(BaseModel):
     tipo: Literal["tratamiento", "fotografia"]
     tratamiento: str | None = Field(None, max_length=150)
+    respuesta: Literal["acepta", "rechaza"] | None = Field(None, description="Obligatoria cuando tipo = 'fotografia'")
     texto_carta: str = Field(min_length=1)
     firma_base64: str = Field(min_length=1, description="PNG en base64; acepta el prefijo 'data:image/png;base64,'")
 
@@ -211,6 +212,8 @@ class ConsentimientoIn(BaseModel):
     def _tratamiento_obligatorio(self):
         if self.tipo == "tratamiento" and not self.tratamiento:
             raise ValueError("'tratamiento' es obligatorio cuando tipo = 'tratamiento'")
+        if self.tipo == "fotografia" and self.respuesta is None:
+            raise ValueError("'respuesta' es obligatoria cuando tipo = 'fotografia'")
         return self
 
 
@@ -218,8 +221,10 @@ class ConsentimientoOut(Salida):
     id: int
     paciente_id: int
     medico_id: int
-    tipo: str
+    medico_nombre: str
+    tipo: Literal["tratamiento", "fotografia"]
     tratamiento: str | None
+    respuesta: Literal["acepta", "rechaza"] | None
     texto_carta: str
     fecha_firma: datetime
 
@@ -237,7 +242,7 @@ class SesionFotoIn(BaseModel):
 class FotografiaOut(Salida):
     id: int
     sesion_id: int
-    angulo: str
+    angulo: Literal["frente", "perfil_derecho", "perfil_izquierdo"]
     creado_en: datetime
 
     @computed_field
@@ -292,8 +297,8 @@ class CitaOut(Salida):
     paciente_id: int
     medico_id: int
     fecha_hora: datetime
-    tipo: str
-    estado: str
+    tipo: Literal["consulta", "revaloracion"]
+    estado: Literal["programada", "atendida", "cancelada"]
     recordatorio_enviado: bool
     notas: str | None
 
@@ -303,7 +308,7 @@ class BitacoraOut(Salida):
     id: int
     usuario_id: int
     paciente_id: int | None
-    accion: str
+    accion: Literal["consulta", "alta", "modificacion"]
     tabla: str
     registro_id: int | None
     detalle: dict[str, Any] | None

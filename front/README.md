@@ -11,21 +11,21 @@ npm run dev      # http://localhost:5173 (también accesible desde la tablet en 
 npm run build    # revisa tipos y genera la versión de producción
 ```
 
-`VITE_API_URL` en `.env` apunta al backend (por defecto `http://localhost:3000/api`). Para usar datos de prueba sin backend (pantallas del expediente), pon `VITE_USAR_MOCK=true` en `front/.env` y reinicia `npm run dev`; funciona igual en Windows (PowerShell/cmd), macOS y Linux.
+`VITE_API_URL` en `.env` apunta al backend (por defecto `http://localhost:8000/api`). No hay datos de prueba en el frontend: todas las pantallas usan el backend real. Se trabaja con el **backend y la base de producción**: pídele a **Jorge** los archivos **`.env`** (`front/.env` con la URL del backend en `VITE_API_URL` y, si corres el backend, `back/.env`) y la **cuenta de pruebas del médico**. Los `.env` nunca se suben a git. Como es la base real, usa solo la cuenta de pruebas y pacientes de prueba, y nunca corras `pytest` contra producción.
 
-### Datos de prueba de fotos
+## Mismo esquema que el backend
 
-Con `VITE_USAR_MOCK=true`, el paciente 142 tiene 3 sesiones de fotos con imágenes de prueba (`features/fotos/mock-fotos/`, una por sesión y ángulo: `s{sesión}-{ángulo}.jpg`). Solo se usan en modo mock; con el backend real las fotos vienen del servidor.
+El frontend usa **exactamente** los schemas del backend; no hay tipos escritos a mano ni traducciones:
 
-Para probar la galería con muchos procedimientos, el mock de fotos agrega 7 procedimientos de 2025-2026 a la paciente 142 (en total 9, dos con la revaloración vencida). Ese historial solo existe en `features/fotos/mock.ts`; no aparece en las pantallas del expediente.
+1. El backend exporta su contrato: `back/docs/api/openapi.json` (`cd back && python -m scripts.exportar_openapi`). Una prueba (`back/tests/test_contrato.py`) falla si el archivo no está al día.
+2. El frontend genera los tipos con `npm run esquema` → `src/lib/esquema.d.ts` (no se edita a mano).
+3. `src/lib/esquemas.ts` les da nombre (`Paciente`, `Nota`, `Consentimiento`, `SesionFoto`…) y `src/lib/backend.ts` tiene un método por endpoint (`backend.pacientes.ver(id)`, `backend.notas.crear(id, datos)`…).
 
-La autorización de fotos sale del módulo de consentimientos (una sola fuente). Solo cuenta un **Sí**: un **No**, una respuesta que el servidor no guardó o la falta de firma bloquean la captura. En los datos de prueba de consentimientos la paciente 142 firmó que **no** autoriza, así que la captura empieza bloqueada. Para probar:
+Si a una pantalla le falta un dato, **se agrega en el backend** (schema + endpoint), se exporta el contrato y se corre `npm run esquema`; nunca se inventa en el frontend. La sesión (token JWT) vive en `src/lib/sesion.ts`; un 401 manda al inicio de sesión.
 
-- `/pacientes/142/fotos/captura?escenario=autorizada`: permite tomar fotos sin pasar por la firma de prueba.
-- Flujo completo: en la captura bloqueada toca "Firmar autorización en tablet", responde **Sí** y firma; después regresa con el botón Atrás del navegador (sin recargar, porque los datos de prueba viven en memoria).
-- `/pacientes/142/fotos?escenario=vacio`: paciente sin fotos (estado vacío).
+### Fotos
 
-Con el backend real la captura queda bloqueada hasta que el servidor guarde la respuesta de la autorización (issue #6).
+La autorización de fotos sale del módulo de consentimientos (una sola fuente). Solo cuenta un **Sí**: un **No** o la falta de firma bloquean la captura (el backend también responde 403).
 
 La cámara del navegador solo funciona en `localhost` o con HTTPS. Desde la tablet por IP local (`http://192.168…`) se usa el botón de la cámara, que abre la app de cámara del sistema.
 
@@ -36,7 +36,8 @@ src/
 ├── app/            # rutas y layout general (menú lateral)
 ├── components/     # componentes compartidos (Botón, Campo, Alerta…), igual que en Figma
 ├── features/       # una carpeta por módulo, con sus pantallas
-├── lib/api.ts      # cliente para llamar al backend
+├── lib/backend.ts  # un método por endpoint del backend (lib/api.ts hace las peticiones)
+├── lib/esquemas.ts # tipos del backend (generados en lib/esquema.d.ts con `npm run esquema`)
 └── styles/         # tokens de la guía de estilos y estilos globales
 docs/
 └── manual-usuario/ # manual para el doctor (Pruebas y Apoyo General)

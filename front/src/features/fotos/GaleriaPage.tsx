@@ -1,8 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
-import { Images, Plus, Search } from 'lucide-react'
+import { Columns2, Images, Plus, Search } from 'lucide-react'
 import { expedienteApi } from '@/features/expediente/api'
-import type { TipoProcedimiento } from '@/features/expediente/tipos'
 import { Breadcrumb } from '@/features/expediente/componentes/Breadcrumb'
 import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados'
 import { PacienteHeader } from '@/features/expediente/componentes/PacienteHeader'
@@ -21,7 +20,7 @@ import {
 } from '@/features/fotos/agrupar'
 import type { Angulo, Fotografia } from '@/features/fotos/tipos'
 import { ANGULO_LABEL, ANGULOS } from '@/features/fotos/tipos'
-import { ProcedimientoCard, fotosEnOrden } from '@/features/fotos/componentes/ProcedimientoCard'
+import { ProcedimientoCard, enlaceComparar, fotosEnOrden } from '@/features/fotos/componentes/ProcedimientoCard'
 import { Miniatura } from '@/features/fotos/componentes/Miniatura'
 import { VisorAmpliado } from '@/features/fotos/componentes/VisorAmpliado'
 import { BadgeAutorizacion, motivoBloqueo } from '@/features/fotos/componentes/Autorizacion'
@@ -34,7 +33,6 @@ import { formatFecha } from '@/lib/utils'
 
 type FiltroAngulo = 'todos' | Angulo
 
-const TIPO_LABEL: Record<TipoProcedimiento, string> = { botox: 'Toxina', relleno: 'Relleno', laser: 'Láser', otro: 'Otro' }
 
 /** El buscador aparece solo con muchos procedimientos; con pocos, bastan los filtros. */
 const MINIMO_PARA_BUSCAR = 8
@@ -58,7 +56,7 @@ export function GaleriaPage() {
   const [avisoVisible, setAvisoVisible] = useState(guardada)
   const [angulo, setAngulo] = useState<FiltroAngulo>('todos')
   const [estadoFiltro, setEstadoFiltro] = useState<FiltroEstado>('todos')
-  const [tipo, setTipo] = useState<'todos' | TipoProcedimiento>('todos')
+  const [tipo, setTipo] = useState<string>('todos')
   const [anio, setAnio] = useState<'todos' | number>('todos')
   const [busqueda, setBusqueda] = useState('')
   // null = el médico no ha abierto ni cerrado nada: se muestran el más reciente y los que tienen revaloración vencida.
@@ -72,7 +70,14 @@ export function GaleriaPage() {
   )
   const datos = estado.status === 'ok' ? estado.data : null
 
-  const todos = useMemo(() => (datos ? ordenar(agruparPorProcedimiento(datos[1], datos[3].items)) : []), [datos])
+  const todos = useMemo(() => (datos ? ordenar(agruparPorProcedimiento(datos[1], datos[3])) : []), [datos])
+  // "Comparar antes y después" general: el procedimiento más reciente que ya tiene antes y revaloración.
+  const paraComparar = useMemo(() => {
+    const listos = todos.filter((g) => g.consulta && g.antes && g.revaloraciones.length > 0)
+    listos.sort((a, b) => b.consulta!.fecha.localeCompare(a.consulta!.fecha))
+    const g = listos[0]
+    return g ? enlaceComparar(id, g.antes!.id, g.revaloraciones[g.revaloraciones.length - 1].id) : null
+  }, [todos, id])
   const grupos = useMemo(
     () =>
       todos.filter(
@@ -90,7 +95,7 @@ export function GaleriaPage() {
     const masReciente = todos
       .filter((g) => g.consulta)
       .reduce<GrupoProcedimiento | null>(
-        (m, g) => (!m || g.consulta!.fecha_hora > m.consulta!.fecha_hora ? g : m),
+        (m, g) => (!m || g.consulta!.fecha > m.consulta!.fecha ? g : m),
         null,
       )
     return new Set(todos.filter((g) => g === masReciente || g.revaloracion?.estado === 'vencida').map((g) => g.clave))
@@ -174,11 +179,20 @@ export function GaleriaPage() {
               : `${procedimientos.length} ${procedimientos.length === 1 ? 'procedimiento' : 'procedimientos'} · ${sesiones.length} ${sesiones.length === 1 ? 'sesión' : 'sesiones'} · ${totalFotos} fotos · solo uso clínico`}
           </p>
         </div>
-        <Button asChild>
-          <Link to={`/pacientes/${id}/fotos/captura`}>
-            <Plus aria-hidden /> Tomar fotos
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {paraComparar && (
+            <Button asChild variant="outline">
+              <Link to={paraComparar}>
+                <Columns2 aria-hidden /> Comparar antes y después
+              </Link>
+            </Button>
+          )}
+          <Button asChild>
+            <Link to={`/pacientes/${id}/fotos/captura`}>
+              <Plus aria-hidden /> Tomar fotos
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {vacia ? (
@@ -212,7 +226,7 @@ export function GaleriaPage() {
               {faltan
                 .map(
                   (g) =>
-                    `${g.titulo} del ${formatFecha(g.consulta!.fecha_hora)} (debía ser el ${
+                    `${g.titulo} del ${formatFecha(g.consulta!.fecha)} (debía ser el ${
                       g.revaloracion?.estado === 'vencida' ? formatFecha(g.revaloracion.fecha) : ''
                     })`,
                 )
@@ -243,13 +257,13 @@ export function GaleriaPage() {
                 <select
                   aria-label="Tipo de procedimiento"
                   value={tipo}
-                  onChange={(e) => setTipo(e.target.value as typeof tipo)}
+                  onChange={(e) => setTipo(e.target.value)}
                   className={selectCls}
                 >
-                  <option value="todos">Todos los tipos</option>
+                  <option value="todos">Todos los productos</option>
                   {tipos.map((t) => (
                     <option key={t} value={t}>
-                      {TIPO_LABEL[t]}
+                      {t}
                     </option>
                   ))}
                 </select>

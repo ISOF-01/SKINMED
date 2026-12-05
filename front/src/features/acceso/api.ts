@@ -1,35 +1,12 @@
-import { api, ApiError } from '@/lib/api'
+import { ApiError } from '@/lib/api'
+import { backend } from '@/lib/backend'
+import type { RegistroIn, Usuario } from '@/lib/esquemas'
 
-export interface UsuarioRegistrado {
-  id: number
-  nombre: string
-  correo: string
-  cedula_profesional: string | null
-  activo: boolean
-  creado_en: string
-}
-
-export interface RegistroInput {
-  nombre: string
-  correo: string
-  contraseña: string
-  cedula_profesional?: string
-}
-
-const USA_MOCK = import.meta.env.VITE_USAR_MOCK === 'true'
+export type UsuarioRegistrado = Usuario
+export type RegistroInput = RegistroIn
 
 export const accesoApi = {
-  registrar: (datos: RegistroInput) =>
-    USA_MOCK
-      ? Promise.resolve({
-          id: 1,
-          nombre: datos.nombre,
-          correo: datos.correo,
-          cedula_profesional: datos.cedula_profesional ?? null,
-          activo: true,
-          creado_en: new Date().toISOString(),
-        } satisfies UsuarioRegistrado)
-      : api.post<UsuarioRegistrado>('/auth/registro', datos),
+  registrar: (datos: RegistroIn) => backend.auth.registro(datos),
 }
 
 export function mensajeDeError(error: unknown): string {

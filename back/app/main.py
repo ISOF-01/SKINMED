@@ -5,7 +5,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
+from app import storage
 from app.routers import archivos, auth, citas, clinico, compat, pacientes, usuarios
+
+storage.avisar_configuracion()
 
 app = FastAPI(
     title="SKINMED API",

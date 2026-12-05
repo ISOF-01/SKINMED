@@ -1,4 +1,4 @@
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { expedienteApi } from '@/features/expediente/api'
 import { useAsync } from '@/lib/useAsync'
 import { Breadcrumb } from '@/features/expediente/componentes/Breadcrumb'
@@ -9,10 +9,11 @@ import { NotaCard } from '@/features/expediente/componentes/NotaCard'
 import { UltimasFotos } from '@/features/fotos/componentes/UltimasFotos'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
-import { diasHasta, formatFecha } from '@/lib/utils'
-import type { Consulta, Unidad } from '@/features/expediente/tipos'
+import { diasHasta, fechaLocal, formatFecha, formatHora } from '@/lib/utils'
+import { tituloDe } from '@/features/consentimientos/tipos'
+import type { Nota } from '@/features/expediente/tipos'
 
-const UNIDAD: Record<Unidad, string> = { U: 'U', ml: 'ml', sesion: 'sesión' }
+const UNIDAD: Record<string, string> = { U: 'U', ml: 'ml', sesion: 'sesión' }
 const MESES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC']
 
 /** "hoy", "mañana", "en 12 días", "hace 3 días" */
@@ -28,8 +29,9 @@ export function VistaExpedientePage() {
     () =>
       Promise.all([
         expedienteApi.paciente(id),
-        expedienteApi.consultas(id, 5),
+        expedienteApi.consultas(id),
         expedienteApi.consentimientos(id),
+        expedienteApi.proximaRevaloracion(id),
       ]),
     [id],
   )
@@ -37,11 +39,16 @@ export function VistaExpedientePage() {
   if (estado.status === 'loading') return <Cargando />
   if (estado.status === 'error') return <ErrorCarga error={estado.error} onReintentar={estado.recargar} />
 
-  const [paciente, consultas, consentimientos] = estado.data
-  const ultima: Consulta | undefined = consultas.items[0]
-  const procedimientos = consultas.items.flatMap((c) =>
-    c.procedimientos.map((p) => ({ ...p, fecha: c.fecha_hora })),
-  )
+  const [paciente, consultas, consentimientos, revaloracion] = estado.data
+  const ultima: Nota | undefined = consultas[0]
+  const procedimientos = consultas
+    .slice(0, 5)
+    .flatMap((c) => c.procedimientos.map((p) => ({ ...p, fecha: c.fecha })))
+  // Día local (AAAA-MM-DD) de la revaloración programada en la agenda.
+  const proxima = revaloracion ? fechaLocal(new Date(revaloracion.fecha_hora)) : null
+  const diaSemana = revaloracion
+    ? new Date(revaloracion.fecha_hora).toLocaleDateString('es-MX', { weekday: 'long' })
+    : ''
 
   return (
     <>
@@ -54,7 +61,14 @@ export function VistaExpedientePage() {
           <Card>
             <CardHeader>
               <CardTitle>Última consulta</CardTitle>
-              <span className="text-sm text-gris-500">{consultas.total} en total</span>
+              {consultas.length > 0 && (
+                <Link
+                  to={`/pacientes/${id}/consultas`}
+                  className="text-sm font-semibold text-azul-600 hover:underline"
+                >
+                  Ver todas ({consultas.length})
+                </Link>
+              )}
             </CardHeader>
             {ultima ? (
               <NotaCard consulta={ultima} />
@@ -84,10 +98,10 @@ export function VistaExpedientePage() {
                   {procedimientos.map((p) => (
                     <tr key={p.id} className="border-t border-gris-100">
                       <td className="px-4 py-3 font-mono">{formatFecha(p.fecha)}</td>
-                      <td className="px-4 py-3">{p.nombre}</td>
+                      <td className="px-4 py-3">{p.producto}</td>
                       <td className="px-4 py-3">{p.zona}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-right font-mono">
-                        {p.cantidad} {UNIDAD[p.unidad]}
+                        {p.cantidad} {UNIDAD[p.unidad] ?? p.unidad}
                       </td>
                     </tr>
                   ))}
@@ -100,21 +114,22 @@ export function VistaExpedientePage() {
         <div className="flex min-w-0 flex-col gap-6">
           <Card>
             <CardTitle className="mb-4">Próxima cita</CardTitle>
-            {paciente.proxima_revaloracion ? (
+            {proxima ? (
               <div className="flex items-center gap-4">
                 <div className="w-14 overflow-hidden rounded-md border border-gris-100 text-center">
                   <p className="bg-rosa-700 py-0.5 text-xs font-semibold text-blanco">
-                    {MESES[Number(paciente.proxima_revaloracion.slice(5, 7)) - 1]}
+                    {MESES[Number(proxima.slice(5, 7)) - 1]}
                   </p>
-                  <p className="py-1 font-display text-2xl font-bold">
-                    {paciente.proxima_revaloracion.slice(8, 10)}
-                  </p>
+                  <p className="py-1 font-display text-2xl font-bold">{proxima.slice(8, 10)}</p>
                 </div>
                 <div>
                   <p className="font-display font-semibold">Revaloración</p>
                   <p className="text-sm text-gris-700">
-                    {formatFecha(paciente.proxima_revaloracion)} ·{' '}
-                    {textoDias(diasHasta(paciente.proxima_revaloracion))}
+                    <span className="capitalize">{diaSemana}</span> {formatFecha(proxima)} ·{' '}
+                    <span className="font-mono font-semibold text-rosa-700">
+                      {formatHora(revaloracion!.fecha_hora)}
+                    </span>{' '}
+                    · {textoDias(diasHasta(proxima))}
                   </p>
                 </div>
               </div>
@@ -127,14 +142,21 @@ export function VistaExpedientePage() {
 
           <Card>
             <CardTitle className="mb-2">Consentimientos</CardTitle>
+            {consentimientos.length === 0 && (
+              <p className="text-sm text-gris-500">Sin consentimientos firmados.</p>
+            )}
             <ul>
               {consentimientos.map((c) => (
                 <li
                   key={c.id}
                   className="flex items-center justify-between border-b border-gris-100 py-3 text-sm last:border-0"
                 >
-                  {c.nombre}
-                  <Badge variant="exito">Firmado</Badge>
+                  {tituloDe(c)}
+                  {c.respuesta === 'rechaza' ? (
+                    <Badge variant="aviso">No autorizó</Badge>
+                  ) : (
+                    <Badge variant="exito">Firmado</Badge>
+                  )}
                 </li>
               ))}
             </ul>
