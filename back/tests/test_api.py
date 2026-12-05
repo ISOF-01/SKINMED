@@ -310,6 +310,18 @@ def test_pdf_del_consentimiento(client, auth):
     assert client.get(c["pdf_url"]).status_code == 401
 
 
+def test_firma_de_la_ficha(client, auth):
+    """Paso 3 del modo captura: el paciente firma que su ficha es verdadera; no lleva tratamiento ni respuesta."""
+    r = client.post("/pacientes/2/consentimientos", headers=auth, json={
+        "tipo": "ficha", "texto_carta": "Declaro que la información de mi ficha es verdadera.", "firma_base64": _png_real()})
+    assert r.status_code == 201, r.text
+    assert r.json()["tipo"] == "ficha" and r.json()["tratamiento"] is None
+    assert client.get(r.json()["pdf_url"], headers=auth).content.startswith(b"%PDF")
+    # una carta de tratamiento sigue exigiendo el tratamiento
+    assert client.post("/pacientes/2/consentimientos", headers=auth, json={
+        "tipo": "tratamiento", "texto_carta": "x", "firma_base64": _png_real()}).status_code == 422
+
+
 def test_pdf_sigue_la_plantilla_del_consultorio():
     """Logo de la carta en papel y el texto de la pantalla de firma con su título en negritas."""
     from types import SimpleNamespace

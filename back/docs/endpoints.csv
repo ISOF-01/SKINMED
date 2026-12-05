@@ -20,7 +20,7 @@
 /pacientes/{id}/notas,POST,Nueva consulta con procedimientos (no se edita),"{ motivo, evolucion, signos?, diagnostico?, plan?, corrige_nota_id?, procedimientos[] } + token",Hecho,Nueva consulta y procedimientos,Alta
 /notas/{id},GET,Detalle de una nota,id + token,Hecho,Vista del expediente,Alta
 /pacientes/{id}/consentimientos,GET,Consentimientos firmados del paciente,id + token,Hecho,Consentimientos firmados,Alta
-/pacientes/{id}/consentimientos,POST,Registra consentimiento firmado,"{ tipo, tratamiento?, respuesta (obligatoria en fotografia), texto_carta, firma_base64, lugar?, testigo1_nombre?, testigo1_firma_base64?, testigo2_nombre?, testigo2_firma_base64? } + token",Hecho,"Consentimiento informado con firma, Autorización de fotografías",Alta
+/pacientes/{id}/consentimientos,POST,Registra consentimiento firmado,"{ tipo, tratamiento?, respuesta (obligatoria en fotografia), texto_carta, firma_base64, lugar?, testigo1_nombre?, testigo1_firma_base64?, testigo2_nombre?, testigo2_firma_base64? } + token",Hecho,"Consentimiento informado con firma, Autorización de fotografías, Ficha · Paso 3 (tipo ficha)",Alta
 /consentimientos/{id}/firma,GET,Imagen PNG de la firma,id + token,Hecho,Consentimientos firmados,Alta
 /consentimientos/{id}/testigos/{n}/firma,GET,Imagen PNG de la firma de un testigo (n = 1 o 2),id + n + token,Hecho,Consentimientos firmados,Media
 /consentimientos/{id}/pdf,GET,Carta firmada en PDF,id + token,Hecho,Consentimientos firmados,Media

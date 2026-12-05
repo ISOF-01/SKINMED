@@ -132,7 +132,7 @@ class Consentimiento(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     paciente_id: Mapped[int] = mapped_column(ForeignKey("pacientes.id"))
     medico_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
-    tipo: Mapped[str]  # 'tratamiento' | 'fotografia'
+    tipo: Mapped[str]  # 'tratamiento' | 'fotografia' | 'ficha'
     tratamiento: Mapped[str | None]
     respuesta: Mapped[str | None]  # 'acepta' | 'rechaza'; obligatoria en fotografías
     texto_carta: Mapped[str]
