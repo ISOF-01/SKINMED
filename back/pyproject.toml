@@ -16,6 +16,7 @@ dependencies = [
     "alembic",
     "boto3",
     "fpdf2>=2.9.0",
+    "pypdf>=7.2.0",
 ]
 
 [dependency-groups]

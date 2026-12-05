@@ -84,6 +84,8 @@ export const backend = {
       api.post<HistoriaClinica>(`/pacientes/${pacienteId}/historia-clinica`, datos),
     editar: (pacienteId: number, datos: HistoriaIn) =>
       api.patch<HistoriaClinica>(`/pacientes/${pacienteId}/historia-clinica`, datos),
+    /** Las dos hojas del formato en papel, llenas con lo guardado. */
+    pdf: (pacienteId: number) => api.blob(`/pacientes/${pacienteId}/historia-clinica/pdf`),
   },
 
   notas: {

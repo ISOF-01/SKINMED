@@ -483,3 +483,22 @@ def test_bitacora_registra_consultas_y_cambios(client, auth):
 
 def test_salud(client):
     assert client.get("/salud").json() == {"estado": "ok"}
+
+
+def test_historia_clinica_pdf(client, auth):
+    import io
+
+    from pypdf import PdfReader
+
+    r = client.get("/pacientes/1/historia-clinica/pdf", headers=auth)
+    assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
+    assert 'filename="historia-clinica-PAC-000001.pdf"' in r.headers["content-disposition"]
+    hojas = PdfReader(io.BytesIO(r.content)).pages
+    assert len(hojas) == 2
+    hoja1, hoja2 = (" ".join(p.extract_text().split()) for p in hojas)
+    assert "PAC-000001" in hoja1 and "María López García" in hoja1 and "Rinoplastia, 2019" in hoja1
+    assert "Diabetes: tipo 2" in hoja1  # detalle del renglón, en Observaciones
+    assert "Ruidos cardiacos rítmicos" in hoja2 and "Diagnóstico:" in hoja2
+    assert any(f["detalle"] == {"pdf": True} for f in client.get("/bitacora", headers=auth, params={"paciente_id": 1}).json())
+    # Paciente sin historia clínica
+    assert client.get("/pacientes/4/historia-clinica/pdf", headers=auth).status_code == 404
