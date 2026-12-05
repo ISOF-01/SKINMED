@@ -77,51 +77,6 @@
         "title": "BitacoraOut",
         "type": "object"
       },
-      "Body_crear_sesion_con_fotos_api_pacientes__paciente_id__sesiones_fotos_post": {
-        "properties": {
-          "frente": {
-            "anyOf": [
-              {
-                "contentMediaType": "application/octet-stream",
-                "format": "binary",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Frente"
-          },
-          "perfil_derecho": {
-            "anyOf": [
-              {
-                "contentMediaType": "application/octet-stream",
-                "format": "binary",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Perfil Derecho"
-          },
-          "perfil_izquierdo": {
-            "anyOf": [
-              {
-                "contentMediaType": "application/octet-stream",
-                "format": "binary",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Perfil Izquierdo"
-          }
-        },
-        "title": "Body_crear_sesion_con_fotos_api_pacientes__paciente_id__sesiones_fotos_post",
-        "type": "object"
-      },
       "Body_subir_foto_api_sesiones_foto__sesion_id__fotografias_post": {
         "properties": {
           "angulo": {
@@ -2632,9 +2587,9 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Iniciar Captura",
+        "summary": "El médico entrega la tablet al paciente",
         "tags": [
-          "Compatibilidad Repo"
+          "Modo captura"
         ]
       }
     },
@@ -2689,9 +2644,9 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Guardar Ficha Captura",
+        "summary": "El paciente guarda los cambios de su ficha",
         "tags": [
-          "Compatibilidad Repo"
+          "Modo captura"
         ]
       }
     },
@@ -2744,9 +2699,9 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Finalizar Captura",
+        "summary": "El médico recupera la tablet con su contraseña (403 si no coincide)",
         "tags": [
-          "Compatibilidad Repo"
+          "Modo captura"
         ]
       }
     },
@@ -2970,9 +2925,9 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Revaloraciones Pendientes",
+        "summary": "Panel principal: revaloraciones programadas que todavía no se atienden",
         "tags": [
-          "Compatibilidad Repo"
+          "Agenda y bitácora"
         ]
       }
     },
@@ -3120,51 +3075,6 @@
         "summary": "Imagen de la fotografía",
         "tags": [
           "Consentimientos y fotografías"
-        ]
-      }
-    },
-    "/api/fotos/{foto_id}": {
-      "get": {
-        "operationId": "ver_foto_alias_api_fotos__foto_id__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "foto_id",
-            "required": true,
-            "schema": {
-              "title": "Foto Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Ver Foto Alias",
-        "tags": [
-          "Compatibilidad Repo"
         ]
       }
     },
@@ -3569,112 +3479,6 @@
         ]
       }
     },
-    "/api/pacientes/{paciente_id}/consultas": {
-      "get": {
-        "operationId": "listar_consultas_api_pacientes__paciente_id__consultas_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "paciente_id",
-            "required": true,
-            "schema": {
-              "title": "Paciente Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/NotaOut"
-                  },
-                  "title": "Response Listar Consultas Api Pacientes  Paciente Id  Consultas Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Listar Consultas",
-        "tags": [
-          "Compatibilidad Repo"
-        ]
-      },
-      "post": {
-        "operationId": "crear_consulta_api_pacientes__paciente_id__consultas_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "paciente_id",
-            "required": true,
-            "schema": {
-              "title": "Paciente Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NotaIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NotaOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Crear Consulta",
-        "tags": [
-          "Compatibilidad Repo"
-        ]
-      }
-    },
     "/api/pacientes/{paciente_id}/historia-clinica": {
       "get": {
         "operationId": "ver_historia_api_pacientes__paciente_id__historia_clinica_get",
@@ -3829,61 +3633,6 @@
         "summary": "Crea la historia clínica (solo una por paciente)",
         "tags": [
           "Expediente clínico"
-        ]
-      },
-      "put": {
-        "operationId": "put_historia_api_pacientes__paciente_id__historia_clinica_put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "paciente_id",
-            "required": true,
-            "schema": {
-              "title": "Paciente Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HistoriaIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HistoriaOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Put Historia",
-        "tags": [
-          "Compatibilidad Repo"
         ]
       }
     },
@@ -4099,132 +3848,6 @@
         ]
       }
     },
-    "/api/pacientes/{paciente_id}/sesiones-fotos": {
-      "get": {
-        "operationId": "listar_sesiones_fotos_api_pacientes__paciente_id__sesiones_fotos_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "paciente_id",
-            "required": true,
-            "schema": {
-              "title": "Paciente Id",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "angulo",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "frente",
-                    "perfil_derecho",
-                    "perfil_izquierdo"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Angulo"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/SesionFotoOut"
-                  },
-                  "title": "Response Listar Sesiones Fotos Api Pacientes  Paciente Id  Sesiones Fotos Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Listar Sesiones Fotos",
-        "tags": [
-          "Compatibilidad Repo"
-        ]
-      },
-      "post": {
-        "operationId": "crear_sesion_con_fotos_api_pacientes__paciente_id__sesiones_fotos_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "paciente_id",
-            "required": true,
-            "schema": {
-              "title": "Paciente Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_crear_sesion_con_fotos_api_pacientes__paciente_id__sesiones_fotos_post"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SesionFotoOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Crear Sesion Con Fotos",
-        "tags": [
-          "Compatibilidad Repo"
-        ]
-      }
-    },
     "/api/salud": {
       "get": {
         "operationId": "salud_api_salud_get",
@@ -4400,61 +4023,6 @@
         "summary": "Edita tu propio perfil. Para cambiar la contraseña pide la actual (403 si no coincide)",
         "tags": [
           "Usuarios"
-        ]
-      },
-      "put": {
-        "operationId": "put_usuario_api_usuarios__usuario_id__put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "usuario_id",
-            "required": true,
-            "schema": {
-              "title": "Usuario Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UsuarioUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UsuarioOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Put Usuario",
-        "tags": [
-          "Compatibilidad Repo"
         ]
       }
     }

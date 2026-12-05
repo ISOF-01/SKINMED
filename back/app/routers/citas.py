@@ -40,6 +40,13 @@ def listar_citas(
     return db.scalars(stmt.order_by(Cita.fecha_hora, Cita.id).limit(limit).offset(offset)).all()
 
 
+@router.get("/citas/revaloraciones-pendientes", response_model=list[CitaOut],
+            summary="Panel principal: revaloraciones programadas que todavía no se atienden")
+def revaloraciones_pendientes(db: Session = Depends(get_db), _: Usuario = Depends(usuario_actual)):
+    return db.scalars(select(Cita).where(Cita.tipo == "revaloracion", Cita.estado == "programada")
+                      .order_by(Cita.fecha_hora, Cita.id)).all()
+
+
 @router.post("/citas", response_model=CitaOut, status_code=201, summary="Agenda una cita o revaloración")
 def crear_cita(datos: CitaIn, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
     obtener_paciente(db, datos.paciente_id, escritura=True)
