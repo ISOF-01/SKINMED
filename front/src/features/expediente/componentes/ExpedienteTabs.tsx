@@ -7,7 +7,7 @@ const TABS = [
   { slug: 'consultas', label: 'Consultas' },
   { slug: 'fotos', label: 'Fotos' },
   { slug: 'consentimientos', label: 'Consentimientos' },
-  { slug: 'historial', label: 'Historial' },
+  { slug: 'historial', label: 'Actividad' },
 ]
 
 /**

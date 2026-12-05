@@ -5,25 +5,14 @@ import { Callout } from '@/components/ui/callout'
 import { Input } from '@/components/ui/input'
 import { Field } from '@/components/ui/label'
 import { backend } from '@/lib/backend'
-import type { EventoBitacora } from '@/lib/esquemas'
 import { useAsync } from '@/lib/useAsync'
 import { pacientesApi } from '@/features/pacientes/api'
 import { Select } from '@/components/ui/select'
 import { SkeletonLista } from '@/features/expediente/componentes/Estados'
+import { ACCIONES, nombreTabla } from './etiquetas'
 
 const columnas = 'md:grid-cols-[1.2fr_1.15fr_1fr_0.7fr_1.1fr] md:gap-x-2'
 const porPagina = 50
-const acciones: Record<EventoBitacora['accion'], string> = { consulta: 'Consultó', alta: 'Agregó', modificacion: 'Modificó' }
-const nombresTabla: ReadonlyMap<string, string> = new Map([
-  ['notas_evolucion', 'Nota de evolución'],
-  ['sesiones_foto', 'Sesión de fotos'],
-  ['historias_clinicas', 'Historia clínica'],
-  ['fotografias', 'Fotografía'],
-  ['consentimientos', 'Consentimiento'],
-  ['pacientes', 'Paciente'],
-  ['citas', 'Cita'],
-  ['usuarios', 'Usuario'],
-])
 const formato = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short' })
 export function BitacoraPage() {
   const [paciente, setPaciente] = useState('')
@@ -90,8 +79,8 @@ export function BitacoraPage() {
           <time dateTime={evento.fecha}>{formato.format(new Date(evento.fecha))}</time>
           <span>{datos.usuarios.get(evento.usuario_id)}</span>
           <span>{nombrePaciente(evento.paciente_id)}</span>
-          <span className="font-semibold text-azul-600">{acciones[evento.accion]}</span>
-          <span>{nombresTabla.get(evento.tabla) ?? evento.tabla.replaceAll('_', ' ')} {evento.registro_id === null ? '' : `#${evento.registro_id}`}</span>
+          <span className="font-semibold text-azul-600">{ACCIONES[evento.accion]}</span>
+          <span>{nombreTabla(evento.tabla)} {evento.registro_id === null ? '' : `#${evento.registro_id}`}</span>
         </li>)}
       </ul>
       {(pagina > 0 || datos.siguiente) && <div className="flex items-center gap-3">
