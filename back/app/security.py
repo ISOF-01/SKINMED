@@ -59,3 +59,10 @@ def usuario_actual(
     if usuario is None or not usuario.activo:
         raise error
     return usuario
+
+
+def requiere_admin(usuario: Usuario = Depends(usuario_actual)) -> Usuario:
+    """Solo el administrador (rol 'admin') administra las cuentas del sistema."""
+    if usuario.rol != "admin":
+        raise HTTPException(403, "Solo el administrador puede hacer esto")
+    return usuario

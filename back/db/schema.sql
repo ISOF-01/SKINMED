@@ -10,7 +10,9 @@ CREATE TABLE usuarios (
     cedula_profesional  VARCHAR(20),
     especialidad        VARCHAR(100) NOT NULL DEFAULT 'Dermatología',
     activo              BOOLEAN      NOT NULL DEFAULT TRUE,
-    creado_en           TIMESTAMPTZ  NOT NULL DEFAULT now()
+    creado_en           TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    -- 'admin': ve todo como médico y además administra las cuentas del sistema
+    rol                 VARCHAR(20)  NOT NULL DEFAULT 'medico' CONSTRAINT usuarios_rol_check CHECK (rol IN ('medico', 'admin'))
 );
 
 CREATE SEQUENCE pacientes_folio_seq;

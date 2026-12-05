@@ -15,6 +15,9 @@ export type TokenOut = S['TokenOut']
 export type RegistroIn = S['RegistroIn']
 export type Usuario = S['UsuarioOut']
 export type UsuarioUpdate = S['UsuarioUpdate']
+export type UsuarioNuevo = S['UsuarioNuevo']
+export type UsuarioAdminUpdate = S['UsuarioAdminUpdate']
+export type Rol = Usuario['rol']
 export type MedicoResumen = S['MedicoResumen']
 
 // Pacientes

@@ -22,6 +22,7 @@ import { CapturaFotosPage, ComparacionPage, GaleriaPage } from '@/features/fotos
 import { AgendaPage } from '@/features/citas/AgendaPage'
 import { BitacoraPage } from '@/features/bitacora/BitacoraPage'
 import { PerfilPage } from '@/features/perfil/PerfilPage'
+import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -50,6 +51,7 @@ export const router = createBrowserRouter([
       { path: 'citas', element: <AgendaPage /> },
       { path: 'bitacora', element: <BitacoraPage /> },
       { path: 'perfil', element: <PerfilPage /> },
+      { path: 'usuarios', element: <UsuariosPage /> },
     ],
   },
 ])
