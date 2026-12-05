@@ -68,6 +68,11 @@ export function NotaCard({
           ))}
         </p>
       )}
+      {consulta.motivo && (
+        <p className="mt-3 text-sm">
+          <span className="font-semibold">Motivo:</span> {consulta.motivo}
+        </p>
+      )}
       <p
         className={
           compacta

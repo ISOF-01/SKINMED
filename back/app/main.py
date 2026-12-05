@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
 from app import storage
-from app.routers import archivos, auth, citas, clinico, compat, pacientes, usuarios
+from app.routers import archivos, auth, captura, citas, clinico, pacientes, usuarios
 
 storage.avisar_configuracion()
 
@@ -23,7 +23,7 @@ app.add_middleware(CORSMiddleware, allow_origins=origenes, allow_methods=["*"], 
 
 # Todas las rutas cuelgan de /api (convención de los contratos del repo). API_PREFIX="" para quitarlo.
 PREFIJO = os.getenv("API_PREFIX", "/api")
-for modulo in (auth, usuarios, pacientes, clinico, archivos, citas, compat):
+for modulo in (auth, usuarios, pacientes, clinico, archivos, citas, captura):
     app.include_router(modulo.router, prefix=PREFIJO)
 
 

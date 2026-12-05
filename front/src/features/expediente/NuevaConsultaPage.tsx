@@ -41,6 +41,7 @@ const selectCls =
 
 interface Borrador {
   signos: { ta: string; fc: string; peso: string; temp: string }
+  motivo?: string
   texto: string
   diagnostico: string
   indicaciones: string
@@ -74,6 +75,7 @@ export function NuevaConsultaPage() {
   const [borrador] = useState(() => leerBorrador<Borrador>(id))
   const [conBorrador, setConBorrador] = useState(borrador !== null)
   const [signos, setSignos] = useState(borrador?.signos ?? { ta: '', fc: '', peso: '', temp: '' })
+  const [motivo, setMotivo] = useState(borrador?.motivo ?? '')
   const [texto, setTexto] = useState(borrador?.texto ?? '')
   const [diagnostico, setDiagnostico] = useState(borrador?.diagnostico ?? '')
   const [indicaciones, setIndicaciones] = useState(borrador?.indicaciones ?? '')
@@ -92,8 +94,8 @@ export function NuevaConsultaPage() {
   // para que al salir y volver otra vez no reaparezca una versión anterior.
   useEffect(() => {
     if (conBorrador)
-      guardarBorrador<Borrador>(id, { signos, texto, diagnostico, indicaciones, procs, revaloracion })
-  }, [conBorrador, id, signos, texto, diagnostico, indicaciones, procs, revaloracion])
+      guardarBorrador<Borrador>(id, { signos, motivo, texto, diagnostico, indicaciones, procs, revaloracion })
+  }, [conBorrador, id, signos, motivo, texto, diagnostico, indicaciones, procs, revaloracion])
 
   if (datos.status === 'loading') return <Cargando />
   if (datos.status === 'error') return <ErrorCarga error={datos.error} onReintentar={datos.recargar} />
@@ -114,10 +116,10 @@ export function NuevaConsultaPage() {
   const errorSigno = (s: (typeof SIGNOS_NUM)[number]) => errorDeRango(s.rango, signos[s.clave])
   const signosInvalidos = SIGNOS_NUM.filter((s) => errorSigno(s) !== null)
   const valido =
-    texto.trim() !== '' && !procsIncompletos && sinConsentimiento.length === 0 && signosInvalidos.length === 0
+    motivo.trim() !== '' && texto.trim() !== '' && !procsIncompletos && sinConsentimiento.length === 0 && signosInvalidos.length === 0
 
   const irAFirmar = () => {
-    guardarBorrador<Borrador>(id, { signos, texto, diagnostico, indicaciones, procs, revaloracion })
+    guardarBorrador<Borrador>(id, { signos, motivo, texto, diagnostico, indicaciones, procs, revaloracion })
     setConBorrador(true)
     navigate(`/pacientes/${id}/consentimientos`)
   }
@@ -132,6 +134,7 @@ export function NuevaConsultaPage() {
     if (!valido) return
     const num = parseDecimal
     const body: NotaIn = {
+      motivo: motivo.trim(),
       evolucion: texto.trim(),
       corrige_nota_id: original?.id ?? null,
       diagnostico: diagnostico.trim() || null,
@@ -282,6 +285,15 @@ export function NuevaConsultaPage() {
 
           <Card>
             <CardTitle className="mb-4">Nota de evolución</CardTitle>
+            <Field label="Motivo de consulta" htmlFor="motivo" requerido className="mb-4">
+              <Input
+                id="motivo"
+                maxLength={500}
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+                invalid={intentado && !motivo.trim()}
+              />
+            </Field>
             <Field label="Evolución y exploración" htmlFor="texto" requerido>
               <Textarea
                 id="texto"

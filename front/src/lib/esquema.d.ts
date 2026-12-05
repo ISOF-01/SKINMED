@@ -98,7 +98,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Iniciar Captura */
+        /** El médico entrega la tablet al paciente */
         post: operations["iniciar_captura_api_captura_sesiones__paciente_id__iniciar_post"];
         delete?: never;
         options?: never;
@@ -114,7 +114,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Guardar Ficha Captura */
+        /** El paciente guarda los cambios de su ficha */
         put: operations["guardar_ficha_captura_api_captura_sesiones__sesion_id__ficha_put"];
         post?: never;
         delete?: never;
@@ -132,7 +132,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Finalizar Captura */
+        /** El médico recupera la tablet con su contraseña (403 si no coincide) */
         post: operations["finalizar_captura_api_captura_sesiones__sesion_id__finalizar_post"];
         delete?: never;
         options?: never;
@@ -165,7 +165,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Revaloraciones Pendientes */
+        /** Panel principal: revaloraciones programadas que todavía no se atienden */
         get: operations["revaloraciones_pendientes_api_citas_revaloraciones_pendientes_get"];
         put?: never;
         post?: never;
@@ -209,6 +209,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/consentimientos/{consentimiento_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Carta firmada en PDF (texto, datos y firmas) */
+        get: operations["descargar_pdf_api_consentimientos__consentimiento_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/consentimientos/{consentimiento_id}/testigos/{numero}/firma": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Imagen PNG de la firma de un testigo */
+        get: operations["ver_firma_testigo_api_consentimientos__consentimiento_id__testigos__numero__firma_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fotografias/{foto_id}/archivo": {
         parameters: {
             query?: never;
@@ -218,23 +252,6 @@ export interface paths {
         };
         /** Imagen de la fotografía */
         get: operations["ver_foto_api_fotografias__foto_id__archivo_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/fotos/{foto_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Ver Foto Alias */
-        get: operations["ver_foto_alias_api_fotos__foto_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -267,7 +284,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lista de pacientes (con próxima revaloración) */
+        /** Lista de pacientes (con última visita y próxima revaloración) */
         get: operations["listar_api_pacientes_get"];
         put?: never;
         /** Alta de paciente (el folio se genera solo) */
@@ -306,26 +323,8 @@ export interface paths {
         /** Consentimientos firmados del paciente */
         get: operations["listar_consentimientos_api_pacientes__paciente_id__consentimientos_get"];
         put?: never;
-        /** Registra un consentimiento firmado (tipo 'tratamiento' o 'fotografia') */
+        /** Registra un consentimiento firmado (tipo 'tratamiento' o 'fotografia'), con lugar y testigos */
         post: operations["crear_consentimiento_api_pacientes__paciente_id__consentimientos_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/pacientes/{paciente_id}/consultas": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Listar Consultas */
-        get: operations["listar_consultas_api_pacientes__paciente_id__consultas_get"];
-        put?: never;
-        /** Crear Consulta */
-        post: operations["crear_consulta_api_pacientes__paciente_id__consultas_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -341,8 +340,7 @@ export interface paths {
         };
         /** Historia clínica del paciente */
         get: operations["ver_historia_api_pacientes__paciente_id__historia_clinica_get"];
-        /** Put Historia */
-        put: operations["put_historia_api_pacientes__paciente_id__historia_clinica_put"];
+        put?: never;
         /** Crea la historia clínica (solo una por paciente) */
         post: operations["crear_historia_api_pacientes__paciente_id__historia_clinica_post"];
         delete?: never;
@@ -382,24 +380,6 @@ export interface paths {
         put?: never;
         /** Abre una sesión de fotos. Se bloquea si no hay consentimiento de fotografía */
         post: operations["crear_sesion_api_pacientes__paciente_id__sesiones_foto_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/pacientes/{paciente_id}/sesiones-fotos": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Listar Sesiones Fotos */
-        get: operations["listar_sesiones_fotos_api_pacientes__paciente_id__sesiones_fotos_get"];
-        put?: never;
-        /** Crear Sesion Con Fotos */
-        post: operations["crear_sesion_con_fotos_api_pacientes__paciente_id__sesiones_fotos_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -449,37 +429,26 @@ export interface paths {
         };
         /** Consulta los datos de un médico */
         get: operations["ver_usuario_api_usuarios__usuario_id__get"];
-        /** Put Usuario */
-        put: operations["put_usuario_api_usuarios__usuario_id__put"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Edita tu propio perfil */
+        /** Edita tu propio perfil. Para cambiar la contraseña pide la actual (403 si no coincide) */
         patch: operations["editar_usuario_api_usuarios__usuario_id__patch"];
-        trace?: never;
-    };
-    "/api/usuarios/{usuario_id}/contrasena": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Put Contrasena */
-        put: operations["put_contrasena_api_usuarios__usuario_id__contrasena_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Antecedente */
+        Antecedente: {
+            /** Detalle */
+            detalle?: string | null;
+            /** Presente */
+            presente?: boolean | null;
+        };
         /** BitacoraOut */
         BitacoraOut: {
             /**
@@ -506,15 +475,6 @@ export interface components {
             tabla: string;
             /** Usuario Id */
             usuario_id: number;
-        };
-        /** Body_crear_sesion_con_fotos_api_pacientes__paciente_id__sesiones_fotos_post */
-        Body_crear_sesion_con_fotos_api_pacientes__paciente_id__sesiones_fotos_post: {
-            /** Frente */
-            frente?: string | null;
-            /** Perfil Derecho */
-            perfil_derecho?: string | null;
-            /** Perfil Izquierdo */
-            perfil_izquierdo?: string | null;
         };
         /** Body_subir_foto_api_sesiones_foto__sesion_id__fotografias_post */
         Body_subir_foto_api_sesiones_foto__sesion_id__fotografias_post: {
@@ -598,10 +558,29 @@ export interface components {
              */
             firma_base64: string;
             /**
+             * Lugar
+             * @description Lugar donde se firma, p. ej. 'Culiacán, Sinaloa'
+             */
+            lugar?: string | null;
+            /**
              * Respuesta
              * @description Obligatoria cuando tipo = 'fotografia'
              */
             respuesta?: ("acepta" | "rechaza") | null;
+            /**
+             * Testigo1 Firma Base64
+             * @description PNG en base64, como firma_base64
+             */
+            testigo1_firma_base64?: string | null;
+            /** Testigo1 Nombre */
+            testigo1_nombre?: string | null;
+            /**
+             * Testigo2 Firma Base64
+             * @description PNG en base64, como firma_base64
+             */
+            testigo2_firma_base64?: string | null;
+            /** Testigo2 Nombre */
+            testigo2_nombre?: string | null;
             /** Texto Carta */
             texto_carta: string;
             /**
@@ -623,14 +602,22 @@ export interface components {
             readonly firma_url: string;
             /** Id */
             id: number;
+            /** Lugar */
+            lugar: string | null;
+            /** Medico Cedula */
+            medico_cedula: string | null;
             /** Medico Id */
             medico_id: number;
             /** Medico Nombre */
             medico_nombre: string;
             /** Paciente Id */
             paciente_id: number;
+            /** Pdf Url */
+            readonly pdf_url: string;
             /** Respuesta */
             respuesta: ("acepta" | "rechaza") | null;
+            /** Testigos */
+            readonly testigos: components["schemas"]["TestigoOut"][];
             /** Texto Carta */
             texto_carta: string;
             /**
@@ -641,10 +628,29 @@ export interface components {
             /** Tratamiento */
             tratamiento: string | null;
         };
-        /** ContrasenaUpdate */
-        ContrasenaUpdate: {
-            /** Contraseña */
-            "contrase\u00F1a": string;
+        /** Drogas */
+        Drogas: {
+            /** Detalle */
+            detalle?: string | null;
+            /** Fecha Fin */
+            fecha_fin?: string | null;
+            /** Fecha Inicio */
+            fecha_inicio?: string | null;
+            /** Presente */
+            presente?: boolean | null;
+        };
+        /** ExploracionSistemas */
+        ExploracionSistemas: {
+            /** Abdomen */
+            abdomen?: string | null;
+            /** Cabeza Cuello */
+            cabeza_cuello?: string | null;
+            /** Extremidades */
+            extremidades?: string | null;
+            /** Neurologico */
+            neurologico?: string | null;
+            /** Torax */
+            torax?: string | null;
         };
         /** FotografiaOut */
         FotografiaOut: {
@@ -665,43 +671,121 @@ export interface components {
             /** Sesion Id */
             sesion_id: number;
         };
+        /** GinecoObstetricos */
+        GinecoObstetricos: {
+            /** Abortos */
+            abortos?: number | null;
+            /** Cesareas */
+            cesareas?: number | null;
+            /** Embarazo Actual */
+            embarazo_actual?: boolean | null;
+            /**
+             * Fum
+             * @description Fecha de la última menstruación
+             */
+            fum?: string | null;
+            /** Gestas */
+            gestas?: number | null;
+            /** Lactancia */
+            lactancia?: boolean | null;
+            /** Metodo Anticonceptivo */
+            metodo_anticonceptivo?: string | null;
+            /** Partos */
+            partos?: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** Heredofamiliar */
+        Heredofamiliar: {
+            /**
+             * Enfermedad
+             * @description Diabetes, hipertensión, cáncer, enfermedades de la piel…
+             */
+            enfermedad: string;
+            /**
+             * Parentesco
+             * @description Quién y detalle, p. ej. 'Madre, tipo 2'
+             */
+            parentesco?: string | null;
+            /** Presente */
+            presente?: boolean | null;
+        };
         /** HistoriaIn */
         HistoriaIn: {
-            /** Antecedentes Gineco Obstetricos */
+            /**
+             * Antecedentes Gineco Obstetricos
+             * @description Texto libre (registros anteriores u observaciones)
+             */
             antecedentes_gineco_obstetricos?: string | null;
-            /** Antecedentes Heredofamiliares */
+            /**
+             * Antecedentes Heredofamiliares
+             * @description Texto libre (registros anteriores u observaciones)
+             */
             antecedentes_heredofamiliares?: string | null;
-            /** Antecedentes No Patologicos */
+            /**
+             * Antecedentes No Patologicos
+             * @description Texto libre (registros anteriores u observaciones)
+             */
             antecedentes_no_patologicos?: string | null;
-            /** Antecedentes Patologicos */
+            /**
+             * Antecedentes Patologicos
+             * @description Texto libre (registros anteriores u observaciones)
+             */
             antecedentes_patologicos?: string | null;
             /** Diagnostico */
             diagnostico?: string | null;
-            /** Exploracion Fisica */
+            /**
+             * Exploracion Fisica
+             * @description Exploración de la zona
+             */
             exploracion_fisica?: string | null;
+            exploracion_sistemas?: components["schemas"]["ExploracionSistemas"] | null;
+            /**
+             * Fototipo
+             * @description Escala de Fitzpatrick
+             */
+            fototipo?: ("I" | "II" | "III" | "IV" | "V" | "VI") | null;
             /** Frecuencia Cardiaca */
             frecuencia_cardiaca?: number | null;
             /** Frecuencia Respiratoria */
             frecuencia_respiratoria?: number | null;
+            gineco_obstetricos?: components["schemas"]["GinecoObstetricos"] | null;
+            /** Heredofamiliares */
+            heredofamiliares?: components["schemas"]["Heredofamiliar"][] | null;
+            no_patologicos?: components["schemas"]["NoPatologicos"] | null;
             /** Padecimiento Actual */
             padecimiento_actual?: string | null;
+            patologicos?: components["schemas"]["Patologicos"] | null;
             /** Peso Kg */
             peso_kg?: number | null;
             /** Plan Tratamiento */
             plan_tratamiento?: string | null;
-            /** Presion Arterial */
+            /**
+             * Presion Arterial
+             * @description Sin brazo especificado (registros anteriores)
+             */
             presion_arterial?: string | null;
+            /**
+             * Presion Arterial Derecha
+             * @description Brazo derecho, p. ej. 120/80
+             */
+            presion_arterial_derecha?: string | null;
+            /**
+             * Presion Arterial Izquierda
+             * @description Brazo izquierdo, p. ej. 120/80
+             */
+            presion_arterial_izquierda?: string | null;
             /** Pronostico */
-            pronostico?: string | null;
+            pronostico?: ("bueno" | "reservado" | "malo") | null;
             /** Talla Cm */
             talla_cm?: number | null;
             /** Temperatura C */
             temperatura_c?: number | null;
+            /** Tipo Piel */
+            tipo_piel?: ("normal" | "seca" | "grasa" | "mixta" | "sensible") | null;
         };
         /** HistoriaOut */
         HistoriaOut: {
@@ -717,36 +801,55 @@ export interface components {
             diagnostico: string | null;
             /** Exploracion Fisica */
             exploracion_fisica: string | null;
+            exploracion_sistemas: components["schemas"]["ExploracionSistemas"] | null;
             /**
              * Fecha
              * Format: date-time
              */
             fecha: string;
+            /** Fototipo */
+            fototipo: ("I" | "II" | "III" | "IV" | "V" | "VI") | null;
             /** Frecuencia Cardiaca */
             frecuencia_cardiaca: number | null;
             /** Frecuencia Respiratoria */
             frecuencia_respiratoria: number | null;
+            gineco_obstetricos: components["schemas"]["GinecoObstetricos"] | null;
+            /** Heredofamiliares */
+            heredofamiliares: components["schemas"]["Heredofamiliar"][] | null;
             /** Id */
             id: number;
+            /**
+             * Imc
+             * @description Índice de masa corporal (kg/m²), calculado con peso y talla
+             */
+            readonly imc: number | null;
             medico: components["schemas"]["MedicoResumen"];
             /** Medico Id */
             medico_id: number;
+            no_patologicos: components["schemas"]["NoPatologicos"] | null;
             /** Paciente Id */
             paciente_id: number;
             /** Padecimiento Actual */
             padecimiento_actual: string | null;
+            patologicos: components["schemas"]["Patologicos"] | null;
             /** Peso Kg */
             peso_kg: number | null;
             /** Plan Tratamiento */
             plan_tratamiento: string | null;
             /** Presion Arterial */
             presion_arterial: string | null;
+            /** Presion Arterial Derecha */
+            presion_arterial_derecha: string | null;
+            /** Presion Arterial Izquierda */
+            presion_arterial_izquierda: string | null;
             /** Pronostico */
-            pronostico: string | null;
+            pronostico: ("bueno" | "reservado" | "malo") | null;
             /** Talla Cm */
             talla_cm: number | null;
             /** Temperatura C */
             temperatura_c: number | null;
+            /** Tipo Piel */
+            tipo_piel: ("normal" | "seca" | "grasa" | "mixta" | "sensible") | null;
         };
         /** LoginIn */
         LoginIn: {
@@ -764,6 +867,22 @@ export interface components {
             /** Nombre */
             nombre: string;
         };
+        /** NoPatologicos */
+        NoPatologicos: {
+            /** @default {} */
+            actividad_fisica: components["schemas"]["Antecedente"];
+            /** @default {} */
+            alcoholismo: components["schemas"]["Antecedente"];
+            /** @default {} */
+            drogas: components["schemas"]["Drogas"];
+            /**
+             * @description Exposición solar frecuente
+             * @default {}
+             */
+            exposicion_solar: components["schemas"]["Antecedente"];
+            /** @default {} */
+            tabaquismo: components["schemas"]["Antecedente"];
+        };
         /** NotaIn */
         NotaIn: {
             /** Corrige Nota Id */
@@ -774,6 +893,11 @@ export interface components {
             evolucion: string;
             /** Frecuencia Cardiaca */
             frecuencia_cardiaca?: number | null;
+            /**
+             * Motivo
+             * @description Motivo de consulta (NOM-004)
+             */
+            motivo: string;
             /** Peso Kg */
             peso_kg?: number | null;
             /** Plan */
@@ -808,6 +932,11 @@ export interface components {
             medico: components["schemas"]["MedicoResumen"];
             /** Medico Id */
             medico_id: number;
+            /**
+             * Motivo
+             * @description Null solo en notas anteriores a que se pidiera el motivo
+             */
+            motivo: string | null;
             /** Paciente Id */
             paciente_id: number;
             /** Peso Kg */
@@ -833,10 +962,21 @@ export interface components {
             correo?: string | null;
             /** Domicilio */
             domicilio?: string | null;
+            /**
+             * Entidad
+             * @description Entidad federativa
+             */
+            entidad?: string | null;
+            /** Escolaridad */
+            escolaridad?: string | null;
             /** Estado Civil */
             estado_civil?: string | null;
             /** Fecha Nacimiento */
             fecha_nacimiento?: string | null;
+            /** Grupo Sanguineo */
+            grupo_sanguineo?: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
+            /** Lugar Nacimiento */
+            lugar_nacimiento?: string | null;
             /** Nombre */
             nombre: string;
             /** Ocupacion */
@@ -860,6 +1000,10 @@ export interface components {
             correo: string | null;
             /** Domicilio */
             domicilio: string | null;
+            /** Entidad */
+            entidad: string | null;
+            /** Escolaridad */
+            escolaridad: string | null;
             /** Estado Civil */
             estado_civil: string | null;
             /** Fecha Nacimiento */
@@ -871,8 +1015,12 @@ export interface components {
             fecha_registro: string;
             /** Folio */
             folio: string;
+            /** Grupo Sanguineo */
+            grupo_sanguineo: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
             /** Id */
             id: number;
+            /** Lugar Nacimiento */
+            lugar_nacimiento: string | null;
             /** Nombre */
             nombre: string;
             /** Ocupacion */
@@ -883,6 +1031,11 @@ export interface components {
             sexo: ("F" | "M" | "O") | null;
             /** Telefono */
             telefono: string | null;
+            /**
+             * Ultima Visita
+             * @description Fecha de la nota de evolución más reciente
+             */
+            ultima_visita?: string | null;
         };
         /** PacienteOut */
         PacienteOut: {
@@ -898,6 +1051,10 @@ export interface components {
             correo: string | null;
             /** Domicilio */
             domicilio: string | null;
+            /** Entidad */
+            entidad: string | null;
+            /** Escolaridad */
+            escolaridad: string | null;
             /** Estado Civil */
             estado_civil: string | null;
             /** Fecha Nacimiento */
@@ -909,8 +1066,12 @@ export interface components {
             fecha_registro: string;
             /** Folio */
             folio: string;
+            /** Grupo Sanguineo */
+            grupo_sanguineo: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
             /** Id */
             id: number;
+            /** Lugar Nacimiento */
+            lugar_nacimiento: string | null;
             /** Nombre */
             nombre: string;
             /** Ocupacion */
@@ -937,10 +1098,21 @@ export interface components {
             correo?: string | null;
             /** Domicilio */
             domicilio?: string | null;
+            /**
+             * Entidad
+             * @description Entidad federativa
+             */
+            entidad?: string | null;
+            /** Escolaridad */
+            escolaridad?: string | null;
             /** Estado Civil */
             estado_civil?: string | null;
             /** Fecha Nacimiento */
             fecha_nacimiento?: string | null;
+            /** Grupo Sanguineo */
+            grupo_sanguineo?: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
+            /** Lugar Nacimiento */
+            lugar_nacimiento?: string | null;
             /** Nombre */
             nombre?: string | null;
             /** Ocupacion */
@@ -949,6 +1121,26 @@ export interface components {
             sexo?: ("F" | "M" | "O") | null;
             /** Telefono */
             telefono?: string | null;
+        };
+        /** Patologicos */
+        Patologicos: {
+            /** @default {} */
+            cirugias: components["schemas"]["Antecedente"];
+            /** @default {} */
+            enfermedades_cronicas: components["schemas"]["Antecedente"];
+            /** @default {} */
+            hospitalizaciones: components["schemas"]["Antecedente"];
+            /** @default {} */
+            medicamentos_actuales: components["schemas"]["Antecedente"];
+            /**
+             * @description Queloides o mala cicatrización
+             * @default {}
+             */
+            queloides: components["schemas"]["Antecedente"];
+            /** @default {} */
+            transfusiones: components["schemas"]["Antecedente"];
+            /** @default {} */
+            traumatismos: components["schemas"]["Antecedente"];
         };
         /** ProcedimientoIn */
         ProcedimientoIn: {
@@ -988,6 +1180,11 @@ export interface components {
             "contrase\u00F1a": string;
             /** Correo */
             correo: string;
+            /**
+             * Especialidad
+             * @description Por defecto, Dermatología
+             */
+            especialidad?: string | null;
             /** Nombre */
             nombre: string;
         };
@@ -1014,6 +1211,13 @@ export interface components {
             /** Paciente Id */
             paciente_id: number;
         };
+        /** TestigoOut */
+        TestigoOut: {
+            /** Firma Url */
+            firma_url: string;
+            /** Nombre */
+            nombre: string;
+        };
         /** TokenOut */
         TokenOut: {
             /** Access Token */
@@ -1038,6 +1242,8 @@ export interface components {
              * Format: date-time
              */
             creado_en: string;
+            /** Especialidad */
+            especialidad: string;
             /** Id */
             id: number;
             /** Nombre */
@@ -1047,8 +1253,18 @@ export interface components {
         UsuarioUpdate: {
             /** Cedula Profesional */
             cedula_profesional?: string | null;
-            /** Contraseña */
+            /**
+             * Contraseña
+             * @description Nueva contraseña
+             */
             "contrase\u00F1a"?: string | null;
+            /**
+             * Contraseña Actual
+             * @description Obligatoria cuando se manda `contraseña`
+             */
+            "contrase\u00F1a_actual"?: string | null;
+            /** Especialidad */
+            especialidad?: string | null;
             /** Nombre */
             nombre?: string | null;
         };
@@ -1492,12 +1708,44 @@ export interface operations {
             };
         };
     };
-    ver_foto_api_fotografias__foto_id__archivo_get: {
+    descargar_pdf_api_consentimientos__consentimiento_id__pdf_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                foto_id: number;
+                consentimiento_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ver_firma_testigo_api_consentimientos__consentimiento_id__testigos__numero__firma_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                consentimiento_id: number;
+                numero: number;
             };
             cookie?: never;
         };
@@ -1523,7 +1771,7 @@ export interface operations {
             };
         };
     };
-    ver_foto_alias_api_fotos__foto_id__get: {
+    ver_foto_api_fotografias__foto_id__archivo_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1786,72 +2034,6 @@ export interface operations {
             };
         };
     };
-    listar_consultas_api_pacientes__paciente_id__consultas_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                paciente_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotaOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    crear_consulta_api_pacientes__paciente_id__consultas_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                paciente_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NotaIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotaOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     ver_historia_api_pacientes__paciente_id__historia_clinica_get: {
         parameters: {
             query?: never;
@@ -1862,41 +2044,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HistoriaOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_historia_api_pacientes__paciente_id__historia_clinica_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                paciente_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HistoriaIn"];
-            };
-        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -2120,74 +2267,6 @@ export interface operations {
             };
         };
     };
-    listar_sesiones_fotos_api_pacientes__paciente_id__sesiones_fotos_get: {
-        parameters: {
-            query?: {
-                angulo?: ("frente" | "perfil_derecho" | "perfil_izquierdo") | null;
-            };
-            header?: never;
-            path: {
-                paciente_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SesionFotoOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    crear_sesion_con_fotos_api_pacientes__paciente_id__sesiones_fotos_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                paciente_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_crear_sesion_con_fotos_api_pacientes__paciente_id__sesiones_fotos_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SesionFotoOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     salud_api_salud_get: {
         parameters: {
             query?: never;
@@ -2274,41 +2353,6 @@ export interface operations {
             };
         };
     };
-    put_usuario_api_usuarios__usuario_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                usuario_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UsuarioUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UsuarioOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     editar_usuario_api_usuarios__usuario_id__patch: {
         parameters: {
             query?: never;
@@ -2321,41 +2365,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UsuarioUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UsuarioOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_contrasena_api_usuarios__usuario_id__contrasena_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                usuario_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ContrasenaUpdate"];
             };
         };
         responses: {

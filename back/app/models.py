@@ -19,6 +19,7 @@ class Usuario(Base):
     correo: Mapped[str] = mapped_column(unique=True)
     password_hash: Mapped[str]
     cedula_profesional: Mapped[str | None]
+    especialidad: Mapped[str] = mapped_column(server_default=text("'Dermatología'"))
     activo: Mapped[bool] = mapped_column(server_default=text("true"))
     creado_en: Mapped[datetime] = mapped_column(server_default=text("now()"))
 
@@ -40,6 +41,10 @@ class Paciente(Base):
     estado_civil: Mapped[str | None]
     contacto_emergencia: Mapped[str | None]
     alergias: Mapped[str | None]
+    escolaridad: Mapped[str | None]
+    lugar_nacimiento: Mapped[str | None]
+    entidad: Mapped[str | None]
+    grupo_sanguineo: Mapped[str | None]
     activo: Mapped[bool] = mapped_column(server_default=text("true"))
 
     historia_clinica: Mapped["HistoriaClinica | None"] = relationship(back_populates="paciente")
@@ -60,14 +65,23 @@ class HistoriaClinica(Base):
     antecedentes_patologicos: Mapped[str | None]
     antecedentes_no_patologicos: Mapped[str | None]
     antecedentes_gineco_obstetricos: Mapped[str | None]
+    heredofamiliares: Mapped[list | None] = mapped_column(JSONB)
+    patologicos: Mapped[dict | None] = mapped_column(JSONB)
+    no_patologicos: Mapped[dict | None] = mapped_column(JSONB)
+    gineco_obstetricos: Mapped[dict | None] = mapped_column(JSONB)
     padecimiento_actual: Mapped[str | None]
     peso_kg: Mapped[Decimal | None]
     talla_cm: Mapped[Decimal | None]
     presion_arterial: Mapped[str | None]
+    presion_arterial_derecha: Mapped[str | None]
+    presion_arterial_izquierda: Mapped[str | None]
     frecuencia_cardiaca: Mapped[int | None]
     frecuencia_respiratoria: Mapped[int | None]
     temperatura_c: Mapped[Decimal | None]
+    fototipo: Mapped[str | None]
+    tipo_piel: Mapped[str | None]
     exploracion_fisica: Mapped[str | None]
+    exploracion_sistemas: Mapped[dict | None] = mapped_column(JSONB)
     diagnostico: Mapped[str | None]
     plan_tratamiento: Mapped[str | None]
     pronostico: Mapped[str | None]
@@ -83,6 +97,7 @@ class NotaEvolucion(Base):
     paciente_id: Mapped[int] = mapped_column(ForeignKey("pacientes.id"))
     medico_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
     fecha: Mapped[datetime] = mapped_column(server_default=text("now()"))
+    motivo: Mapped[str | None]  # la API lo exige; las notas anteriores a la migración 0003 no lo tienen
     evolucion: Mapped[str]
     presion_arterial: Mapped[str | None]
     frecuencia_cardiaca: Mapped[int | None]
@@ -123,13 +138,17 @@ class Consentimiento(Base):
     texto_carta: Mapped[str]
     firma_ruta: Mapped[str]
     fecha_firma: Mapped[datetime] = mapped_column(server_default=text("now()"))
+    # Copia del médico al momento de firmar (la carta no cambia si después edita su perfil)
+    medico_nombre: Mapped[str]
+    medico_cedula: Mapped[str | None]
+    lugar: Mapped[str | None]
+    testigo1_nombre: Mapped[str | None]
+    testigo1_firma_ruta: Mapped[str | None]
+    testigo2_nombre: Mapped[str | None]
+    testigo2_firma_ruta: Mapped[str | None]
 
     paciente: Mapped[Paciente] = relationship(back_populates="consentimientos")
-    medico: Mapped["Usuario"] = relationship(lazy="joined")
-
-    @property
-    def medico_nombre(self) -> str:
-        return self.medico.nombre
+    medico: Mapped["Usuario"] = relationship()
 
 
 class SesionFoto(Base):

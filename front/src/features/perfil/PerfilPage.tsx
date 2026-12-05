@@ -35,13 +35,13 @@ export function PerfilPage() {
     }
     setGuardando(true)
     try {
-      await backend.auth.verificarContrasena(actual)
-      await backend.usuarios.editar(perfil.data.id, { contraseña: nueva })
+      // El backend comprueba la contraseña actual en la misma petición (403 si no coincide).
+      await backend.usuarios.editar(perfil.data.id, { contraseña: nueva, contraseña_actual: actual })
       formulario.reset()
       setExito(true)
     } catch (fallo) {
       setError(fallo instanceof ApiError && fallo.status === 403
-        ? 'No se pudo verificar la contraseña actual o la sesión.'
+        ? 'La contraseña actual no es correcta.'
         : 'No se pudo actualizar la contraseña. Inténtalo de nuevo.')
     } finally {
       setGuardando(false)
@@ -58,6 +58,7 @@ export function PerfilPage() {
         <div className="grid gap-4 lg:grid-cols-2">
           <Field label="Nombre completo"><Input readOnly value={perfil.data.nombre} /></Field>
           <Field label="Cédula profesional"><Input readOnly value={perfil.data.cedula_profesional ?? 'Sin registrar'} /></Field>
+          <Field label="Especialidad"><Input readOnly value={perfil.data.especialidad} /></Field>
         </div>
         <p className="text-sm text-gris-700">Estos datos se imprimen en cada nota médica.</p>
       </Card>

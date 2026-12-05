@@ -44,7 +44,7 @@ export const backend = {
     registro: (datos: RegistroIn) => api.post<Usuario>('/auth/registro', datos),
     /** Médico con sesión iniciada. */
     yo: () => api.get<Usuario>('/auth/me'),
-    /** 403 si la contraseña no es la del médico con sesión (salir del modo captura, cambiar contraseña). */
+    /** 403 si la contraseña no es la del médico con sesión. */
     verificarContrasena: (contraseña: string) => api.post<{ valida: boolean }>('/auth/verificar-contrasena', { contraseña }),
   },
 

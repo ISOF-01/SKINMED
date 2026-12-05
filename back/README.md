@@ -46,6 +46,13 @@ Todas las rutas cuelgan de `/api` (ej. `POST /api/auth/login`; se cambia con `AP
 
 Usuario de prueba: `zaulo.alcaraz@skinmed.test` / `skinmed123`.
 
+### Base local con `seed.sql`: fotos y firmas de ejemplo
+Las filas del seed apuntan a fotos y firmas que no existen. Para no ver "Foto no disponible", crea dibujos de ejemplo (nunca fotos de personas) en `STORAGE_DIR`:
+```bash
+python -m scripts.cargar_archivos_ejemplo          # con uv: uv run python -m scripts.cargar_archivos_ejemplo
+```
+Solo escribe en disco: si tu `.env` trae las credenciales del bucket de Neon, se niega. En ese caso corre el script y el backend sin ellas, p. ej. `AWS_ACCESS_KEY_ID= uv run fastapi dev`. La carpeta `storage/` no se sube a git.
+
 ## Fotos y firmas en Neon Object Storage
 Con la cuenta de Neon del equipo, dentro de `back/`:
 ```bash

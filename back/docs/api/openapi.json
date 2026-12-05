@@ -1,6 +1,35 @@
 {
   "components": {
     "schemas": {
+      "Antecedente": {
+        "properties": {
+          "detalle": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalle"
+          },
+          "presente": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presente"
+          }
+        },
+        "title": "Antecedente",
+        "type": "object"
+      },
       "BitacoraOut": {
         "properties": {
           "accion": {
@@ -75,51 +104,6 @@
           "fecha"
         ],
         "title": "BitacoraOut",
-        "type": "object"
-      },
-      "Body_crear_sesion_con_fotos_api_pacientes__paciente_id__sesiones_fotos_post": {
-        "properties": {
-          "frente": {
-            "anyOf": [
-              {
-                "contentMediaType": "application/octet-stream",
-                "format": "binary",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Frente"
-          },
-          "perfil_derecho": {
-            "anyOf": [
-              {
-                "contentMediaType": "application/octet-stream",
-                "format": "binary",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Perfil Derecho"
-          },
-          "perfil_izquierdo": {
-            "anyOf": [
-              {
-                "contentMediaType": "application/octet-stream",
-                "format": "binary",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Perfil Izquierdo"
-          }
-        },
-        "title": "Body_crear_sesion_con_fotos_api_pacientes__paciente_id__sesiones_fotos_post",
         "type": "object"
       },
       "Body_subir_foto_api_sesiones_foto__sesion_id__fotografias_post": {
@@ -342,6 +326,19 @@
             "title": "Firma Base64",
             "type": "string"
           },
+          "lugar": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lugar donde se firma, p. ej. 'Culiacán, Sinaloa'",
+            "title": "Lugar"
+          },
           "respuesta": {
             "anyOf": [
               {
@@ -357,6 +354,58 @@
             ],
             "description": "Obligatoria cuando tipo = 'fotografia'",
             "title": "Respuesta"
+          },
+          "testigo1_firma_base64": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "PNG en base64, como firma_base64",
+            "title": "Testigo1 Firma Base64"
+          },
+          "testigo1_nombre": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Testigo1 Nombre"
+          },
+          "testigo2_firma_base64": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "PNG en base64, como firma_base64",
+            "title": "Testigo2 Firma Base64"
+          },
+          "testigo2_nombre": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Testigo2 Nombre"
           },
           "texto_carta": {
             "minLength": 1,
@@ -408,6 +457,28 @@
             "title": "Id",
             "type": "integer"
           },
+          "lugar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lugar"
+          },
+          "medico_cedula": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Medico Cedula"
+          },
           "medico_id": {
             "title": "Medico Id",
             "type": "integer"
@@ -419,6 +490,11 @@
           "paciente_id": {
             "title": "Paciente Id",
             "type": "integer"
+          },
+          "pdf_url": {
+            "readOnly": true,
+            "title": "Pdf Url",
+            "type": "string"
           },
           "respuesta": {
             "anyOf": [
@@ -434,6 +510,14 @@
               }
             ],
             "title": "Respuesta"
+          },
+          "testigos": {
+            "items": {
+              "$ref": "#/components/schemas/TestigoOut"
+            },
+            "readOnly": true,
+            "title": "Testigos",
+            "type": "array"
           },
           "texto_carta": {
             "title": "Texto Carta",
@@ -464,29 +548,132 @@
           "paciente_id",
           "medico_id",
           "medico_nombre",
+          "medico_cedula",
           "tipo",
           "tratamiento",
           "respuesta",
           "texto_carta",
           "fecha_firma",
-          "firma_url"
+          "lugar",
+          "firma_url",
+          "testigos",
+          "pdf_url"
         ],
         "title": "ConsentimientoOut",
         "type": "object"
       },
-      "ContrasenaUpdate": {
+      "Drogas": {
         "properties": {
-          "contraseña": {
-            "maxLength": 72,
-            "minLength": 8,
-            "title": "Contraseña",
-            "type": "string"
+          "detalle": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalle"
+          },
+          "fecha_fin": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Fin"
+          },
+          "fecha_inicio": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Inicio"
+          },
+          "presente": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presente"
           }
         },
-        "required": [
-          "contraseña"
-        ],
-        "title": "ContrasenaUpdate",
+        "title": "Drogas",
+        "type": "object"
+      },
+      "ExploracionSistemas": {
+        "properties": {
+          "abdomen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abdomen"
+          },
+          "cabeza_cuello": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cabeza Cuello"
+          },
+          "extremidades": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extremidades"
+          },
+          "neurologico": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Neurologico"
+          },
+          "torax": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Torax"
+          }
+        },
+        "title": "ExploracionSistemas",
         "type": "object"
       },
       "FotografiaOut": {
@@ -529,6 +716,111 @@
         "title": "FotografiaOut",
         "type": "object"
       },
+      "GinecoObstetricos": {
+        "properties": {
+          "abortos": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abortos"
+          },
+          "cesareas": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cesareas"
+          },
+          "embarazo_actual": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embarazo Actual"
+          },
+          "fum": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fecha de la última menstruación",
+            "title": "Fum"
+          },
+          "gestas": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gestas"
+          },
+          "lactancia": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lactancia"
+          },
+          "metodo_anticonceptivo": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metodo Anticonceptivo"
+          },
+          "partos": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partos"
+          }
+        },
+        "title": "GinecoObstetricos",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -542,6 +834,46 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "Heredofamiliar": {
+        "properties": {
+          "enfermedad": {
+            "description": "Diabetes, hipertensión, cáncer, enfermedades de la piel…",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Enfermedad",
+            "type": "string"
+          },
+          "parentesco": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quién y detalle, p. ej. 'Madre, tipo 2'",
+            "title": "Parentesco"
+          },
+          "presente": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presente"
+          }
+        },
+        "required": [
+          "enfermedad"
+        ],
+        "title": "Heredofamiliar",
+        "type": "object"
+      },
       "HistoriaIn": {
         "properties": {
           "antecedentes_gineco_obstetricos": {
@@ -553,6 +885,7 @@
                 "type": "null"
               }
             ],
+            "description": "Texto libre (registros anteriores u observaciones)",
             "title": "Antecedentes Gineco Obstetricos"
           },
           "antecedentes_heredofamiliares": {
@@ -564,6 +897,7 @@
                 "type": "null"
               }
             ],
+            "description": "Texto libre (registros anteriores u observaciones)",
             "title": "Antecedentes Heredofamiliares"
           },
           "antecedentes_no_patologicos": {
@@ -575,6 +909,7 @@
                 "type": "null"
               }
             ],
+            "description": "Texto libre (registros anteriores u observaciones)",
             "title": "Antecedentes No Patologicos"
           },
           "antecedentes_patologicos": {
@@ -586,6 +921,7 @@
                 "type": "null"
               }
             ],
+            "description": "Texto libre (registros anteriores u observaciones)",
             "title": "Antecedentes Patologicos"
           },
           "diagnostico": {
@@ -608,7 +944,38 @@
                 "type": "null"
               }
             ],
+            "description": "Exploración de la zona",
             "title": "Exploracion Fisica"
+          },
+          "exploracion_sistemas": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExploracionSistemas"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fototipo": {
+            "anyOf": [
+              {
+                "enum": [
+                  "I",
+                  "II",
+                  "III",
+                  "IV",
+                  "V",
+                  "VI"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Escala de Fitzpatrick",
+            "title": "Fototipo"
           },
           "frecuencia_cardiaca": {
             "anyOf": [
@@ -636,6 +1003,41 @@
             ],
             "title": "Frecuencia Respiratoria"
           },
+          "gineco_obstetricos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GinecoObstetricos"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heredofamiliares": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Heredofamiliar"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heredofamiliares"
+          },
+          "no_patologicos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoPatologicos"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "padecimiento_actual": {
             "anyOf": [
               {
@@ -646,6 +1048,16 @@
               }
             ],
             "title": "Padecimiento Actual"
+          },
+          "patologicos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Patologicos"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "peso_kg": {
             "anyOf": [
@@ -681,11 +1093,43 @@
                 "type": "null"
               }
             ],
+            "description": "Sin brazo especificado (registros anteriores)",
             "title": "Presion Arterial"
+          },
+          "presion_arterial_derecha": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{2,3}/\\d{2,3}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Brazo derecho, p. ej. 120/80",
+            "title": "Presion Arterial Derecha"
+          },
+          "presion_arterial_izquierda": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{2,3}/\\d{2,3}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Brazo izquierdo, p. ej. 120/80",
+            "title": "Presion Arterial Izquierda"
           },
           "pronostico": {
             "anyOf": [
               {
+                "enum": [
+                  "bueno",
+                  "reservado",
+                  "malo"
+                ],
                 "type": "string"
               },
               {
@@ -719,6 +1163,24 @@
               }
             ],
             "title": "Temperatura C"
+          },
+          "tipo_piel": {
+            "anyOf": [
+              {
+                "enum": [
+                  "normal",
+                  "seca",
+                  "grasa",
+                  "mixta",
+                  "sensible"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Piel"
           }
         },
         "title": "HistoriaIn",
@@ -792,10 +1254,39 @@
             ],
             "title": "Exploracion Fisica"
           },
+          "exploracion_sistemas": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExploracionSistemas"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "fecha": {
             "format": "date-time",
             "title": "Fecha",
             "type": "string"
+          },
+          "fototipo": {
+            "anyOf": [
+              {
+                "enum": [
+                  "I",
+                  "II",
+                  "III",
+                  "IV",
+                  "V",
+                  "VI"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fototipo"
           },
           "frecuencia_cardiaca": {
             "anyOf": [
@@ -819,9 +1310,46 @@
             ],
             "title": "Frecuencia Respiratoria"
           },
+          "gineco_obstetricos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GinecoObstetricos"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heredofamiliares": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Heredofamiliar"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heredofamiliares"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "imc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Índice de masa corporal (kg/m²), calculado con peso y talla",
+            "readOnly": true,
+            "title": "Imc"
           },
           "medico": {
             "$ref": "#/components/schemas/MedicoResumen"
@@ -829,6 +1357,16 @@
           "medico_id": {
             "title": "Medico Id",
             "type": "integer"
+          },
+          "no_patologicos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoPatologicos"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "paciente_id": {
             "title": "Paciente Id",
@@ -844,6 +1382,16 @@
               }
             ],
             "title": "Padecimiento Actual"
+          },
+          "patologicos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Patologicos"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "peso_kg": {
             "anyOf": [
@@ -878,9 +1426,36 @@
             ],
             "title": "Presion Arterial"
           },
+          "presion_arterial_derecha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presion Arterial Derecha"
+          },
+          "presion_arterial_izquierda": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presion Arterial Izquierda"
+          },
           "pronostico": {
             "anyOf": [
               {
+                "enum": [
+                  "bueno",
+                  "reservado",
+                  "malo"
+                ],
                 "type": "string"
               },
               {
@@ -910,6 +1485,24 @@
               }
             ],
             "title": "Temperatura C"
+          },
+          "tipo_piel": {
+            "anyOf": [
+              {
+                "enum": [
+                  "normal",
+                  "seca",
+                  "grasa",
+                  "mixta",
+                  "sensible"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Piel"
           }
         },
         "required": [
@@ -922,17 +1515,27 @@
           "antecedentes_patologicos",
           "antecedentes_no_patologicos",
           "antecedentes_gineco_obstetricos",
+          "heredofamiliares",
+          "patologicos",
+          "no_patologicos",
+          "gineco_obstetricos",
           "padecimiento_actual",
           "peso_kg",
           "talla_cm",
           "presion_arterial",
+          "presion_arterial_derecha",
+          "presion_arterial_izquierda",
           "frecuencia_cardiaca",
           "frecuencia_respiratoria",
           "temperatura_c",
+          "fototipo",
+          "tipo_piel",
           "exploracion_fisica",
+          "exploracion_sistemas",
           "diagnostico",
           "plan_tratamiento",
-          "pronostico"
+          "pronostico",
+          "imc"
         ],
         "title": "HistoriaOut",
         "type": "object"
@@ -989,6 +1592,33 @@
         "title": "MedicoResumen",
         "type": "object"
       },
+      "NoPatologicos": {
+        "properties": {
+          "actividad_fisica": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "alcoholismo": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "drogas": {
+            "$ref": "#/components/schemas/Drogas",
+            "default": {}
+          },
+          "exposicion_solar": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {},
+            "description": "Exposición solar frecuente"
+          },
+          "tabaquismo": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          }
+        },
+        "title": "NoPatologicos",
+        "type": "object"
+      },
       "NotaIn": {
         "properties": {
           "corrige_nota_id": {
@@ -1030,6 +1660,13 @@
               }
             ],
             "title": "Frecuencia Cardiaca"
+          },
+          "motivo": {
+            "description": "Motivo de consulta (NOM-004)",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Motivo",
+            "type": "string"
           },
           "peso_kg": {
             "anyOf": [
@@ -1090,6 +1727,7 @@
           }
         },
         "required": [
+          "motivo",
           "evolucion"
         ],
         "title": "NotaIn",
@@ -1149,6 +1787,18 @@
           "medico_id": {
             "title": "Medico Id",
             "type": "integer"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null solo en notas anteriores a que se pidiera el motivo",
+            "title": "Motivo"
           },
           "paciente_id": {
             "title": "Paciente Id",
@@ -1212,6 +1862,7 @@
           "medico_id",
           "medico",
           "fecha",
+          "motivo",
           "evolucion",
           "presion_arterial",
           "frecuencia_cardiaca",
@@ -1280,6 +1931,31 @@
             ],
             "title": "Domicilio"
           },
+          "entidad": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Entidad federativa",
+            "title": "Entidad"
+          },
+          "escolaridad": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escolaridad"
+          },
           "estado_civil": {
             "anyOf": [
               {
@@ -1303,6 +1979,39 @@
               }
             ],
             "title": "Fecha Nacimiento"
+          },
+          "grupo_sanguineo": {
+            "anyOf": [
+              {
+                "enum": [
+                  "A+",
+                  "A-",
+                  "B+",
+                  "B-",
+                  "AB+",
+                  "AB-",
+                  "O+",
+                  "O-"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grupo Sanguineo"
+          },
+          "lugar_nacimiento": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lugar Nacimiento"
           },
           "nombre": {
             "maxLength": 100,
@@ -1412,6 +2121,28 @@
             ],
             "title": "Domicilio"
           },
+          "entidad": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entidad"
+          },
+          "escolaridad": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escolaridad"
+          },
           "estado_civil": {
             "anyOf": [
               {
@@ -1444,9 +2175,41 @@
             "title": "Folio",
             "type": "string"
           },
+          "grupo_sanguineo": {
+            "anyOf": [
+              {
+                "enum": [
+                  "A+",
+                  "A-",
+                  "B+",
+                  "B-",
+                  "AB+",
+                  "AB-",
+                  "O+",
+                  "O-"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grupo Sanguineo"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "lugar_nacimiento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lugar Nacimiento"
           },
           "nombre": {
             "title": "Nombre",
@@ -1501,6 +2264,19 @@
               }
             ],
             "title": "Telefono"
+          },
+          "ultima_visita": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fecha de la nota de evolución más reciente",
+            "title": "Ultima Visita"
           }
         },
         "required": [
@@ -1518,6 +2294,10 @@
           "estado_civil",
           "contacto_emergencia",
           "alergias",
+          "escolaridad",
+          "lugar_nacimiento",
+          "entidad",
+          "grupo_sanguineo",
           "activo"
         ],
         "title": "PacienteListItem",
@@ -1577,6 +2357,28 @@
             ],
             "title": "Domicilio"
           },
+          "entidad": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entidad"
+          },
+          "escolaridad": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escolaridad"
+          },
           "estado_civil": {
             "anyOf": [
               {
@@ -1609,9 +2411,41 @@
             "title": "Folio",
             "type": "string"
           },
+          "grupo_sanguineo": {
+            "anyOf": [
+              {
+                "enum": [
+                  "A+",
+                  "A-",
+                  "B+",
+                  "B-",
+                  "AB+",
+                  "AB-",
+                  "O+",
+                  "O-"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grupo Sanguineo"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "lugar_nacimiento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lugar Nacimiento"
           },
           "nombre": {
             "title": "Nombre",
@@ -1671,6 +2505,10 @@
           "estado_civil",
           "contacto_emergencia",
           "alergias",
+          "escolaridad",
+          "lugar_nacimiento",
+          "entidad",
+          "grupo_sanguineo",
           "activo"
         ],
         "title": "PacienteOut",
@@ -1750,6 +2588,31 @@
             ],
             "title": "Domicilio"
           },
+          "entidad": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Entidad federativa",
+            "title": "Entidad"
+          },
+          "escolaridad": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escolaridad"
+          },
           "estado_civil": {
             "anyOf": [
               {
@@ -1773,6 +2636,39 @@
               }
             ],
             "title": "Fecha Nacimiento"
+          },
+          "grupo_sanguineo": {
+            "anyOf": [
+              {
+                "enum": [
+                  "A+",
+                  "A-",
+                  "B+",
+                  "B-",
+                  "AB+",
+                  "AB-",
+                  "O+",
+                  "O-"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grupo Sanguineo"
+          },
+          "lugar_nacimiento": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lugar Nacimiento"
           },
           "nombre": {
             "anyOf": [
@@ -1829,6 +2725,41 @@
           }
         },
         "title": "PacienteUpdate",
+        "type": "object"
+      },
+      "Patologicos": {
+        "properties": {
+          "cirugias": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "enfermedades_cronicas": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "hospitalizaciones": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "medicamentos_actuales": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "queloides": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {},
+            "description": "Queloides o mala cicatrización"
+          },
+          "transfusiones": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          },
+          "traumatismos": {
+            "$ref": "#/components/schemas/Antecedente",
+            "default": {}
+          }
+        },
+        "title": "Patologicos",
         "type": "object"
       },
       "ProcedimientoIn": {
@@ -1960,6 +2891,20 @@
             "title": "Correo",
             "type": "string"
           },
+          "especialidad": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Por defecto, Dermatología",
+            "title": "Especialidad"
+          },
           "nombre": {
             "maxLength": 150,
             "minLength": 1,
@@ -2041,6 +2986,24 @@
         "title": "SesionFotoOut",
         "type": "object"
       },
+      "TestigoOut": {
+        "properties": {
+          "firma_url": {
+            "title": "Firma Url",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nombre",
+          "firma_url"
+        ],
+        "title": "TestigoOut",
+        "type": "object"
+      },
       "TokenOut": {
         "properties": {
           "access_token": {
@@ -2089,6 +3052,10 @@
             "title": "Creado En",
             "type": "string"
           },
+          "especialidad": {
+            "title": "Especialidad",
+            "type": "string"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -2103,6 +3070,7 @@
           "nombre",
           "correo",
           "cedula_profesional",
+          "especialidad",
           "activo",
           "creado_en"
         ],
@@ -2134,7 +3102,35 @@
                 "type": "null"
               }
             ],
+            "description": "Nueva contraseña",
             "title": "Contraseña"
+          },
+          "contraseña_actual": {
+            "anyOf": [
+              {
+                "maxLength": 72,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Obligatoria cuando se manda `contraseña`",
+            "title": "Contraseña Actual"
+          },
+          "especialidad": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Especialidad"
           },
           "nombre": {
             "anyOf": [
@@ -2566,9 +3562,9 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Iniciar Captura",
+        "summary": "El médico entrega la tablet al paciente",
         "tags": [
-          "Compatibilidad Repo"
+          "Modo captura"
         ]
       }
     },
@@ -2623,9 +3619,9 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Guardar Ficha Captura",
+        "summary": "El paciente guarda los cambios de su ficha",
         "tags": [
-          "Compatibilidad Repo"
+          "Modo captura"
         ]
       }
     },
@@ -2678,9 +3674,9 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Finalizar Captura",
+        "summary": "El médico recupera la tablet con su contraseña (403 si no coincide)",
         "tags": [
-          "Compatibilidad Repo"
+          "Modo captura"
         ]
       }
     },
@@ -2904,9 +3900,9 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Revaloraciones Pendientes",
+        "summary": "Panel principal: revaloraciones programadas que todavía no se atienden",
         "tags": [
-          "Compatibilidad Repo"
+          "Agenda y bitácora"
         ]
       }
     },
@@ -3012,6 +4008,105 @@
         ]
       }
     },
+    "/api/consentimientos/{consentimiento_id}/pdf": {
+      "get": {
+        "operationId": "descargar_pdf_api_consentimientos__consentimiento_id__pdf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "consentimiento_id",
+            "required": true,
+            "schema": {
+              "title": "Consentimiento Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Carta firmada en PDF (texto, datos y firmas)",
+        "tags": [
+          "Consentimientos y fotografías"
+        ]
+      }
+    },
+    "/api/consentimientos/{consentimiento_id}/testigos/{numero}/firma": {
+      "get": {
+        "operationId": "ver_firma_testigo_api_consentimientos__consentimiento_id__testigos__numero__firma_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "consentimiento_id",
+            "required": true,
+            "schema": {
+              "title": "Consentimiento Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "numero",
+            "required": true,
+            "schema": {
+              "maximum": 2,
+              "minimum": 1,
+              "title": "Numero",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Imagen PNG de la firma de un testigo",
+        "tags": [
+          "Consentimientos y fotografías"
+        ]
+      }
+    },
     "/api/fotografias/{foto_id}/archivo": {
       "get": {
         "operationId": "ver_foto_api_fotografias__foto_id__archivo_get",
@@ -3054,51 +4149,6 @@
         "summary": "Imagen de la fotografía",
         "tags": [
           "Consentimientos y fotografías"
-        ]
-      }
-    },
-    "/api/fotos/{foto_id}": {
-      "get": {
-        "operationId": "ver_foto_alias_api_fotos__foto_id__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "foto_id",
-            "required": true,
-            "schema": {
-              "title": "Foto Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Ver Foto Alias",
-        "tags": [
-          "Compatibilidad Repo"
         ]
       }
     },
@@ -3245,7 +4295,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Lista de pacientes (con próxima revaloración)",
+        "summary": "Lista de pacientes (con última visita y próxima revaloración)",
         "tags": [
           "Pacientes"
         ]
@@ -3497,115 +4547,9 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Registra un consentimiento firmado (tipo 'tratamiento' o 'fotografia')",
+        "summary": "Registra un consentimiento firmado (tipo 'tratamiento' o 'fotografia'), con lugar y testigos",
         "tags": [
           "Consentimientos y fotografías"
-        ]
-      }
-    },
-    "/api/pacientes/{paciente_id}/consultas": {
-      "get": {
-        "operationId": "listar_consultas_api_pacientes__paciente_id__consultas_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "paciente_id",
-            "required": true,
-            "schema": {
-              "title": "Paciente Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/NotaOut"
-                  },
-                  "title": "Response Listar Consultas Api Pacientes  Paciente Id  Consultas Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Listar Consultas",
-        "tags": [
-          "Compatibilidad Repo"
-        ]
-      },
-      "post": {
-        "operationId": "crear_consulta_api_pacientes__paciente_id__consultas_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "paciente_id",
-            "required": true,
-            "schema": {
-              "title": "Paciente Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NotaIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NotaOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Crear Consulta",
-        "tags": [
-          "Compatibilidad Repo"
         ]
       }
     },
@@ -3763,61 +4707,6 @@
         "summary": "Crea la historia clínica (solo una por paciente)",
         "tags": [
           "Expediente clínico"
-        ]
-      },
-      "put": {
-        "operationId": "put_historia_api_pacientes__paciente_id__historia_clinica_put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "paciente_id",
-            "required": true,
-            "schema": {
-              "title": "Paciente Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HistoriaIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HistoriaOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Put Historia",
-        "tags": [
-          "Compatibilidad Repo"
         ]
       }
     },
@@ -4033,132 +4922,6 @@
         ]
       }
     },
-    "/api/pacientes/{paciente_id}/sesiones-fotos": {
-      "get": {
-        "operationId": "listar_sesiones_fotos_api_pacientes__paciente_id__sesiones_fotos_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "paciente_id",
-            "required": true,
-            "schema": {
-              "title": "Paciente Id",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "angulo",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "frente",
-                    "perfil_derecho",
-                    "perfil_izquierdo"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Angulo"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/SesionFotoOut"
-                  },
-                  "title": "Response Listar Sesiones Fotos Api Pacientes  Paciente Id  Sesiones Fotos Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Listar Sesiones Fotos",
-        "tags": [
-          "Compatibilidad Repo"
-        ]
-      },
-      "post": {
-        "operationId": "crear_sesion_con_fotos_api_pacientes__paciente_id__sesiones_fotos_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "paciente_id",
-            "required": true,
-            "schema": {
-              "title": "Paciente Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_crear_sesion_con_fotos_api_pacientes__paciente_id__sesiones_fotos_post"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SesionFotoOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Crear Sesion Con Fotos",
-        "tags": [
-          "Compatibilidad Repo"
-        ]
-      }
-    },
     "/api/salud": {
       "get": {
         "operationId": "salud_api_salud_get",
@@ -4331,121 +5094,9 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Edita tu propio perfil",
+        "summary": "Edita tu propio perfil. Para cambiar la contraseña pide la actual (403 si no coincide)",
         "tags": [
           "Usuarios"
-        ]
-      },
-      "put": {
-        "operationId": "put_usuario_api_usuarios__usuario_id__put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "usuario_id",
-            "required": true,
-            "schema": {
-              "title": "Usuario Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UsuarioUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UsuarioOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Put Usuario",
-        "tags": [
-          "Compatibilidad Repo"
-        ]
-      }
-    },
-    "/api/usuarios/{usuario_id}/contrasena": {
-      "put": {
-        "operationId": "put_contrasena_api_usuarios__usuario_id__contrasena_put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "usuario_id",
-            "required": true,
-            "schema": {
-              "title": "Usuario Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ContrasenaUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UsuarioOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Put Contrasena",
-        "tags": [
-          "Compatibilidad Repo"
         ]
       }
     }

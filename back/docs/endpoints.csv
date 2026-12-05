@@ -4,20 +4,22 @@
 /auth/me,GET,Datos del médico con sesión iniciada,token,Hecho,"Perfil del médico, Panel principal",Alta
 /auth/verificar-contrasena,POST,Confirma la contraseña del médico (salir del modo captura),{ contraseña } + token,Hecho,Salida del modo captura,Alta
 /usuarios/{id},GET,Consulta los datos de un médico,id en la URL + token,Hecho,"Panel principal, Perfil del médico",Alta
-/usuarios/{id},PATCH,Edita el perfil propio,"{ nombre?, cedula_profesional?, contraseña? } + token",Hecho,Perfil del médico,Alta
-/pacientes,GET,Lista de pacientes con próxima revaloración,?q=&activo=&limit=&offset= + token,Hecho,Lista de pacientes,Alta
-/pacientes,POST,Alta de paciente (folio automático),"{ nombre, apellidos, fecha_nacimiento?, sexo?, telefono?, correo?, domicilio?, ocupacion?, estado_civil?, contacto_emergencia?, alergias? } + token",Hecho,"Alta de paciente, Ficha del paciente por pasos",Alta
+/usuarios/{id},PATCH,Edita el perfil propio,"{ nombre?, cedula_profesional?, especialidad?, contraseña? + contraseña_actual } + token",Hecho,Perfil del médico,Alta
+/pacientes,GET,Lista de pacientes con última visita y próxima revaloración,?q=&activo=&limit=&offset= + token,Hecho,Lista de pacientes,Alta
+/pacientes,POST,Alta de paciente (folio automático),"{ nombre, apellidos, fecha_nacimiento?, sexo?, telefono?, correo?, domicilio?, ocupacion?, estado_civil?, contacto_emergencia?, alergias?, escolaridad?, lugar_nacimiento?, entidad?, grupo_sanguineo? } + token",Hecho,"Alta de paciente, Ficha del paciente por pasos",Alta
 /pacientes/{id},GET,Ficha del paciente,id + token,Hecho,Vista del expediente,Alta
 /pacientes/{id},PATCH,Edita datos o da de baja (activo=false),campos a cambiar + token,Hecho,"Ficha del paciente por pasos, Vista del expediente",Alta
 /pacientes/{id}/historia-clinica,GET,Historia clínica del paciente,id + token,Hecho,Historia clínica,Alta
-/pacientes/{id}/historia-clinica,POST,Crea la historia clínica (una por paciente),campos NOM-004 y signos vitales + token,Hecho,Historia clínica,Alta
+/pacientes/{id}/historia-clinica,POST,Crea la historia clínica (una por paciente),"campos NOM-004, antecedentes Sí/No, presión de ambos brazos, fototipo, tipo de piel y pronóstico + token",Hecho,Historia clínica,Alta
 /pacientes/{id}/historia-clinica,PATCH,Modifica la historia clínica,campos a cambiar + token,Hecho,Historia clínica,Alta
 /pacientes/{id}/notas,GET,Notas de evolución del expediente,id + token,Hecho,Vista del expediente,Alta
-/pacientes/{id}/notas,POST,Nueva consulta con procedimientos (no se edita),"{ evolucion, signos?, diagnostico?, plan?, corrige_nota_id?, procedimientos[] } + token",Hecho,Nueva consulta y procedimientos,Alta
+/pacientes/{id}/notas,POST,Nueva consulta con procedimientos (no se edita),"{ motivo, evolucion, signos?, diagnostico?, plan?, corrige_nota_id?, procedimientos[] } + token",Hecho,Nueva consulta y procedimientos,Alta
 /notas/{id},GET,Detalle de una nota,id + token,Hecho,Vista del expediente,Alta
 /pacientes/{id}/consentimientos,GET,Consentimientos firmados del paciente,id + token,Hecho,Consentimientos firmados,Alta
-/pacientes/{id}/consentimientos,POST,Registra consentimiento firmado,"{ tipo, tratamiento?, respuesta (obligatoria en fotografia), texto_carta, firma_base64 } + token",Hecho,"Consentimiento informado con firma, Autorización de fotografías",Alta
+/pacientes/{id}/consentimientos,POST,Registra consentimiento firmado,"{ tipo, tratamiento?, respuesta (obligatoria en fotografia), texto_carta, firma_base64, lugar?, testigo1_nombre?, testigo1_firma_base64?, testigo2_nombre?, testigo2_firma_base64? } + token",Hecho,"Consentimiento informado con firma, Autorización de fotografías",Alta
 /consentimientos/{id}/firma,GET,Imagen PNG de la firma,id + token,Hecho,Consentimientos firmados,Alta
+/consentimientos/{id}/testigos/{n}/firma,GET,Imagen PNG de la firma de un testigo (n = 1 o 2),id + n + token,Hecho,Consentimientos firmados,Media
+/consentimientos/{id}/pdf,GET,Carta firmada en PDF,id + token,Hecho,Consentimientos firmados,Media
 /pacientes/{id}/sesiones-foto,GET,Sesiones de fotos del paciente,id + token,Hecho,"Galería de fotos del paciente, Comparación antes y después",Alta
 /pacientes/{id}/sesiones-foto,POST,Abre sesión de fotos (exige consentimiento de fotografía),{ nota_id? } + token,Hecho,Captura de fotografías (3 ángulos),Alta
 /sesiones-foto/{id}/fotografias,POST,Sube la foto de un ángulo (multipart),angulo + archivo JPG/PNG máx. 10 MB + token,Hecho,Captura de fotografías (3 ángulos),Alta

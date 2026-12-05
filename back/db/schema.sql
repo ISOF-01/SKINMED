@@ -8,6 +8,7 @@ CREATE TABLE usuarios (
     correo              VARCHAR(150) NOT NULL UNIQUE,
     password_hash       VARCHAR(255) NOT NULL,
     cedula_profesional  VARCHAR(20),
+    especialidad        VARCHAR(100) NOT NULL DEFAULT 'Dermatología',
     activo              BOOLEAN      NOT NULL DEFAULT TRUE,
     creado_en           TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
@@ -30,6 +31,10 @@ CREATE TABLE pacientes (
     estado_civil      VARCHAR(30),
     contacto_emergencia VARCHAR(200),
     alergias          TEXT,
+    escolaridad       VARCHAR(50),
+    lugar_nacimiento  VARCHAR(150),
+    entidad           VARCHAR(100),
+    grupo_sanguineo   VARCHAR(3) CHECK (grupo_sanguineo IN ('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-')),
     activo            BOOLEAN      NOT NULL DEFAULT TRUE
 );
 CREATE INDEX ix_pacientes_nombre ON pacientes (apellidos, nombre);
@@ -44,17 +49,27 @@ CREATE TABLE historias_clinicas (
     antecedentes_patologicos          TEXT,
     antecedentes_no_patologicos       TEXT,
     antecedentes_gineco_obstetricos   TEXT,
+    -- Formato en papel: preguntas Sí/No con detalle. JSONB validado por los modelos de app/schemas.py
+    heredofamiliares                  JSONB,
+    patologicos                       JSONB,
+    no_patologicos                    JSONB,
+    gineco_obstetricos                JSONB,
     padecimiento_actual               TEXT,
     peso_kg                           NUMERIC(5, 2),
     talla_cm                          NUMERIC(5, 1),
     presion_arterial                  VARCHAR(10),
+    presion_arterial_derecha          VARCHAR(10),
+    presion_arterial_izquierda        VARCHAR(10),
     frecuencia_cardiaca               SMALLINT,
     frecuencia_respiratoria           SMALLINT,
     temperatura_c                     NUMERIC(4, 1),
+    fototipo                          VARCHAR(3) CHECK (fototipo IN ('I', 'II', 'III', 'IV', 'V', 'VI')),
+    tipo_piel                         VARCHAR(10) CHECK (tipo_piel IN ('normal', 'seca', 'grasa', 'mixta', 'sensible')),
     exploracion_fisica                TEXT,
+    exploracion_sistemas              JSONB,
     diagnostico                       TEXT,
     plan_tratamiento                  TEXT,
-    pronostico                        TEXT
+    pronostico                        VARCHAR(10) CHECK (pronostico IN ('bueno', 'reservado', 'malo'))
 );
 
 -- Evolution notes: never edited; a correction is a new note pointing to the one it corrects
@@ -63,6 +78,7 @@ CREATE TABLE notas_evolucion (
     paciente_id          INTEGER NOT NULL REFERENCES pacientes (id) ON DELETE RESTRICT,
     medico_id            INTEGER NOT NULL REFERENCES usuarios (id),
     fecha                TIMESTAMPTZ NOT NULL DEFAULT now(),
+    motivo               TEXT,  -- motivo de consulta (NOM-004); la API lo exige, las notas anteriores no lo tienen
     evolucion            TEXT NOT NULL,
     presion_arterial     VARCHAR(10),
     frecuencia_cardiaca  SMALLINT,
@@ -96,8 +112,18 @@ CREATE TABLE consentimientos (
     texto_carta  TEXT NOT NULL,
     firma_ruta   VARCHAR(255) NOT NULL,  -- signature PNG lives in file storage
     fecha_firma  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- Copia del médico al firmar: la carta conserva el nombre y la cédula aunque después cambien en su perfil
+    medico_nombre        VARCHAR(150) NOT NULL,
+    medico_cedula        VARCHAR(20),
+    lugar                VARCHAR(150),
+    testigo1_nombre      VARCHAR(150),
+    testigo1_firma_ruta  VARCHAR(255),
+    testigo2_nombre      VARCHAR(150),
+    testigo2_firma_ruta  VARCHAR(255),
     CHECK (tipo = 'fotografia' OR tratamiento IS NOT NULL),
-    CONSTRAINT ck_consentimientos_respuesta_foto CHECK (tipo <> 'fotografia' OR respuesta IS NOT NULL)
+    CONSTRAINT ck_consentimientos_respuesta_foto CHECK (tipo <> 'fotografia' OR respuesta IS NOT NULL),
+    CONSTRAINT ck_consentimientos_testigo1 CHECK ((testigo1_nombre IS NULL) = (testigo1_firma_ruta IS NULL)),
+    CONSTRAINT ck_consentimientos_testigo2 CHECK ((testigo2_nombre IS NULL) = (testigo2_firma_ruta IS NULL))
 );
 CREATE INDEX ix_consentimientos_paciente ON consentimientos (paciente_id, tipo);
 
