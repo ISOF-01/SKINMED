@@ -38,8 +38,9 @@ export const ENCABEZADO_CARTA = {
 }
 
 /**
- * Texto de la carta del consultorio ("solo consentimiento informado-imprimir.docx"), tal cual,
- * con los espacios en blanco llenos. No cambiar sin la aprobación del Dr. Alcaraz.
+ * Texto de la carta del consultorio ("solo consentimiento informado-imprimir.docx"), con los espacios
+ * en blanco llenos y dos erratas corregidas y aprobadas: "estás" → "éstas" y "He tenido hacer" →
+ * "He tenido oportunidad de hacer". No cambiar sin la aprobación del Dr. Alcaraz.
  */
 export function parrafosDeCarta(d: DatosCarta): string[] {
   return [
