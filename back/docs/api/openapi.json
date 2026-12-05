@@ -4932,6 +4932,52 @@
         ]
       }
     },
+    "/api/pacientes/{paciente_id}/historia-clinica/pdf": {
+      "get": {
+        "operationId": "descargar_historia_pdf_api_pacientes__paciente_id__historia_clinica_pdf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paciente_id",
+            "required": true,
+            "schema": {
+              "title": "Paciente Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Sin historia clínica"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Historia clínica en PDF con el formato en papel (Hoja 1 y Hoja 2)",
+        "tags": [
+          "Expediente clínico"
+        ]
+      }
+    },
     "/api/pacientes/{paciente_id}/notas": {
       "get": {
         "operationId": "listar_notas_api_pacientes__paciente_id__notas_get",

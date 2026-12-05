@@ -371,6 +371,23 @@ export interface paths {
         patch: operations["editar_historia_api_pacientes__paciente_id__historia_clinica_patch"];
         trace?: never;
     };
+    "/api/pacientes/{paciente_id}/historia-clinica/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Historia clínica en PDF con el formato en papel (Hoja 1 y Hoja 2) */
+        get: operations["descargar_historia_pdf_api_pacientes__paciente_id__historia_clinica_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pacientes/{paciente_id}/notas": {
         parameters: {
             query?: never;
@@ -2256,6 +2273,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HistoriaOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    descargar_historia_pdf_api_pacientes__paciente_id__historia_clinica_pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paciente_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Sin historia clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

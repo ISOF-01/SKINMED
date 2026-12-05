@@ -3,6 +3,8 @@ import { useNavigate, useParams } from 'react-router'
 import { expedienteApi, mensajeDeError } from '@/features/expediente/api'
 import { useAsync } from '@/lib/useAsync'
 import { backend } from '@/lib/backend'
+import { descargarArchivo } from '@/lib/descargar'
+import { FileDown, Loader2 } from 'lucide-react'
 import { Breadcrumb } from '@/features/expediente/componentes/Breadcrumb'
 import { ErrorCarga, EsqueletoExpediente, SkeletonFormulario, SkeletonTarjeta } from '@/features/expediente/componentes/Estados'
 import { PacienteHeader } from '@/features/expediente/componentes/PacienteHeader'
@@ -162,6 +164,8 @@ export function HistoriaClinicaPage() {
   const [paciente, setPaciente] = useState<Paciente | null>(null)
   const [estado, setEstado] = useState<{ tipo: 'idle' | 'guardando' | 'ok' | 'error'; msg?: string }>({ tipo: 'idle' })
   const [intentado, setIntentado] = useState(false)
+  const [descargando, setDescargando] = useState(false)
+  const [errorPdf, setErrorPdf] = useState<string | null>(null)
 
   // El formulario se llena una sola vez por carga; lo que escribe el médico no se sobrescribe.
   const cargada = datos.status === 'ok' ? datos.data : null
@@ -193,6 +197,24 @@ export function HistoriaClinicaPage() {
   const p = paciente!
   const conGineco = p.sexo !== 'M'
   const hoy = fechaLocal(new Date())
+
+  // El PDF se arma con lo guardado: si hay cambios en pantalla, se avisa.
+  const cambiosSinGuardar =
+    guardada !== null &&
+    (JSON.stringify(aHistoriaIn(f, conGineco)) !== JSON.stringify(aHistoriaIn(aFormulario(guardada, p), conGineco)) ||
+      alergiasParaGuardar(f.alergias) !== (p.alergias ?? null))
+
+  async function descargarPdf() {
+    setDescargando(true)
+    setErrorPdf(null)
+    try {
+      descargarArchivo(await backend.historiaClinica.pdf(id), `historia-clinica-${p.folio}.pdf`)
+    } catch (err) {
+      setErrorPdf(mensajeDeError(err, 'No se pudo generar el PDF.'))
+    } finally {
+      setDescargando(false)
+    }
+  }
 
   const poner = (cambio: Partial<Formulario>) => {
     setForm({ ...f, ...cambio })
@@ -272,9 +294,20 @@ export function HistoriaClinicaPage() {
       <ExpedienteTabs pacienteId={id} />
 
       {guardada ? (
-        <Callout tipo="info" className="mt-4" titulo={`Elaborada el ${formatFecha(guardada.fecha)} por ${guardada.medico.nombre}`}>
-          Cada cambio queda en la bitácora.
-        </Callout>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Callout tipo="info" className="min-w-0 flex-1" titulo={`Elaborada el ${formatFecha(guardada.fecha)} por ${guardada.medico.nombre}`}>
+            Cada cambio queda en la bitácora.
+          </Callout>
+          <div className="flex flex-col items-end gap-1">
+            <Button type="button" variant="outline" onClick={descargarPdf} disabled={descargando}>
+              {descargando ? <Loader2 className="animate-spin" aria-hidden /> : <FileDown aria-hidden />}
+              {descargando ? 'Preparando PDF…' : 'Descargar PDF'}
+            </Button>
+            <p className={errorPdf ? 'text-xs text-error' : 'text-xs text-gris-500'}>
+              {errorPdf ?? (cambiosSinGuardar ? 'Guarda primero: el PDF lleva lo guardado.' : 'Hoja 1 y 2 del formato en papel')}
+            </p>
+          </div>
+        </div>
       ) : (
         <Callout tipo="aviso" className="mt-4" titulo="Este paciente todavía no tiene historia clínica">
           Llénala y guárdala para crearla.
