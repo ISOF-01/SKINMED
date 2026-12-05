@@ -98,7 +98,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Iniciar Captura */
+        /** El médico entrega la tablet al paciente */
         post: operations["iniciar_captura_api_captura_sesiones__paciente_id__iniciar_post"];
         delete?: never;
         options?: never;
@@ -114,7 +114,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Guardar Ficha Captura */
+        /** El paciente guarda los cambios de su ficha */
         put: operations["guardar_ficha_captura_api_captura_sesiones__sesion_id__ficha_put"];
         post?: never;
         delete?: never;
@@ -132,7 +132,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Finalizar Captura */
+        /** El médico recupera la tablet con su contraseña (403 si no coincide) */
         post: operations["finalizar_captura_api_captura_sesiones__sesion_id__finalizar_post"];
         delete?: never;
         options?: never;
@@ -165,7 +165,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Revaloraciones Pendientes */
+        /** Panel principal: revaloraciones programadas que todavía no se atienden */
         get: operations["revaloraciones_pendientes_api_citas_revaloraciones_pendientes_get"];
         put?: never;
         post?: never;
@@ -218,23 +218,6 @@ export interface paths {
         };
         /** Imagen de la fotografía */
         get: operations["ver_foto_api_fotografias__foto_id__archivo_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/fotos/{foto_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Ver Foto Alias */
-        get: operations["ver_foto_alias_api_fotos__foto_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -314,24 +297,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/pacientes/{paciente_id}/consultas": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Listar Consultas */
-        get: operations["listar_consultas_api_pacientes__paciente_id__consultas_get"];
-        put?: never;
-        /** Crear Consulta */
-        post: operations["crear_consulta_api_pacientes__paciente_id__consultas_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/pacientes/{paciente_id}/historia-clinica": {
         parameters: {
             query?: never;
@@ -341,8 +306,7 @@ export interface paths {
         };
         /** Historia clínica del paciente */
         get: operations["ver_historia_api_pacientes__paciente_id__historia_clinica_get"];
-        /** Put Historia */
-        put: operations["put_historia_api_pacientes__paciente_id__historia_clinica_put"];
+        put?: never;
         /** Crea la historia clínica (solo una por paciente) */
         post: operations["crear_historia_api_pacientes__paciente_id__historia_clinica_post"];
         delete?: never;
@@ -382,24 +346,6 @@ export interface paths {
         put?: never;
         /** Abre una sesión de fotos. Se bloquea si no hay consentimiento de fotografía */
         post: operations["crear_sesion_api_pacientes__paciente_id__sesiones_foto_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/pacientes/{paciente_id}/sesiones-fotos": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Listar Sesiones Fotos */
-        get: operations["listar_sesiones_fotos_api_pacientes__paciente_id__sesiones_fotos_get"];
-        put?: never;
-        /** Crear Sesion Con Fotos */
-        post: operations["crear_sesion_con_fotos_api_pacientes__paciente_id__sesiones_fotos_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -449,8 +395,7 @@ export interface paths {
         };
         /** Consulta los datos de un médico */
         get: operations["ver_usuario_api_usuarios__usuario_id__get"];
-        /** Put Usuario */
-        put: operations["put_usuario_api_usuarios__usuario_id__put"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -489,15 +434,6 @@ export interface components {
             tabla: string;
             /** Usuario Id */
             usuario_id: number;
-        };
-        /** Body_crear_sesion_con_fotos_api_pacientes__paciente_id__sesiones_fotos_post */
-        Body_crear_sesion_con_fotos_api_pacientes__paciente_id__sesiones_fotos_post: {
-            /** Frente */
-            frente?: string | null;
-            /** Perfil Derecho */
-            perfil_derecho?: string | null;
-            /** Perfil Izquierdo */
-            perfil_izquierdo?: string | null;
         };
         /** Body_subir_foto_api_sesiones_foto__sesion_id__fotografias_post */
         Body_subir_foto_api_sesiones_foto__sesion_id__fotografias_post: {
@@ -1533,37 +1469,6 @@ export interface operations {
             };
         };
     };
-    ver_foto_alias_api_fotos__foto_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                foto_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     ver_nota_api_notas__nota_id__get: {
         parameters: {
             query?: never;
@@ -1796,72 +1701,6 @@ export interface operations {
             };
         };
     };
-    listar_consultas_api_pacientes__paciente_id__consultas_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                paciente_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotaOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    crear_consulta_api_pacientes__paciente_id__consultas_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                paciente_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NotaIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotaOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     ver_historia_api_pacientes__paciente_id__historia_clinica_get: {
         parameters: {
             query?: never;
@@ -1872,41 +1711,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HistoriaOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_historia_api_pacientes__paciente_id__historia_clinica_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                paciente_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HistoriaIn"];
-            };
-        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -2130,74 +1934,6 @@ export interface operations {
             };
         };
     };
-    listar_sesiones_fotos_api_pacientes__paciente_id__sesiones_fotos_get: {
-        parameters: {
-            query?: {
-                angulo?: ("frente" | "perfil_derecho" | "perfil_izquierdo") | null;
-            };
-            header?: never;
-            path: {
-                paciente_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SesionFotoOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    crear_sesion_con_fotos_api_pacientes__paciente_id__sesiones_fotos_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                paciente_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_crear_sesion_con_fotos_api_pacientes__paciente_id__sesiones_fotos_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SesionFotoOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     salud_api_salud_get: {
         parameters: {
             query?: never;
@@ -2263,41 +1999,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UsuarioOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_usuario_api_usuarios__usuario_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                usuario_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UsuarioUpdate"];
-            };
-        };
         responses: {
             /** @description Successful Response */
             200: {

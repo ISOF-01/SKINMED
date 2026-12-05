@@ -245,8 +245,6 @@ def test_autorizacion_de_fotos_depende_de_la_ultima_respuesta(client, auth):
     r = client.post(f"/sesiones-foto/{sesion.json()['id']}/fotografias", headers=auth,
                     data={"angulo": "frente"}, files={"archivo": ("f.jpg", JPG, "image/jpeg")})
     assert r.status_code == 403  # tampoco en una sesión ya abierta
-    r = client.post("/pacientes/4/sesiones-fotos", headers=auth, files={"frente": ("f.jpg", JPG, "image/jpeg")})
-    assert r.status_code == 403  # ni por la ruta de compatibilidad
 
 
 def test_galeria_del_seed_y_archivo_faltante(client, auth):
@@ -269,6 +267,36 @@ def test_citas(client, auth):
     assert client.post("/citas", headers=auth, json={"paciente_id": 4, "fecha_hora": "2027-01-15T10:30:00", "tipo": "otra"}).status_code == 422
     assert client.post("/citas", headers=auth, json={"paciente_id": 4, "fecha_hora": "2027-01-15T10:30:00", "tipo": "consulta", "medico_id": 99}).status_code == 422
     assert client.patch("/citas/999", headers=auth, json={"notas": "x"}).status_code == 404
+
+
+def test_revaloraciones_pendientes(client, auth):
+    pendientes = client.get("/citas/revaloraciones-pendientes", headers=auth).json()
+    assert pendientes and all(c["tipo"] == "revaloracion" and c["estado"] == "programada" for c in pendientes)
+    assert [c["fecha_hora"] for c in pendientes] == sorted(c["fecha_hora"] for c in pendientes)
+    client.patch(f"/citas/{pendientes[0]['id']}", headers=auth, json={"estado": "atendida"})
+    assert len(client.get("/citas/revaloraciones-pendientes", headers=auth).json()) == len(pendientes) - 1
+
+
+# ---------- Modo captura ----------
+def test_modo_captura(client, auth):
+    r = client.post("/captura/sesiones/3/iniciar", headers=auth)
+    assert r.status_code == 201 and r.json()["paciente"]["id"] == 3
+    sid = r.json()["sesion_id"]
+    assert sid.startswith("3-")
+    r = client.put(f"/captura/sesiones/{sid}/ficha", headers=auth, json={"telefono": "6671230000"})
+    assert r.status_code == 200 and r.json()["telefono"] == "6671230000"
+    assert client.put("/captura/sesiones/abc/ficha", headers=auth, json={}).status_code == 422
+    assert client.post(f"/captura/sesiones/{sid}/finalizar", headers=auth, json={"contraseña": "mala"}).status_code == 403
+    r = client.post(f"/captura/sesiones/{sid}/finalizar", headers=auth, json={"contraseña": "clave1234"})
+    assert r.json() == {"finalizada": True, "paciente_id": 3}
+    fin = client.get("/bitacora", headers=auth, params={"paciente_id": 3}).json()[0]
+    assert fin["detalle"] == {"modo_captura": "fin"}
+
+
+def test_rutas_duplicadas_ya_no_existen(client, auth):
+    for metodo, ruta in [("put", "/usuarios/1"), ("put", "/pacientes/1/historia-clinica"), ("get", "/pacientes/1/consultas"),
+                         ("get", "/pacientes/1/sesiones-fotos"), ("get", "/fotos/1")]:
+        assert getattr(client, metodo)(ruta, headers=auth, **({"json": {}} if metodo == "put" else {})).status_code in (404, 405), ruta
 
 
 def test_bitacora_registra_consultas_y_cambios(client, auth):
