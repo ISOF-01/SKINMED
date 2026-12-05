@@ -8,53 +8,124 @@ import type { ReactNode } from 'react'
 import { Input } from '@/components/ui/input'
 import { Field } from '@/components/ui/label'
 import { Segmented } from '@/components/ui/segmented'
-import type { Antecedente, GinecoObstetricos, Heredofamiliar, NoPatologicos, Patologicos } from '@/lib/esquemas'
+import type { Antecedente, Familiar, GinecoObstetricos, Heredofamiliar, NoPatologicos, Patologicos } from '@/lib/esquemas'
 import { cn } from '@/lib/utils'
 
 type Tamano = 'normal' | 'grande'
 
-// ---------- Catálogos ----------
-export const ENFERMEDADES_HEREDO = ['Diabetes', 'Hipertensión', 'Cáncer', 'Enfermedades de la piel']
-
-export const PATOLOGICOS: { clave: keyof Patologicos; etiqueta: string; ejemplo: string }[] = [
-  { clave: 'enfermedades_cronicas', etiqueta: 'Enfermedades crónicas', ejemplo: 'Ej. diabetes, hipertensión, tiroides' },
-  { clave: 'cirugias', etiqueta: 'Cirugías previas', ejemplo: 'Ej. rinoplastia, 2019' },
-  { clave: 'hospitalizaciones', etiqueta: 'Hospitalizaciones', ejemplo: 'Motivo y año' },
-  { clave: 'transfusiones', etiqueta: 'Transfusiones', ejemplo: 'Año' },
-  { clave: 'traumatismos', etiqueta: 'Traumatismos o fracturas', ejemplo: 'Cuál y año' },
-  { clave: 'medicamentos_actuales', etiqueta: 'Medicamentos actuales', ejemplo: 'Nombre y dosis' },
-  { clave: 'queloides', etiqueta: 'Queloides o mala cicatrización', ejemplo: 'Dónde' },
+// ---------- Catálogos (en el orden de la historia clínica en papel) ----------
+/** Renglones de "Antecedentes Familiares y Hereditarios". */
+export const ENFERMEDADES_HEREDO = [
+  'Diabetes',
+  'Hipertensión arterial',
+  'Cardiopatías',
+  'Neoplasias',
+  'Epilepsia',
+  'Malformaciones',
+  'SIDA',
+  'Enfermedades renales',
+  'Hepatitis',
+  'Artritis',
+  'Otra',
+  'Aparentemente sano',
 ]
 
-export const NO_PATOLOGICOS: { clave: keyof NoPatologicos; etiqueta: string; ejemplo: string }[] = [
-  { clave: 'tabaquismo', etiqueta: 'Tabaquismo', ejemplo: 'Cigarros al día y desde cuándo' },
-  { clave: 'alcoholismo', etiqueta: 'Consumo de alcohol', ejemplo: 'Ej. social, 1 a 2 veces al mes' },
-  { clave: 'drogas', etiqueta: 'Uso de drogas', ejemplo: 'Cuál' },
+/** Columnas del papel: línea materna, línea paterna y hermanos. */
+export const FAMILIARES: { clave: Familiar; etiqueta: string; linea: 'materna' | 'paterna' | 'hermanos' }[] = [
+  { clave: 'madre', etiqueta: 'Madre', linea: 'materna' },
+  { clave: 'abuela_materna', etiqueta: 'Abuela', linea: 'materna' },
+  { clave: 'abuelo_materno', etiqueta: 'Abuelo', linea: 'materna' },
+  { clave: 'otros_maternos', etiqueta: 'Otros', linea: 'materna' },
+  { clave: 'padre', etiqueta: 'Padre', linea: 'paterna' },
+  { clave: 'abuela_paterna', etiqueta: 'Abuela', linea: 'paterna' },
+  { clave: 'abuelo_paterno', etiqueta: 'Abuelo', linea: 'paterna' },
+  { clave: 'otros_paternos', etiqueta: 'Otros', linea: 'paterna' },
+  { clave: 'hermanos', etiqueta: 'Hermanos', linea: 'hermanos' },
+]
+const NOMBRES_FAMILIAR: Record<Familiar, string> = {
+  madre: 'Madre',
+  abuela_materna: 'Abuela materna',
+  abuelo_materno: 'Abuelo materno',
+  otros_maternos: 'Otros (línea materna)',
+  padre: 'Padre',
+  abuela_paterna: 'Abuela paterna',
+  abuelo_paterno: 'Abuelo paterno',
+  otros_paternos: 'Otros (línea paterna)',
+  hermanos: 'Hermanos',
+}
+/** Nombre completo para lectores de pantalla y resúmenes ("Abuela materna"). */
+export const nombreFamiliar = (f: Familiar) => NOMBRES_FAMILIAR[f]
+
+/**
+ * "Antecedentes Personales & Patológicos" del papel; `detalle` es su columna "Fechas".
+ * `obligatorio`: con Sí hay que escribir el detalle (lo necesita el médico para tratar).
+ * `papel: false`: no viene en el papel (importa en estética); se ve en pantalla pero no en el PDF.
+ */
+export const PATOLOGICOS: { clave: keyof Patologicos; etiqueta: string; ejemplo: string; obligatorio?: boolean; papel?: false }[] = [
+  { clave: 'varicela', etiqueta: 'Varicela', ejemplo: 'Fecha' },
+  { clave: 'rubeola', etiqueta: 'Rubéola', ejemplo: 'Fecha' },
+  { clave: 'sarampion', etiqueta: 'Sarampión', ejemplo: 'Fecha' },
+  { clave: 'parotiditis', etiqueta: 'Parotiditis', ejemplo: 'Fecha' },
+  { clave: 'tosferina', etiqueta: 'Tosferina', ejemplo: 'Fecha' },
+  { clave: 'escarlatina', etiqueta: 'Escarlatina', ejemplo: 'Fecha' },
+  { clave: 'parasitosis', etiqueta: 'Parasitosis', ejemplo: 'Fecha' },
+  { clave: 'hepatitis', etiqueta: 'Hepatitis', ejemplo: 'Tipo y fecha' },
+  { clave: 'sida', etiqueta: 'SIDA', ejemplo: 'Fecha' },
+  { clave: 'asma', etiqueta: 'Asma', ejemplo: 'Desde cuándo' },
+  { clave: 'disfunciones_endocrinas', etiqueta: 'Disfunciones endocrinas', ejemplo: 'Ej. hipotiroidismo, 2018' },
+  { clave: 'hipertension', etiqueta: 'Hipertensión', ejemplo: 'Desde cuándo' },
+  { clave: 'cancer', etiqueta: 'Cáncer', ejemplo: 'Tipo y fecha' },
+  { clave: 'ets', etiqueta: 'Enf. de transmisión sexual', ejemplo: 'Fecha' },
+  { clave: 'epilepsia', etiqueta: 'Epilepsia', ejemplo: 'Desde cuándo' },
+  { clave: 'amigdalitis', etiqueta: 'Amigdalitis', ejemplo: 'Fecha' },
+  { clave: 'tuberculosis', etiqueta: 'Tuberculosis', ejemplo: 'Fecha' },
+  { clave: 'fiebre_reumatica', etiqueta: 'Fiebre reumática', ejemplo: 'Fecha' },
+  { clave: 'diabetes', etiqueta: 'Diabetes', ejemplo: 'Tipo y desde cuándo' },
+  { clave: 'cardiovasculares', etiqueta: 'Enf. cardiovasculares', ejemplo: 'Cuál y fecha' },
+  { clave: 'artritis', etiqueta: 'Artritis', ejemplo: 'Desde cuándo' },
+  { clave: 'traumatismos', etiqueta: 'Traumatismos con secuelas', ejemplo: 'Cuál y fecha', obligatorio: true },
+  { clave: 'cirugias', etiqueta: 'Intervención quirúrgica', ejemplo: 'Ej. rinoplastia, 2019', obligatorio: true },
+  { clave: 'transfusiones', etiqueta: 'Transfusión sanguínea', ejemplo: 'Fecha', obligatorio: true },
+  { clave: 'hospitalizaciones', etiqueta: 'Hospitalizaciones', ejemplo: 'Motivo y año', obligatorio: true, papel: false },
+  { clave: 'medicamentos_actuales', etiqueta: 'Medicamentos actuales', ejemplo: 'Nombre y dosis', obligatorio: true, papel: false },
+  { clave: 'queloides', etiqueta: 'Queloides o mala cicatrización', ejemplo: 'Dónde', obligatorio: true, papel: false },
+]
+
+export const NO_PATOLOGICOS: { clave: keyof NoPatologicos; etiqueta: string; ejemplo: string; obligatorio?: boolean }[] = [
+  { clave: 'alcoholismo', etiqueta: 'Alcohol', ejemplo: 'Ej. social, 1 a 2 veces al mes', obligatorio: true },
+  { clave: 'tabaquismo', etiqueta: 'Tabaquismo', ejemplo: 'Cigarros al día y desde cuándo', obligatorio: true },
+  { clave: 'drogas', etiqueta: 'Uso de drogas', ejemplo: 'Cuál', obligatorio: true },
+  { clave: 'otros', etiqueta: 'Otros', ejemplo: 'Especifique', obligatorio: true },
   { clave: 'actividad_fisica', etiqueta: 'Actividad física', ejemplo: 'Ej. 3 veces por semana' },
   { clave: 'exposicion_solar', etiqueta: 'Exposición solar frecuente', ejemplo: 'Ej. trabajo al aire libre, sin protector' },
 ]
 
 /** Lo que el paciente contesta en la tablet; el médico completa el resto en la historia clínica. */
-export const PATOLOGICOS_PACIENTE: (keyof Patologicos)[] = ['enfermedades_cronicas', 'cirugias', 'medicamentos_actuales', 'queloides']
-export const NO_PATOLOGICOS_PACIENTE: (keyof NoPatologicos)[] = ['tabaquismo', 'alcoholismo', 'exposicion_solar']
+export const PATOLOGICOS_PACIENTE: (keyof Patologicos)[] = PATOLOGICOS.filter((p) => p.clave !== 'hospitalizaciones').map((p) => p.clave)
+export const NO_PATOLOGICOS_PACIENTE: (keyof NoPatologicos)[] = ['alcoholismo', 'tabaquismo', 'drogas', 'otros', 'exposicion_solar']
 
 // ---------- Valores completos a partir de lo guardado ----------
-/** Las enfermedades del catálogo primero (en su orden) y después las que se hayan guardado aparte. */
+/** Los renglones del papel primero (en su orden) y después las que se hayan guardado aparte. */
 export function heredoDe(lista: Heredofamiliar[] | null | undefined): Heredofamiliar[] {
   const guardadas = lista ?? []
   const clave = (s: string) => s.trim().toLowerCase()
   const catalogo = ENFERMEDADES_HEREDO.map(
-    (enfermedad) => guardadas.find((h) => clave(h.enfermedad) === clave(enfermedad)) ?? { enfermedad, presente: null, parentesco: null },
+    (enfermedad) =>
+      guardadas.find((h) => clave(h.enfermedad) === clave(enfermedad)) ?? { enfermedad, presente: null, familiares: [], parentesco: null },
   )
   const otras = guardadas.filter((h) => !ENFERMEDADES_HEREDO.some((e) => clave(e) === clave(h.enfermedad)))
-  return [...catalogo, ...otras]
+  return [...catalogo, ...otras].map((h) => ({ ...h, familiares: h.familiares ?? [] }))
 }
 
-/** Solo las enfermedades que se contestaron (no se guardan filas vacías). */
-export const heredoParaGuardar = (lista: Heredofamiliar[]) =>
+/**
+ * Como en el papel: una casilla marcada = la tiene ese familiar. Se guardan los renglones con alguna casilla
+ * o con detalle escrito (los de registros anteriores sin casillas conservan su Sí y su texto).
+ */
+export const heredoParaGuardar = (lista: Heredofamiliar[]): Heredofamiliar[] =>
   lista
-    .filter((h) => h.presente != null || h.parentesco?.trim())
-    .map((h) => ({ ...h, parentesco: h.presente ? h.parentesco?.trim() || null : null }))
+    .map((h) => ({ ...h, parentesco: h.parentesco?.trim() || null }))
+    .filter((h) => h.familiares.length > 0 || h.parentesco)
+    .map((h) => ({ ...h, presente: h.familiares.length > 0 ? true : (h.presente ?? null) }))
 
 const vacio = (): Antecedente => ({ presente: null, detalle: null })
 
@@ -67,6 +138,7 @@ export const noPatologicosDe = (p: NoPatologicos | null | undefined): NoPatologi
   drogas: p?.drogas ?? { ...vacio(), fecha_inicio: null, fecha_fin: null },
   actividad_fisica: p?.actividad_fisica ?? vacio(),
   exposicion_solar: p?.exposicion_solar ?? vacio(),
+  otros: p?.otros ?? vacio(),
 })
 
 export const ginecoDe = (g: GinecoObstetricos | null | undefined): GinecoObstetricos => ({
@@ -93,14 +165,18 @@ export const noPatologicosParaGuardar = (p: NoPatologicos): NoPatologicos => {
   return limpio
 }
 
-/** Preguntas con "Sí" y sin detalle: el detalle es lo que le sirve al médico. */
-export function faltanDetalles(p: Patologicos, np: NoPatologicos, heredo: Heredofamiliar[]): string[] {
-  const faltan = [
-    ...PATOLOGICOS.filter(({ clave }) => p[clave].presente && !p[clave].detalle?.trim()).map((x) => x.etiqueta),
-    ...NO_PATOLOGICOS.filter(({ clave }) => np[clave].presente && !np[clave].detalle?.trim()).map((x) => x.etiqueta),
-    ...heredo.filter((h) => h.presente && !h.parentesco?.trim()).map((h) => `${h.enfermedad} (familiar)`),
+/**
+ * Preguntas con "Sí" cuyo detalle hace falta (el que necesita el médico para tratar) y la enfermedad de
+ * "Otra" en heredofamiliares. Las enfermedades de la infancia no lo exigen: muchas veces no se recuerda la fecha.
+ */
+export function faltanDetalles(p: Patologicos, np: NoPatologicos, heredo: Heredofamiliar[], claves?: (keyof Patologicos)[]): string[] {
+  return [
+    ...PATOLOGICOS.filter(({ clave, obligatorio }) => obligatorio && (!claves || claves.includes(clave)) && p[clave].presente && !p[clave].detalle?.trim()).map(
+      (x) => x.etiqueta,
+    ),
+    ...NO_PATOLOGICOS.filter(({ clave, obligatorio }) => obligatorio && np[clave].presente && !np[clave].detalle?.trim()).map((x) => x.etiqueta),
+    ...heredo.filter((h) => h.enfermedad === 'Otra' && h.familiares.length > 0 && !h.parentesco?.trim()).map(() => 'Otra enfermedad familiar (¿cuál?)'),
   ]
-  return faltan
 }
 
 // ---------- Componentes ----------
@@ -181,6 +257,10 @@ export function PreguntaSiNo({
   )
 }
 
+/**
+ * Tabla del papel: una enfermedad por renglón y una casilla por familiar (línea materna, paterna y hermanos).
+ * "Otra" pide cuál; los renglones guardados con texto (registros anteriores) muestran su detalle.
+ */
 export function SeccionHeredofamiliares({
   valor,
   onChange,
@@ -193,21 +273,72 @@ export function SeccionHeredofamiliares({
   marcarFaltantes?: boolean
 }) {
   const cambiar = (i: number, cambio: Partial<Heredofamiliar>) => onChange(valor.map((h, j) => (j === i ? { ...h, ...cambio } : h)))
+  const alternar = (i: number, f: Familiar) => {
+    const actuales = valor[i].familiares
+    const familiares = actuales.includes(f) ? actuales.filter((x) => x !== f) : [...actuales, f]
+    // Orden fijo (el de las columnas) para que el guardado no cambie por el orden de los clics.
+    cambiar(i, { familiares: FAMILIARES.map((x) => x.clave).filter((x) => familiares.includes(x)), presente: familiares.length > 0 ? true : null })
+  }
+  const celda = tamano === 'grande' ? 'size-12' : 'size-11'
+  const separador = (k: number) => (k === 4 || k === 8 ? 'border-l-2 border-gris-300' : '')
   return (
-    <div>
-      {valor.map((h, i) => (
-        <PreguntaSiNo
-          key={h.enfermedad}
-          etiqueta={h.enfermedad}
-          presente={h.presente}
-          detalle={h.parentesco}
-          onPresente={(presente) => cambiar(i, { presente })}
-          onDetalle={(parentesco) => cambiar(i, { parentesco })}
-          ejemplo="¿Quién? Ej. madre, abuelo paterno"
-          tamano={tamano}
-          invalido={marcarFaltantes && !!h.presente && !h.parentesco?.trim()}
-        />
-      ))}
+    <div className="-mx-1 overflow-x-auto px-1">
+      <table className="w-full border-collapse">
+        <thead>
+          <tr className="text-xs font-semibold text-gris-500">
+            <th rowSpan={2} className="text-left align-bottom font-semibold">
+              <span className="sr-only">Enfermedad</span>
+            </th>
+            <th colSpan={4} className="pb-1 text-center">Línea materna</th>
+            <th colSpan={4} className="border-l-2 border-gris-300 pb-1 text-center">Línea paterna</th>
+            <th rowSpan={2} className="border-l-2 border-gris-300 px-1 align-bottom text-center">Herm.<span className="sr-only">anos</span></th>
+          </tr>
+          <tr className="border-b border-gris-300 text-xs text-gris-500">
+            {FAMILIARES.slice(0, 8).map((f, k) => (
+              <th key={f.clave} className={cn('px-1 pb-1 text-center font-medium', separador(k))}>
+                {f.etiqueta}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {valor.map((h, i) => {
+            const conDetalle = h.enfermedad === 'Otra' ? h.familiares.length > 0 || !!h.parentesco : !!h.parentesco
+            const faltaCual = marcarFaltantes && h.enfermedad === 'Otra' && h.familiares.length > 0 && !h.parentesco?.trim()
+            return (
+              <tr key={h.enfermedad} className="border-b border-gris-100 last:border-0">
+                <th scope="row" className={cn('py-1 pr-3 text-left font-normal', tamano === 'grande' ? 'text-base' : 'text-sm')}>
+                  {h.enfermedad}
+                  {conDetalle && (
+                    <Input
+                      aria-label={h.enfermedad === 'Otra' ? 'Otra enfermedad: ¿cuál?' : `${h.enfermedad}: detalle`}
+                      placeholder={h.enfermedad === 'Otra' ? '¿Cuál?' : 'Detalle'}
+                      maxLength={200}
+                      value={h.parentesco ?? ''}
+                      invalid={faltaCual}
+                      onChange={(e) => cambiar(i, { parentesco: e.target.value })}
+                      className={cn('mb-1 mt-1 w-full min-w-28', tamano === 'grande' && 'h-12 text-base')}
+                    />
+                  )}
+                </th>
+                {FAMILIARES.map((f, k) => (
+                  <td key={f.clave} className={cn('p-0 text-center', separador(k))}>
+                    <label className={cn('mx-auto flex items-center justify-center rounded-md hover:bg-azul-50', celda)}>
+                      <input
+                        type="checkbox"
+                        aria-label={`${h.enfermedad}: ${nombreFamiliar(f.clave)}`}
+                        className={cn('accent-azul-600', tamano === 'grande' ? 'size-6' : 'size-5')}
+                        checked={h.familiares.includes(f.clave)}
+                        onChange={() => alternar(i, f.clave)}
+                      />
+                    </label>
+                  </td>
+                ))}
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
     </div>
   )
 }
@@ -226,6 +357,7 @@ export function SeccionPatologicos({
   onAlergias,
   tamano = 'normal',
   marcarFaltantes = false,
+  className,
 }: {
   valor: Patologicos
   onChange: (v: Patologicos) => void
@@ -234,9 +366,11 @@ export function SeccionPatologicos({
   onAlergias?: (v: RespuestaAlergias) => void
   tamano?: Tamano
   marcarFaltantes?: boolean
+  /** Contenedor de las preguntas (p. ej. dos columnas). */
+  className?: string
 }) {
   return (
-    <div>
+    <div className={className}>
       {alergias && onAlergias && (
         <PreguntaSiNo
           etiqueta="Alergias"
@@ -250,7 +384,7 @@ export function SeccionPatologicos({
           invalido={marcarFaltantes && !!alergias.presente && !alergias.detalle.trim()}
         />
       )}
-      {PATOLOGICOS.filter((p) => claves.includes(p.clave)).map(({ clave, etiqueta, ejemplo }) => (
+      {PATOLOGICOS.filter((p) => claves.includes(p.clave)).map(({ clave, etiqueta, ejemplo, obligatorio }) => (
         <PreguntaSiNo
           key={clave}
           etiqueta={etiqueta}
@@ -260,7 +394,7 @@ export function SeccionPatologicos({
           onDetalle={(detalle) => onChange({ ...valor, [clave]: { ...valor[clave], detalle } })}
           ejemplo={ejemplo}
           tamano={tamano}
-          invalido={marcarFaltantes && !!valor[clave].presente && !valor[clave].detalle?.trim()}
+          invalido={marcarFaltantes && !!obligatorio && !!valor[clave].presente && !valor[clave].detalle?.trim()}
         />
       ))}
     </div>
@@ -283,7 +417,7 @@ export function SeccionNoPatologicos({
   const drogasInvalidas = !!(valor.drogas.fecha_inicio && valor.drogas.fecha_fin && valor.drogas.fecha_fin < valor.drogas.fecha_inicio)
   return (
     <div>
-      {NO_PATOLOGICOS.filter((p) => claves.includes(p.clave)).map(({ clave, etiqueta, ejemplo }) => (
+      {NO_PATOLOGICOS.filter((p) => claves.includes(p.clave)).map(({ clave, etiqueta, ejemplo, obligatorio }) => (
         <PreguntaSiNo
           key={clave}
           etiqueta={etiqueta}
@@ -293,7 +427,7 @@ export function SeccionNoPatologicos({
           onDetalle={(detalle) => onChange({ ...valor, [clave]: { ...valor[clave], detalle } })}
           ejemplo={ejemplo}
           tamano={tamano}
-          invalido={marcarFaltantes && !!valor[clave].presente && !valor[clave].detalle?.trim()}
+          invalido={marcarFaltantes && !!obligatorio && !!valor[clave].presente && !valor[clave].detalle?.trim()}
         >
           {clave === 'drogas' && (
             <div className="mt-2 grid grid-cols-2 gap-3">

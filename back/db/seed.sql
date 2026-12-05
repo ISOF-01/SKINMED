@@ -27,10 +27,12 @@ INSERT INTO historias_clinicas (paciente_id, medico_id, antecedentes_heredofamil
 
 -- Historia clínica estructurada (formato en papel) de la paciente 1
 UPDATE historias_clinicas SET
-    heredofamiliares = '[{"enfermedad": "Diabetes", "presente": true, "parentesco": "Madre, tipo 2"}, {"enfermedad": "Hipertensión", "presente": false}, {"enfermedad": "Cáncer", "presente": false}, {"enfermedad": "Enfermedades de la piel", "presente": false}]',
-    patologicos = '{"cirugias": {"presente": true, "detalle": "Rinoplastia, 2019"}, "medicamentos_actuales": {"presente": true, "detalle": "Anticonceptivo oral"}, "enfermedades_cronicas": {"presente": false}}',
+    heredofamiliares = '[{"enfermedad": "Diabetes", "presente": true, "familiares": ["madre", "abuelo_paterno"], "parentesco": "tipo 2"}, {"enfermedad": "Hipertensión arterial", "presente": true, "familiares": ["padre"]}, {"enfermedad": "Cardiopatías", "presente": false, "familiares": []}]',
+    patologicos = '{"varicela": {"presente": true, "detalle": "1995"}, "asma": {"presente": false}, "diabetes": {"presente": false}, "cirugias": {"presente": true, "detalle": "Rinoplastia, 2019"}, "medicamentos_actuales": {"presente": true, "detalle": "Anticonceptivo oral"}}',
     no_patologicos = '{"tabaquismo": {"presente": false}, "alcoholismo": {"presente": true, "detalle": "Social, 1 a 2 veces al mes"}, "actividad_fisica": {"presente": true, "detalle": "3 veces por semana"}}',
     gineco_obstetricos = '{"fum": "2026-11-05", "embarazo_actual": false, "lactancia": false, "gestas": 1, "partos": 1}',
+    exploracion_sistemas = '{"circulatorio": "Ruidos cardiacos rítmicos, sin soplos", "respiratorio": "Campos pulmonares bien ventilados"}',
+    antecedentes_heredofamiliares = 'Abuelo paterno con diabetes desde los 60 años',
     presion_arterial_derecha = '110/70', presion_arterial_izquierda = '112/70',
     fototipo = 'III', tipo_piel = 'mixta'
 WHERE paciente_id = 1;

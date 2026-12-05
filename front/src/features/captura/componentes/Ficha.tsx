@@ -16,6 +16,7 @@ import {
   ginecoDe,
   heredoDe,
   heredoParaGuardar,
+  nombreFamiliar,
   noPatologicosDe,
   noPatologicosParaGuardar,
   NO_PATOLOGICOS_PACIENTE,
@@ -237,7 +238,7 @@ export function Ficha({
       validar(form, paso, hoy) ??
       (paso === 1 && antecedentes
         ? (() => {
-            const faltan = faltanDetalles(antecedentes.patologicos, antecedentes.noPatologicos, antecedentes.heredo)
+            const faltan = faltanDetalles(antecedentes.patologicos, antecedentes.noPatologicos, antecedentes.heredo, PATOLOGICOS_PACIENTE)
             return faltan.length > 0 ? `Escribe el detalle de lo que contestaste con Sí: ${faltan.join(', ')}.` : null
           })()
         : null)
@@ -279,7 +280,10 @@ export function Ficha({
     'Si algo está mal, toca Editar. Al firmar, la ficha se envía a tu expediente.',
   ][paso]
 
-  const familiares = antecedentes?.heredo.filter((h) => h.presente).map((h) => `${h.enfermedad}${h.parentesco ? ` (${h.parentesco})` : ''}`) ?? []
+  const familiares =
+    antecedentes?.heredo
+      .filter((h) => h.familiares.length > 0 && h.enfermedad !== 'Aparentemente sano')
+      .map((h) => `${h.enfermedad === 'Otra' && h.parentesco ? h.parentesco : h.enfermedad} (${h.familiares.map(nombreFamiliar).join(', ').toLowerCase()})`) ?? []
   const cirugias = antecedentes?.patologicos.cirugias
 
   return (
@@ -387,9 +391,20 @@ export function Ficha({
         ) : !antecedentes ? (
           <Cargando texto="Cargando tus antecedentes…" />
         ) : (
-          <Card className="mt-4 grid gap-x-10 gap-y-6 p-6 landscape:grid-cols-2">
-            <section>
-              <h2 className="font-display text-lg font-semibold">Personales patológicos</h2>
+          <div className="mt-4 flex flex-col gap-4">
+            <Card className="p-6">
+              <h2 className="font-display text-lg font-semibold">Antecedentes familiares</h2>
+              <p className="mb-3 text-sm text-gris-700">¿Alguien en tu familia tiene alguna de estas enfermedades? Marca quién.</p>
+              <SeccionHeredofamiliares
+                tamano="grande"
+                valor={antecedentes.heredo}
+                onChange={(heredo) => ponerAntecedentes({ heredo })}
+                marcarFaltantes={intentado}
+              />
+            </Card>
+            <Card className="p-6">
+              <h2 className="font-display text-lg font-semibold">Tus enfermedades y cirugías</h2>
+              <p className="text-sm text-gris-700">¿Has tenido alguna? Si recuerdas cuándo, escríbelo.</p>
               <SeccionPatologicos
                 tamano="grande"
                 claves={PATOLOGICOS_PACIENTE}
@@ -401,21 +416,12 @@ export function Ficha({
                   poner('alergias', a.detalle)
                 }}
                 marcarFaltantes={intentado}
+                className="grid gap-x-10 landscape:grid-cols-2"
               />
-            </section>
-            <div className="flex flex-col gap-6">
+            </Card>
+            <Card className="grid gap-x-10 gap-y-6 p-6 landscape:grid-cols-2">
               <section>
-                <h2 className="font-display text-lg font-semibold">Heredofamiliares</h2>
-                <p className="text-sm text-gris-700">¿Alguien en tu familia tiene alguna de estas enfermedades?</p>
-                <SeccionHeredofamiliares
-                  tamano="grande"
-                  valor={antecedentes.heredo}
-                  onChange={(heredo) => ponerAntecedentes({ heredo })}
-                  marcarFaltantes={intentado}
-                />
-              </section>
-              <section>
-                <h2 className="font-display text-lg font-semibold">No patológicos</h2>
+                <h2 className="font-display text-lg font-semibold">Hábitos</h2>
                 <SeccionNoPatologicos
                   tamano="grande"
                   claves={NO_PATOLOGICOS_PACIENTE}
@@ -436,8 +442,8 @@ export function Ficha({
                   />
                 </section>
               )}
-            </div>
-          </Card>
+            </Card>
+          </div>
         ))}
 
       {paso === 2 && (
