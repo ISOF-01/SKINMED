@@ -5389,7 +5389,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Nueva consulta: crea la nota con sus procedimientos. Las notas no se editan",
+        "summary": "Nueva consulta: crea la nota con sus procedimientos (409 si alguno no tiene consentimiento firmado). Las notas no se editan",
         "tags": [
           "Expediente clínico"
         ]
