@@ -72,7 +72,8 @@ function FirmarEnTablet({ pacienteId }: { pacienteId: number }) {
       <Button
         type="button"
         variant="outline"
-        onClick={() => navigate(`/captura/${pacienteId}/consentimiento?tratamiento=${tratamiento}`)}
+        // Se firma dentro del modo captura: el médico sale con su contraseña.
+        onClick={() => navigate(`/captura/${pacienteId}?tratamiento=${tratamiento}`)}
       >
         Firmar en tablet
       </Button>
