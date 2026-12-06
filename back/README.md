@@ -76,6 +76,9 @@ neon link --project-id purple-brook-58364611 --branch production
 | `STORAGE_DIR` | Carpeta para firmas y fotos cuando no hay bucket. Al arrancar, el log avisa si se está usando | `./storage` |
 | `TEST_DATABASE_URL` | Base para las pruebas, con conexión directa. Si no está, se usa `DATABASE_URL_UNPOOLED` | sin definir |
 | `TOKEN_HORAS` | Duración de la sesión | `8` |
+| `INTENTOS_MAXIMOS`, `INTENTOS_MINUTOS` | Contraseñas incorrectas seguidas (login, salida del modo captura, cambio de contraseña) antes de bloquear, y por cuántos minutos | `5`, `15` |
+| `CONSENTIMIENTO_VIGENCIA_DIAS` | Días que cubre una carta de consentimiento de tratamiento (`0` = no caduca). "Otro procedimiento" solo cubre el día en que se firma | `365` |
+| `CRON_SECRET` | Solo si el backend no corre siempre (p. ej. Vercel): clave del cron que envía los recordatorios (ver abajo) | sin cron |
 
 ## Recordatorios de citas por Gmail
 El backend le escribe al paciente (al correo de su ficha) un día antes de cada cita programada. Revisa cada 15 minutos mientras está corriendo; en la Agenda también hay un botón para mandarlos en el momento o reenviar el de una cita.
@@ -92,6 +95,12 @@ El backend le escribe al paciente (al correo de su ficha) un día antes de cada 
 
 El correo solo lleva fecha, hora, tipo de cita y médico (nunca notas ni datos clínicos). Cada envío marca la cita (`recordatorio_enviado`) y queda en la bitácora; si se reprograma, se vuelve a avisar. Gmail permite unos 500 correos al día por cuenta. Si el backend corre en varios procesos, cada cita se bloquea mientras se envía, así que nunca sale dos veces.
 
+**Si el backend no está siempre encendido** (Vercel u otro servicio serverless), el reloj de 15 minutos no corre. En ese caso define `CRON_SECRET` (una clave larga al azar) y programa un cron cada hora que llame a `GET /api/citas/recordatorios/cron` con la cabecera `Authorization: Bearer <CRON_SECRET>`. En Vercel basta con `CRON_SECRET` en las variables del proyecto y en `vercel.json`:
+```json
+{ "crons": [{ "path": "/api/citas/recordatorios/cron", "schedule": "0 * * * *" }] }
+```
+Pon también `RECORDATORIOS_AUTOMATICOS=0` para que no intente correr el reloj.
+
 ## Pruebas
 ```bash
 python -m pytest tests          # con uv: uv run pytest tests. Necesita PostgreSQL con conexión directa (sin pooler)
@@ -103,8 +112,10 @@ Crean y borran sus propios esquemas (`skinmed_test`, `skinmed_api_test`); no toc
 ## Antes de entregar / desplegar
 - Definir `SECRET_KEY` y poner `CORS_ORIGINS` con la dirección real del frontend. No hay registro público: la primera cuenta de administrador se crea con `python -m scripts.crear_admin` y las demás desde la pantalla Usuarios.
 - Usar HTTPS: el expediente clínico es información sensible.
-- Todos los médicos ven todos los pacientes (el esquema no tiene roles ni asignación por médico).
-- No hay límite de intentos de login ni recuperación de contraseña.
+- Todos los médicos ven todos los pacientes (no hay asignación por médico). El expediente clínico solo lo ven las cuentas **con cédula profesional** (NOM-004): un administrador sin cédula solo administra cuentas y consulta la bitácora.
+- Tras 5 contraseñas incorrectas seguidas se bloquea 15 minutos (login, salida del modo captura y cambio de contraseña); el contador vive en memoria de cada proceso. Cambiar la contraseña o desactivar una cuenta cierra sus sesiones abiertas en otros dispositivos. No hay recuperación de contraseña: el administrador pone una temporal en Usuarios.
+- La historia clínica guarda una copia de cómo estaba antes de cada cambio (`GET /pacientes/{id}/historia-clinica/versiones`).
+- Las cartas de consentimiento de tratamiento vencen a los 365 días (`CONSENTIMIENTO_VIGENCIA_DIAS`), y por tratamiento cuenta la más reciente: si el paciente firmó después un rechazo, ya no cubre.
 - Firmas y fotos viven en el bucket privado `uploads` de Neon (rama `production`). El servidor necesita las 4 variables `AWS_*`; si usan `storage/` en disco, debe respaldarse junto con la base.
 
 Si cambias una tabla, cambia `schema.sql` **y** `models.py`, y crea una migración nueva (`alembic revision -m "descripción"`). No edites `migrations/versions/0001_*`. Las pruebas fallan si un modelo tiene una columna que no existe en el SQL.

@@ -23,6 +23,8 @@ class Usuario(Base):
     activo: Mapped[bool] = mapped_column(server_default=text("true"))
     creado_en: Mapped[datetime] = mapped_column(server_default=text("now()"))
     rol: Mapped[str] = mapped_column(server_default=text("'medico'"))  # 'medico' | 'admin'
+    # Va dentro de cada token: al cambiar la contraseña o desactivar la cuenta sube, y los tokens anteriores dejan de valer.
+    version_sesion: Mapped[int] = mapped_column(server_default=text("0"))
 
 
 class Paciente(Base):
@@ -89,6 +91,19 @@ class HistoriaClinica(Base):
 
     paciente: Mapped[Paciente] = relationship(back_populates="historia_clinica")
     medico: Mapped[Usuario] = relationship()
+
+
+class HistoriaClinicaVersion(Base):
+    """Cómo estaba la historia clínica ANTES de un cambio (copia completa en `datos`)."""
+    __tablename__ = "historias_clinicas_versiones"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    historia_id: Mapped[int] = mapped_column(ForeignKey("historias_clinicas.id"))
+    paciente_id: Mapped[int] = mapped_column(ForeignKey("pacientes.id"))
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))  # quien hizo el cambio
+    fecha: Mapped[datetime] = mapped_column(server_default=text("now()"))
+    campos: Mapped[list] = mapped_column(JSONB)  # campos que cambiaron
+    datos: Mapped[dict] = mapped_column(JSONB)
 
 
 class NotaEvolucion(Base):

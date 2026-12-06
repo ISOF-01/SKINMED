@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Callout } from '@/components/ui/callout'
 import { Card } from '@/components/ui/card'
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { ApiError, mensajeDeError } from '@/lib/api'
 import { backend } from '@/lib/backend'
 import { sesion } from '@/lib/sesion'
+import { sesionCaptura } from '@/features/captura/sesionCaptura'
 import { Camera, ClipboardList, Columns2, type LucideIcon } from 'lucide-react'
 import logo from '@/assets/logo-skinmed.png'
 import emblema from '@/assets/emblema-skinmed.png'
@@ -126,9 +127,16 @@ export function LoginPage() {
   )
 }
 
-/** Envuelve las rutas que piden sesión: sin token, manda al inicio de sesión. */
+/**
+ * Envuelve las rutas que piden sesión: sin token, manda al inicio de sesión.
+ * Durante el modo captura (el paciente tiene la tablet con la sesión del médico abierta), cualquier otra
+ * pantalla regresa a la captura, aunque se escriba la dirección a mano: solo se sale con la contraseña.
+ */
 export function RequiereSesion({ children }: { children: React.ReactNode }) {
-  const siguiente = window.location.pathname + window.location.search
-  if (!sesion.iniciada()) return <Navigate to={`/login?siguiente=${encodeURIComponent(siguiente)}`} replace />
+  const { pathname, search } = useLocation()
+  if (!sesion.iniciada()) return <Navigate to={`/login?siguiente=${encodeURIComponent(pathname + search)}`} replace />
+  const captura = sesionCaptura.rutasActivas()
+  if (captura && !captura.some((ruta) => pathname === ruta || pathname.startsWith(`${ruta}/`)))
+    return <Navigate to={captura[0]} replace />
   return children
 }

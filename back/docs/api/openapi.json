@@ -595,6 +595,19 @@
               }
             ],
             "title": "Tratamiento"
+          },
+          "vigente_hasta": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "readOnly": true,
+            "title": "Vigente Hasta"
           }
         },
         "required": [
@@ -611,7 +624,8 @@
           "lugar",
           "firma_url",
           "testigos",
-          "pdf_url"
+          "pdf_url",
+          "vigente_hasta"
         ],
         "title": "ConsentimientoOut",
         "type": "object"
@@ -1612,6 +1626,50 @@
           "imc"
         ],
         "title": "HistoriaOut",
+        "type": "object"
+      },
+      "HistoriaVersionOut": {
+        "description": "Cómo estaba la historia clínica ANTES de un cambio: `datos` es la copia completa y `campos`, lo que se cambió.",
+        "properties": {
+          "campos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Campos",
+            "type": "array"
+          },
+          "datos": {
+            "additionalProperties": true,
+            "title": "Datos",
+            "type": "object"
+          },
+          "fecha": {
+            "format": "date-time",
+            "title": "Fecha",
+            "type": "string"
+          },
+          "historia_id": {
+            "title": "Historia Id",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "usuario_id": {
+            "title": "Usuario Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "historia_id",
+          "usuario_id",
+          "fecha",
+          "campos",
+          "datos"
+        ],
+        "title": "HistoriaVersionOut",
         "type": "object"
       },
       "LoginIn": {
@@ -5276,6 +5334,57 @@
           }
         ],
         "summary": "Historia clínica en PDF con el formato en papel (Hoja 1 y Hoja 2)",
+        "tags": [
+          "Expediente clínico"
+        ]
+      }
+    },
+    "/api/pacientes/{paciente_id}/historia-clinica/versiones": {
+      "get": {
+        "operationId": "versiones_historia_api_pacientes__paciente_id__historia_clinica_versiones_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paciente_id",
+            "required": true,
+            "schema": {
+              "title": "Paciente Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HistoriaVersionOut"
+                  },
+                  "title": "Response Versiones Historia Api Pacientes  Paciente Id  Historia Clinica Versiones Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Versiones anteriores de la historia clínica (cómo estaba antes de cada cambio), la más reciente primero",
         "tags": [
           "Expediente clínico"
         ]

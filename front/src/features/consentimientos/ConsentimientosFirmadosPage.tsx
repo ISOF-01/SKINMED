@@ -20,6 +20,8 @@ import { Select } from '@/components/ui/select'
 /** Una etiqueta "Firmada" no basta: una autorización firmada puede ser un "No". */
 function Etiqueta({ carta }: { carta: CartaFirmada }) {
   if (carta.respuesta === 'rechaza') return <Badge variant="aviso">No autorizó</Badge>
+  // Cartas de tratamiento: vencen a los CONSENTIMIENTO_VIGENCIA_DIAS del backend ("Otro procedimiento", el mismo día).
+  if (carta.vigente_hasta && new Date(carta.vigente_hasta) <= new Date()) return <Badge variant="aviso">Vencida</Badge>
   if (carta.tipo === 'fotografia' && carta.respuesta !== 'acepta') return <Badge>Respuesta no registrada</Badge>
   return <Badge variant="exito">Firmada</Badge>
 }

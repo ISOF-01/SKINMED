@@ -440,6 +440,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pacientes/{paciente_id}/historia-clinica/versiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Versiones anteriores de la historia clínica (cómo estaba antes de cada cambio), la más reciente primero */
+        get: operations["versiones_historia_api_pacientes__paciente_id__historia_clinica_versiones_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pacientes/{paciente_id}/notas": {
         parameters: {
             query?: never;
@@ -728,6 +745,8 @@ export interface components {
             tipo: "tratamiento" | "fotografia" | "ficha";
             /** Tratamiento */
             tratamiento: string | null;
+            /** Vigente Hasta */
+            readonly vigente_hasta: string | null;
         };
         /** Drogas */
         Drogas: {
@@ -957,6 +976,29 @@ export interface components {
             temperatura_c: number | null;
             /** Tipo Piel */
             tipo_piel: ("normal" | "seca" | "grasa" | "mixta" | "sensible") | null;
+        };
+        /**
+         * HistoriaVersionOut
+         * @description Cómo estaba la historia clínica ANTES de un cambio: `datos` es la copia completa y `campos`, lo que se cambió.
+         */
+        HistoriaVersionOut: {
+            /** Campos */
+            campos: string[];
+            /** Datos */
+            datos: {
+                [key: string]: unknown;
+            };
+            /**
+             * Fecha
+             * Format: date-time
+             */
+            fecha: string;
+            /** Historia Id */
+            historia_id: number;
+            /** Id */
+            id: number;
+            /** Usuario Id */
+            usuario_id: number;
         };
         /** LoginIn */
         LoginIn: {
@@ -2530,6 +2572,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    versiones_historia_api_pacientes__paciente_id__historia_clinica_versiones_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paciente_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoriaVersionOut"][];
+                };
             };
             /** @description Validation Error */
             422: {

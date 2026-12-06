@@ -12,7 +12,9 @@ CREATE TABLE usuarios (
     activo              BOOLEAN      NOT NULL DEFAULT TRUE,
     creado_en           TIMESTAMPTZ  NOT NULL DEFAULT now(),
     -- 'admin': ve todo como médico y además administra las cuentas del sistema
-    rol                 VARCHAR(20)  NOT NULL DEFAULT 'medico' CONSTRAINT usuarios_rol_check CHECK (rol IN ('medico', 'admin'))
+    rol                 VARCHAR(20)  NOT NULL DEFAULT 'medico' CONSTRAINT usuarios_rol_check CHECK (rol IN ('medico', 'admin')),
+    -- goes inside every token: raising it (password change, deactivation) invalidates older sessions
+    version_sesion      INTEGER      NOT NULL DEFAULT 0
 );
 
 CREATE SEQUENCE pacientes_folio_seq;
@@ -73,6 +75,18 @@ CREATE TABLE historias_clinicas (
     plan_tratamiento                  TEXT,
     pronostico                        VARCHAR(10) CHECK (pronostico IN ('bueno', 'reservado', 'malo'))
 );
+
+-- How the clinical history looked BEFORE each change (full copy in `datos`): nothing recorded is lost (NOM-004)
+CREATE TABLE historias_clinicas_versiones (
+    id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    historia_id  INTEGER NOT NULL REFERENCES historias_clinicas (id) ON DELETE RESTRICT,
+    paciente_id  INTEGER NOT NULL REFERENCES pacientes (id) ON DELETE RESTRICT,
+    usuario_id   INTEGER NOT NULL REFERENCES usuarios (id),
+    fecha        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    campos       JSONB NOT NULL,
+    datos        JSONB NOT NULL
+);
+CREATE INDEX ix_historias_versiones_paciente ON historias_clinicas_versiones (paciente_id, fecha);
 
 -- Evolution notes: never edited; a correction is a new note pointing to the one it corrects
 CREATE TABLE notas_evolucion (

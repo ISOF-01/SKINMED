@@ -15,6 +15,7 @@ La documentación interactiva (probar cada endpoint) está en `http://localhost:
 | `/pacientes` | POST | Alta (folio automático) | `{ nombre, apellidos, fecha_nacimiento?, sexo?, telefono?, correo?, domicilio?, ocupacion?, estado_civil?, contacto_emergencia?, alergias?, escolaridad?, lugar_nacimiento?, entidad?, grupo_sanguineo? }` | paciente | Alta de paciente |
 | `/pacientes/{id}` | GET | Ficha del paciente | id | paciente | Ficha del paciente |
 | `/pacientes/{id}` | PATCH | Edita o da de baja (`activo=false`) | campos a cambiar | paciente | Ficha del paciente |
+| `/pacientes/{id}/historia-clinica/versiones` | GET | Cómo estaba la historia antes de cada cambio (la más reciente primero) | id | `[{ id, historia_id, usuario_id, fecha, campos, datos }]` | Historia clínica |
 | `/pacientes/{id}/historia-clinica` | GET / POST / PATCH | Historia clínica (una por paciente) | campos NOM-004, antecedentes Sí/No (`heredofamiliares`, `patologicos`, `no_patologicos`, `gineco_obstetricos`), presión de ambos brazos, `fototipo`, `tipo_piel`, `exploracion_sistemas`, `pronostico: bueno\|reservado\|malo` | historia (con `imc` calculado) | Historia clínica |
 | `/captura/sesiones/{paciente_id}/iniciar` | POST | El médico entrega la tablet al paciente (modo captura) | id del paciente + token | `{ sesion_id, paciente }` | Entrega de tablet |
 | `/captura/sesiones/{sesion_id}/ficha` | PUT | El paciente guarda los cambios de su ficha | campos del paciente | paciente | Ficha · Paso 1 |
@@ -47,4 +48,8 @@ La documentación interactiva (probar cada endpoint) está en `http://localhost:
 - Cada consulta, alta o modificación del expediente queda en `bitacora` (se guarda qué campo cambió, nunca el valor).
 - Fechas: se devuelven en UTC; si el front manda una hora sin zona, se toma como hora de Sinaloa (America/Mazatlan).
 - Recordatorios: solo de citas programadas a futuro de pacientes activos con correo; el correo lleva fecha, hora, tipo y médico, nunca notas ni datos clínicos. 503 si Gmail no está configurado, 502 si Gmail rechaza el envío.
+- Expediente clínico (pacientes, historia, notas, consentimientos, fotos, citas y modo captura): solo cuentas con cédula profesional; sin ella, 403. La bitácora, el perfil y la administración de cuentas no la piden.
+- Consentimientos de tratamiento: por tratamiento cuenta la carta más reciente; no cubre si el paciente la rechazó o si venció (`vigente_hasta`, 365 días por defecto; "Otro procedimiento", solo el día de la firma). La nota responde 409 y dice cuál falta.
+- Historia clínica: cada PATCH (y cada respuesta del paciente en el modo captura) guarda antes una copia de cómo estaba.
+- Sesiones: 429 tras 5 contraseñas incorrectas seguidas (15 min). Al cambiar la contraseña, los tokens anteriores dejan de valer y la respuesta trae uno nuevo en la cabecera `X-Nuevo-Token`.
 - Errores: 401 sin sesión, 403 sin permiso o sin consentimiento, 404 no existe, 409 conflicto (duplicado, paciente de baja), 422 datos inválidos.

@@ -29,6 +29,9 @@ async function send(path: string, options: RequestInit = {}): Promise<Response> 
     const text = await res.text()
     throw new ApiError(res.status, text || res.statusText)
   }
+  // Al cambiar su contraseña, las sesiones anteriores se cierran y el backend manda un token nuevo para esta.
+  const nuevo = res.headers.get('X-Nuevo-Token')
+  if (nuevo) sesion.guardar(nuevo)
   return res
 }
 

@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { Link, Outlet, useLocation } from 'react-router'
+import { Link, Navigate, Outlet, useLocation } from 'react-router'
 import { Calendar, House, List, LogOut, ShieldCheck, UserRound, UserRoundCog, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { backend } from '@/lib/backend'
@@ -31,6 +31,9 @@ const iniciales = (nombre: string) =>
 
 /** Solo para el administrador: crear y administrar las cuentas del sistema. */
 const USUARIOS = { clave: 'usuarios' as Seccion, to: '/usuarios', label: 'Usuarios', Icono: ShieldCheck }
+
+/** Secciones del expediente clínico: solo para cuentas con cédula profesional (el backend responde 403 sin ella). */
+const CLINICAS: Seccion[] = ['inicio', 'pacientes', 'citas']
 
 const MENU: { clave: Seccion; to: string; label: string; Icono: LucideIcon }[] = [
   { clave: 'inicio', to: '/', label: 'Inicio', Icono: House },
@@ -68,6 +71,10 @@ export function Layout() {
   const activa = seccionActiva(pathname)
   const confirmarSalida = useRef<HTMLDialogElement>(null)
   const medico = useAsync(() => backend.auth.yo(), [])
+  // Sin cédula (p. ej. una cuenta solo de administración) no se entra al expediente: NOM-004.
+  const sinExpediente = medico.status === 'ok' && !medico.data.cedula_profesional?.trim()
+  const esAdmin = medico.status === 'ok' && medico.data.rol === 'admin'
+  const menu = [...MENU.filter((m) => !sinExpediente || !CLINICAS.includes(m.clave)), ...(esAdmin ? [USUARIOS] : [])]
 
   return (
     <div className="app">
@@ -78,7 +85,7 @@ export function Layout() {
         <div className="pb-4 text-center font-display text-sm font-bold xl:pb-5 xl:pl-3 xl:text-left xl:text-xl">
           SKIN<span className="text-rosa-500">MED</span>
         </div>
-        {[...MENU, ...(medico.status === 'ok' && medico.data.rol === 'admin' ? [USUARIOS] : [])].map(({ clave, to, label, Icono }) => {
+        {menu.map(({ clave, to, label, Icono }) => {
           const activo = activa === clave
           return (
             <Link key={clave} to={to} aria-current={activo ? 'page' : undefined} className={itemCls(activo)}>
@@ -133,7 +140,7 @@ export function Layout() {
         </div>
       </nav>
       <main className="contenido min-w-0">
-        <Outlet />
+        {sinExpediente && activa && CLINICAS.includes(activa) ? <Navigate to={esAdmin ? '/usuarios' : '/perfil'} replace /> : <Outlet />}
       </main>
 
       <dialog

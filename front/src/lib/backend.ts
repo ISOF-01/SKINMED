@@ -16,6 +16,7 @@ import type {
   Fotografia,
   HistoriaClinica,
   HistoriaIn,
+  HistoriaVersion,
   LoginIn,
   Nota,
   NotaIn,
@@ -91,6 +92,8 @@ export const backend = {
       api.post<HistoriaClinica>(`/pacientes/${pacienteId}/historia-clinica`, datos),
     editar: (pacienteId: number, datos: HistoriaIn) =>
       api.patch<HistoriaClinica>(`/pacientes/${pacienteId}/historia-clinica`, datos),
+    /** Cómo estaba antes de cada cambio (la más reciente primero): `datos` es la copia completa. */
+    versiones: (pacienteId: number) => api.get<HistoriaVersion[]>(`/pacientes/${pacienteId}/historia-clinica/versiones`),
     /** Las dos hojas del formato en papel, llenas con lo guardado. */
     pdf: (pacienteId: number) => api.blob(`/pacientes/${pacienteId}/historia-clinica/pdf`),
   },

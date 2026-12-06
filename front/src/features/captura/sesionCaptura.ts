@@ -38,6 +38,27 @@ export const sesionCaptura = {
   borrar(pacienteId: ClaveCaptura) {
     sessionStorage.removeItem(clave(pacienteId))
   },
+  /**
+   * Rutas de la captura en curso en esta pestaña (la primera es a donde se regresa), o null si no hay.
+   * Mientras el paciente tiene la tablet, RequiereSesion no deja abrir ninguna otra pantalla del sistema,
+   * ni siquiera escribiendo la dirección: solo se sale con la contraseña del médico.
+   */
+  rutasActivas(): string[] | null {
+    try {
+      for (const k of Object.keys(sessionStorage)) {
+        if (!k.startsWith('captura:')) continue
+        const id = k.slice('captura:'.length)
+        if (id === 'nuevo') {
+          const creado = sesionCaptura.leer('nuevo')?.pacienteId
+          return creado ? [`/captura/${creado}`, '/captura/nuevo'] : ['/captura/nuevo']
+        }
+        if (/^\d+$/.test(id)) return [`/captura/${id}`]
+      }
+    } catch {
+      // Sin sessionStorage no hay captura que proteger.
+    }
+    return null
+  },
 }
 
 /**

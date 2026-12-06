@@ -103,8 +103,13 @@ export function NuevaConsultaPage() {
   const titulo = original ? 'Registrar corrección' : 'Nueva consulta'
 
   // El consentimiento se guarda con el mismo nombre de tratamiento (consentimientos/cartas.ts: TRATAMIENTO).
-  const consentimientoDe = (tipo: TipoProcedimiento): Consentimiento | undefined =>
-    consentimientos.find((c) => c.tipo === 'tratamiento' && c.tratamiento === TRATAMIENTO[tipo])
+  // Cuenta la carta MÁS RECIENTE de ese tratamiento (la lista viene de la más reciente a la más antigua): si el
+  // paciente la rechazó o ya venció (vigente_hasta), no cubre. Es la misma regla que aplica el backend (409).
+  const consentimientoDe = (tipo: TipoProcedimiento): Consentimiento | undefined => {
+    const c = consentimientos.find((x) => x.tipo === 'tratamiento' && x.tratamiento === TRATAMIENTO[tipo])
+    const vigente = c && c.respuesta !== 'rechaza' && (!c.vigente_hasta || new Date(c.vigente_hasta) > new Date())
+    return vigente ? c : undefined
+  }
 
   const actualizar = (key: number, cambio: Partial<FilaProc>) =>
     setProcs((ps) => ps.map((p) => (p.key === key ? { ...p, ...cambio } : p)))
@@ -329,7 +334,7 @@ export function NuevaConsultaPage() {
                       {firmado ? (
                         <Badge variant="exito">Consentimiento firmado</Badge>
                       ) : (
-                        <Badge variant="aviso">Sin consentimiento</Badge>
+                        <Badge variant="aviso">Sin consentimiento vigente</Badge>
                       )}
                     </div>
                     <div className="grid grid-cols-2 gap-3 xl:grid-cols-[1.2fr_1.2fr_1fr_0.9fr_auto] xl:items-end">
@@ -384,14 +389,14 @@ export function NuevaConsultaPage() {
                 <Callout
                   key={p.key}
                   tipo="aviso"
-                  titulo={`${CATALOGO[p.tipo].nombre} sin consentimiento`}
+                  titulo={`${CATALOGO[p.tipo].nombre} sin consentimiento vigente`}
                   accion={
                     <Button type="button" variant="ghost" size="sm" onClick={irAFirmar}>
                       Firmar en tablet
                     </Button>
                   }
                 >
-                  No se puede registrar hasta que el paciente firme en la tablet.
+                  No se puede registrar hasta que el paciente firme en la tablet (falta la carta, venció o la rechazó).
                 </Callout>
               ))}
               <Button

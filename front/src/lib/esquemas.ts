@@ -28,6 +28,7 @@ export type PacienteUpdate = S['PacienteUpdate']
 // Expediente clínico
 export type HistoriaClinica = S['HistoriaOut']
 export type HistoriaIn = S['HistoriaIn']
+export type HistoriaVersion = S['HistoriaVersionOut']
 export type AntecedentesCapturaIn = S['AntecedentesCapturaIn']
 export type Heredofamiliar = S['Heredofamiliar']
 export type Familiar = NonNullable<Heredofamiliar['familiares']>[number]

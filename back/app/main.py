@@ -41,7 +41,9 @@ app = FastAPI(
 # CORS_ORIGINS="http://localhost:5173,https://mi-front.com"  (por defecto cualquier origen, solo para desarrollo)
 cors_raw = os.getenv("CORS_ORIGINS") or os.getenv("CORS_ORIGIN", "*")
 origenes = [o.strip() for o in cors_raw.split(",") if o.strip()]
-app.add_middleware(CORSMiddleware, allow_origins=origenes, allow_methods=["*"], allow_headers=["*"])
+# expose_headers: el frontend lee el token nuevo que manda el backend cuando el usuario cambia su contraseña.
+app.add_middleware(CORSMiddleware, allow_origins=origenes, allow_methods=["*"], allow_headers=["*"],
+                   expose_headers=["X-Nuevo-Token"])
 
 # Todas las rutas cuelgan de /api (convención de los contratos del repo). API_PREFIX="" para quitarlo.
 PREFIJO = os.getenv("API_PREFIX", "/api")
