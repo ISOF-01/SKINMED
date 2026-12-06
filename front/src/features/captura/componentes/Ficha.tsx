@@ -7,7 +7,7 @@ import { Field } from '@/components/ui/label'
 import { PillGroup } from '@/components/ui/segmented'
 import { Select } from '@/components/ui/select'
 import { backend } from '@/lib/backend'
-import type { AntecedentesCapturaIn, HistoriaClinica, Paciente, PacienteUpdate } from '@/lib/esquemas'
+import type { AntecedentesCapturaIn, HistoriaClinica, Paciente, PacienteIn, PacienteUpdate } from '@/lib/esquemas'
 import { useAsync } from '@/lib/useAsync'
 import { expedienteApi } from '@/features/expediente/api'
 import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados'
@@ -88,29 +88,56 @@ function desdePaciente(p: Paciente): FormFicha {
   }
 }
 
+/** Ficha vacía: paciente nuevo que todavía no existe en el backend. */
+const FICHA_VACIA: FormFicha = {
+  nombre: '',
+  apellidos: '',
+  fecha_nacimiento: '',
+  sexo: null,
+  estado_civil: '',
+  telefono: '',
+  correo: '',
+  ocupacion: '',
+  domicilio: '',
+  contacto_emergencia: '',
+  lugar_nacimiento: '',
+  entidad: '',
+  escolaridad: '',
+  grupo_sanguineo: '',
+  tieneAlergias: null,
+  alergias: '',
+}
+
 const texto = (v: string) => v.trim() || null
+
+/** Lo que guarda cada paso: 0 = datos generales, 1 = alergias (van al paciente, no a la historia). */
+function datosDelPaso(f: FormFicha, paso: number): PacienteUpdate {
+  return paso === 0
+    ? {
+        nombre: f.nombre.trim(),
+        apellidos: f.apellidos.trim(),
+        fecha_nacimiento: f.fecha_nacimiento || null,
+        sexo: f.sexo,
+        estado_civil: texto(f.estado_civil),
+        telefono: texto(f.telefono),
+        correo: texto(f.correo),
+        ocupacion: texto(f.ocupacion),
+        domicilio: texto(f.domicilio),
+        contacto_emergencia: texto(f.contacto_emergencia),
+        lugar_nacimiento: texto(f.lugar_nacimiento),
+        entidad: texto(f.entidad),
+        escolaridad: texto(f.escolaridad),
+        grupo_sanguineo: f.grupo_sanguineo || null,
+      }
+    : { alergias: f.tieneAlergias === 'no' ? SIN_ALERGIAS : texto(f.alergias) }
+}
+
+/** Alta del paciente nuevo con los datos generales del paso 1. */
+const datosAlta = (f: FormFicha): PacienteIn => ({ ...datosDelPaso(f, 0), nombre: f.nombre.trim(), apellidos: f.apellidos.trim() })
 
 /** PATCH: solo lo que el paciente cambió respecto a lo que hay en el servidor. */
 function cambios(p: Paciente, f: FormFicha, paso: number): PacienteUpdate {
-  const nuevo: PacienteUpdate =
-    paso === 0
-      ? {
-          nombre: f.nombre.trim(),
-          apellidos: f.apellidos.trim(),
-          fecha_nacimiento: f.fecha_nacimiento || null,
-          sexo: f.sexo,
-          estado_civil: texto(f.estado_civil),
-          telefono: texto(f.telefono),
-          correo: texto(f.correo),
-          ocupacion: texto(f.ocupacion),
-          domicilio: texto(f.domicilio),
-          contacto_emergencia: texto(f.contacto_emergencia),
-          lugar_nacimiento: texto(f.lugar_nacimiento),
-          entidad: texto(f.entidad),
-          escolaridad: texto(f.escolaridad),
-          grupo_sanguineo: f.grupo_sanguineo || null,
-        }
-      : { alergias: f.tieneAlergias === 'no' ? SIN_ALERGIAS : texto(f.alergias) }
+  const nuevo = datosDelPaso(f, paso)
   const actual = p as unknown as Record<string, unknown>
   return Object.fromEntries(Object.entries(nuevo).filter(([k, v]) => (actual[k] ?? null) !== v)) as PacienteUpdate
 }
@@ -161,28 +188,39 @@ const textoDeclaracion = (p: Paciente) =>
 
 /**
  * Ficha por pasos que llena el paciente (Figma "Ficha · Paso 1/2/3"):
- * 1. Datos generales (backend.captura.guardarFicha).
+ * 1. Datos generales (backend.captura.guardarFicha). Con un paciente nuevo (`paciente = null`), este paso
+ *    lo da de alta (backend.pacientes.crear), abre su sesión de captura y avisa con `onCreado`.
  * 2. Antecedentes Sí/No (backend.captura.guardarAntecedentes, en su historia clínica; las alergias van al paciente).
  * 3. Revisa y firma: la firma se guarda como consentimiento tipo 'ficha' (declaración de veracidad).
  * Cada "Siguiente" guarda lo que cambió.
  */
 export function Ficha({
-  sesionId,
+  sesionId: sesionInicial,
   paciente: inicial,
   siguienteFirma,
+  onCreado,
   onSalir,
   onTerminar,
 }: {
-  sesionId: string
-  paciente: Paciente
+  /** null mientras el paciente nuevo no guarda su primer paso. */
+  sesionId: string | null
+  /** null = paciente nuevo: la ficha empieza vacía. */
+  paciente: Paciente | null
   /** Qué firma sigue después de la ficha (para el aviso del último paso). */
   siguienteFirma: string
+  /** El paciente nuevo ya se dio de alta y tiene sesión de captura. */
+  onCreado?: (paciente: Paciente, sesionId: string) => void
   onSalir: () => void
   onTerminar: () => void
 }) {
-  const [paciente, setPaciente] = useState(inicial)
-  const [form, setForm] = useState(() => desdePaciente(inicial))
-  const historia = useAsync(() => expedienteApi.historiaClinica(inicial.id), [inicial.id])
+  const [paciente, setPaciente] = useState<Paciente | null>(inicial)
+  const [sesionId, setSesionId] = useState<string | null>(sesionInicial)
+  const [form, setForm] = useState(() => (inicial ? desdePaciente(inicial) : FICHA_VACIA))
+  // Un paciente nuevo no tiene historia clínica: los antecedentes empiezan vacíos.
+  const historia = useAsync(
+    () => (inicial ? expedienteApi.historiaClinica(inicial.id) : Promise.resolve(null)),
+    [inicial?.id],
+  )
   const [antecedentes, setAntecedentes] = useState<FormAntecedentes | null>(null)
   const [guardados, setGuardados] = useState<string>('')
   const [paso, setPaso] = useState(0)
@@ -219,12 +257,27 @@ export function Ficha({
   }
 
   async function guardarPaso() {
-    const datos = cambios(paciente, form, paso)
-    if (Object.keys(datos).length > 0) setPaciente(await backend.captura.guardarFicha(sesionId, datos))
+    // Paciente nuevo: el primer "Siguiente" lo da de alta con sus datos generales y abre su sesión de captura.
+    let p = paciente
+    let sesion = sesionId
+    const recienCreado = !p
+    if (!p) {
+      p = await backend.pacientes.crear(datosAlta(form))
+      setPaciente(p)
+    }
+    if (!sesion) {
+      sesion = (await backend.captura.iniciar(p.id)).sesion_id
+      setSesionId(sesion)
+      onCreado?.(p, sesion)
+    }
+    if (recienCreado) return
+
+    const datos = cambios(p, form, paso)
+    if (Object.keys(datos).length > 0) setPaciente(await backend.captura.guardarFicha(sesion, datos))
     if (paso === 1 && antecedentes) {
       const nuevos = antecedentesParaGuardar(antecedentes, conGineco)
       if (JSON.stringify(antecedentesParaGuardar(antecedentes, true)) !== guardados) {
-        await backend.captura.guardarAntecedentes(sesionId, nuevos)
+        await backend.captura.guardarAntecedentes(sesion, nuevos)
         setGuardados(JSON.stringify(antecedentesParaGuardar(antecedentes, true)))
       }
     }
@@ -256,6 +309,7 @@ export function Ficha({
   }
 
   async function firmar() {
+    if (!paciente) return
     if (firma.estado !== 'confirmada') return setError('Firma en el recuadro y toca "Confirmar firma".')
     if (!declara) return setError('Marca la casilla para confirmar que la información es verdadera.')
     setGuardando(true)
@@ -275,7 +329,7 @@ export function Ficha({
 
   const titulo = ['Tus datos generales', 'Tus antecedentes', 'Revisa y firma'][paso]
   const subtitulo = [
-    'Revisa tu nombre y completa lo que falta. Los campos con * son obligatorios.',
+    inicial ? 'Revisa tu nombre y completa lo que falta. Los campos con * son obligatorios.' : 'Escribe tus datos. Los campos con * son obligatorios.',
     'Contesta Sí o No. Si contestas Sí, agrega un detalle.',
     'Si algo está mal, toca Editar. Al firmar, la ficha se envía a tu expediente.',
   ][paso]
@@ -446,7 +500,7 @@ export function Ficha({
           </div>
         ))}
 
-      {paso === 2 && (
+      {paso === 2 && paciente && (
         <Card className="mt-4 grid gap-x-10 gap-y-6 p-6 landscape:grid-cols-2">
           <section>
             <div className="flex items-center justify-between">

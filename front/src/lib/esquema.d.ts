@@ -73,23 +73,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/registro": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Crea una cuenta nueva de médico */
-        post: operations["registro_api_auth_registro_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/auth/verificar-contrasena": {
         parameters: {
             query?: never;
@@ -214,6 +197,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/citas/recordatorios/enviar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Envía por Gmail los recordatorios pendientes de las citas de las próximas horas (RECORDATORIO_HORAS_ANTES, 24 por defecto). El backend también lo hace solo cada 15 minutos */
+        post: operations["enviar_recordatorios_api_citas_recordatorios_enviar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/citas/revaloraciones-pendientes": {
         parameters: {
             query?: never;
@@ -246,6 +246,23 @@ export interface paths {
         head?: never;
         /** Reprograma, cancela o marca como atendida una cita */
         patch: operations["editar_cita_api_citas__cita_id__patch"];
+        trace?: never;
+    };
+    "/api/citas/{cita_id}/recordatorio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Envía ahora por Gmail el recordatorio de una cita (o lo reenvía). 409 si el paciente no tiene correo o la cita no está programada; 502 si Gmail no lo acepta */
+        post: operations["enviar_recordatorio_api_citas__cita_id__recordatorio_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/consentimientos/{consentimiento_id}/firma": {
@@ -1320,23 +1337,23 @@ export interface components {
             /** Zona */
             zona: string;
         };
-        /** RegistroIn */
-        RegistroIn: {
-            /** Cedula Profesional */
-            cedula_profesional?: string | null;
-            /** Codigo Registro */
-            codigo_registro?: string | null;
-            /** Contraseña */
-            "contrase\u00F1a": string;
-            /** Correo */
-            correo: string;
+        /**
+         * RecordatoriosOut
+         * @description Resultado de enviar los recordatorios pendientes por Gmail.
+         */
+        RecordatoriosOut: {
+            /** Enviados */
+            enviados: number;
             /**
-             * Especialidad
-             * @description Por defecto, Dermatología
+             * Fallidos
+             * @description Gmail no aceptó el correo; se reintenta en la siguiente revisión
              */
-            especialidad?: string | null;
-            /** Nombre */
-            nombre: string;
+            fallidos: number;
+            /**
+             * Sin Correo
+             * @description Citas que no se avisaron porque el paciente no tiene correo
+             */
+            sin_correo: number;
         };
         /** SesionFotoIn */
         SesionFotoIn: {
@@ -1647,39 +1664,6 @@ export interface operations {
             };
         };
     };
-    registro_api_auth_registro_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegistroIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UsuarioOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     verificar_contrasena_api_auth_verificar_contrasena_post: {
         parameters: {
             query?: never;
@@ -1956,6 +1940,26 @@ export interface operations {
             };
         };
     };
+    enviar_recordatorios_api_citas_recordatorios_enviar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordatoriosOut"];
+                };
+            };
+        };
+    };
     revaloraciones_pendientes_api_citas_revaloraciones_pendientes_get: {
         parameters: {
             query?: never;
@@ -1990,6 +1994,37 @@ export interface operations {
                 "application/json": components["schemas"]["CitaUpdate"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitaOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enviar_recordatorio_api_citas__cita_id__recordatorio_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cita_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

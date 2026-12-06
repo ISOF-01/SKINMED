@@ -1,7 +1,7 @@
 """Pruebas de la API contra PostgreSQL real (schema.sql + seed.sql en un esquema temporal por prueba).
 Necesita una conexión directa (sin pooler), igual que test_schema.py: ver tests/bd.py."""
 import base64
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -9,10 +9,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
 
-from app import storage
+from app import correo, storage
 from app.database import get_db
 from app.main import app
-from app.routers import auth as auth_router
 from app.security import hash_password
 from tests.bd import engine_de_pruebas
 
@@ -43,7 +42,10 @@ def client(tmp_path, monkeypatch):
     app.dependency_overrides[get_db] = _get_db
     monkeypatch.setattr(storage, "STORAGE_DIR", tmp_path / "storage")
     monkeypatch.setattr(storage, "STORAGE_BUCKET", "")  # las pruebas nunca escriben en el bucket real
-    monkeypatch.setattr(auth_router, "CODIGO_REGISTRO", None)
+    # Nunca se manda un correo real desde las pruebas: sin Gmail y sin el envío automático.
+    monkeypatch.setenv("RECORDATORIOS_AUTOMATICOS", "0")
+    monkeypatch.delenv("GMAIL_USUARIO", raising=False)
+    monkeypatch.delenv("GMAIL_CONTRASENA_APP", raising=False)
     with TestClient(app, base_url="http://testserver/api") as c:  # las rutas cuelgan de /api
         yield c
     app.dependency_overrides.clear()
@@ -79,21 +81,11 @@ def test_login_incorrecto_y_sin_token(client):
     assert client.get("/pacientes", headers={"Authorization": "Bearer basura"}).status_code == 401
 
 
-def test_registro(client):
-    nuevo = {"nombre": "Dra. Nueva", "correo": "Nueva@Skinmed.test", "contraseña": "otraclave1"}
-    r = client.post("/auth/registro", json=nuevo)
-    assert r.status_code == 201 and r.json()["correo"] == "nueva@skinmed.test"
-    assert r.json()["especialidad"] == "Dermatología"
-    assert client.post("/auth/registro", json=nuevo).status_code == 409
-    assert client.post("/auth/login", json={"correo": "nueva@skinmed.test", "contraseña": "otraclave1"}).status_code == 200
-    assert client.post("/auth/registro", json={**nuevo, "correo": "x@x.test", "contraseña": "corta"}).status_code == 422
-
-
-def test_registro_con_codigo(client, monkeypatch):
-    monkeypatch.setattr(auth_router, "CODIGO_REGISTRO", "secreto")
-    datos = {"nombre": "Dr. X", "correo": "x@skinmed.test", "contraseña": "otraclave1"}
-    assert client.post("/auth/registro", json=datos).status_code == 403
-    assert client.post("/auth/registro", json={**datos, "codigo_registro": "secreto"}).status_code == 201
+def test_sin_registro_publico(client):
+    """Las cuentas solo las crea el administrador (/admin/usuarios)."""
+    datos = {"nombre": "Dra. Nueva", "correo": "nueva@skinmed.test", "contraseña": "otraclave1"}
+    assert client.post("/auth/registro", json=datos).status_code == 404
+    assert client.post("/auth/login", json={"correo": datos["correo"], "contraseña": datos["contraseña"]}).status_code == 401
 
 
 def test_usuarios(client, auth):
@@ -465,6 +457,53 @@ def test_revaloraciones_pendientes(client, auth):
     assert [c["fecha_hora"] for c in pendientes] == sorted(c["fecha_hora"] for c in pendientes)
     client.patch(f"/citas/{pendientes[0]['id']}", headers=auth, json={"estado": "atendida"})
     assert len(client.get("/citas/revaloraciones-pendientes", headers=auth).json()) == len(pendientes) - 1
+
+
+@pytest.fixture()
+def buzon(monkeypatch):
+    """Gmail 'configurado', pero los correos se guardan en una lista en lugar de enviarse."""
+    monkeypatch.setenv("GMAIL_USUARIO", "consultorio@gmail.com")
+    monkeypatch.setenv("GMAIL_CONTRASENA_APP", "abcd efgh ijkl mnop")
+    enviados = []
+    monkeypatch.setattr(correo, "enviar", lambda destino, asunto, texto, html=None:
+                        enviados.append({"destino": destino, "asunto": asunto, "texto": texto, "html": html}))
+    return enviados
+
+
+def test_recordatorios_por_gmail(client, auth, buzon):
+    pronto = (datetime.now(timezone.utc) + timedelta(hours=3)).isoformat()
+    con = client.post("/citas", headers=auth, json={"paciente_id": 1, "fecha_hora": pronto, "tipo": "consulta"}).json()
+    sin = client.post("/citas", headers=auth, json={"paciente_id": 3, "fecha_hora": pronto, "tipo": "revaloracion"}).json()
+
+    # Solo las citas de las próximas 24 h: las del seed son de 2 días en adelante.
+    r = client.post("/citas/recordatorios/enviar", headers=auth)
+    assert r.status_code == 200 and r.json() == {"enviados": 1, "sin_correo": 1, "fallidos": 0}
+    assert [m["destino"] for m in buzon] == ["maria.lopez@mail.test"]
+    assert "María" in buzon[0]["texto"] and "Recordatorio" in buzon[0]["asunto"]
+    assert "Siguiente aplicación" not in buzon[0]["texto"]  # nunca las notas de la cita
+    # No se repite
+    assert client.post("/citas/recordatorios/enviar", headers=auth).json()["enviados"] == 0
+    cita = next(c for c in client.get("/citas", headers=auth, params={"paciente_id": 1}).json() if c["id"] == con["id"])
+    assert cita["recordatorio_enviado"] is True
+    bitacora = client.get("/bitacora", headers=auth, params={"paciente_id": 1, "accion": "modificacion"}).json()
+    assert any(f["tabla"] == "citas" and f["registro_id"] == con["id"] for f in bitacora)
+
+    # Reprogramar vuelve a dejar pendiente el recordatorio
+    despues = (datetime.now(timezone.utc) + timedelta(hours=5)).isoformat()
+    assert client.patch(f"/citas/{con['id']}", headers=auth, json={"fecha_hora": despues}).json()["recordatorio_enviado"] is False
+
+    # Envío manual de una cita
+    r = client.post(f"/citas/{con['id']}/recordatorio", headers=auth)
+    assert r.status_code == 200 and r.json()["recordatorio_enviado"] is True and len(buzon) == 2
+    assert client.post(f"/citas/{sin['id']}/recordatorio", headers=auth).status_code == 409  # sin correo
+    client.patch(f"/citas/{con['id']}", headers=auth, json={"estado": "cancelada"})
+    assert client.post(f"/citas/{con['id']}/recordatorio", headers=auth).status_code == 409
+    assert client.post("/citas/999/recordatorio", headers=auth).status_code == 404
+
+
+def test_recordatorios_sin_gmail(client, auth):
+    assert client.post("/citas/recordatorios/enviar", headers=auth).status_code == 503
+    assert client.post("/citas/2/recordatorio", headers=auth).status_code == 503
 
 
 # ---------- Modo captura ----------

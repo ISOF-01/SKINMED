@@ -16,15 +16,6 @@ class Salida(BaseModel):
 
 
 # ---------- Usuarios y autenticación ----------
-class RegistroIn(BaseModel):
-    nombre: str = Field(min_length=1, max_length=150)
-    correo: Correo
-    contraseña: str = Field(min_length=8, max_length=72)
-    cedula_profesional: str | None = Field(None, max_length=20)
-    especialidad: str | None = Field(None, min_length=1, max_length=100, description="Por defecto, Dermatología")
-    codigo_registro: str | None = None  # solo se exige si el servidor define CODIGO_REGISTRO
-
-
 class LoginIn(BaseModel):
     correo: Correo
     contraseña: str = Field(min_length=1, max_length=72)
@@ -544,6 +535,13 @@ class CitaOut(Salida):
     estado: Literal["programada", "atendida", "cancelada"]
     recordatorio_enviado: bool
     notas: str | None
+
+
+class RecordatoriosOut(BaseModel):
+    """Resultado de enviar los recordatorios pendientes por Gmail."""
+    enviados: int
+    sin_correo: int = Field(description="Citas que no se avisaron porque el paciente no tiene correo")
+    fallidos: int = Field(description="Gmail no aceptó el correo; se reintenta en la siguiente revisión")
 
 
 # ---------- Bitácora ----------

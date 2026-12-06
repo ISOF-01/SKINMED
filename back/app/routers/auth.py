@@ -1,38 +1,16 @@
-import hmac
-import os
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Usuario
-from app.schemas import LoginIn, RegistroIn, TokenOut, UsuarioOut, VerificarIn
+from app.schemas import LoginIn, TokenOut, UsuarioOut, VerificarIn
 from app.security import crear_token, hash_password, usuario_actual, verify_password
-from app.utils import registrar
 
 router = APIRouter(prefix="/auth", tags=["Autenticación"])
 
-# Si se define, el registro exige este código (evita que cualquiera cree una cuenta de médico).
-CODIGO_REGISTRO = os.getenv("CODIGO_REGISTRO")
+# Las cuentas las crea el administrador (POST /admin/usuarios): no hay registro público.
 _HASH_FALSO = hash_password("relleno")  # para que el tiempo de respuesta no revele si el correo existe
-
-
-@router.post("/registro", response_model=UsuarioOut, status_code=201, summary="Crea una cuenta nueva de médico")
-def registro(datos: RegistroIn, db: Session = Depends(get_db)):
-    if CODIGO_REGISTRO and not hmac.compare_digest(datos.codigo_registro or "", CODIGO_REGISTRO):
-        raise HTTPException(403, "Código de registro incorrecto")
-    correo = datos.correo.lower()
-    if db.scalar(select(Usuario.id).where(func.lower(Usuario.correo) == correo)):
-        raise HTTPException(409, "Ya existe una cuenta con ese correo")
-    usuario = Usuario(nombre=datos.nombre, correo=correo, password_hash=hash_password(datos.contraseña),
-                      cedula_profesional=datos.cedula_profesional, especialidad=datos.especialidad or "Dermatología")
-    db.add(usuario)
-    db.flush()
-    db.refresh(usuario)
-    registrar(db, usuario, "alta", "usuarios", usuario.id)
-    db.commit()
-    return usuario
 
 
 @router.post("/login", response_model=TokenOut, summary="Inicia sesión y devuelve un token")

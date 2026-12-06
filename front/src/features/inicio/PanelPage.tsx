@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorCarga, SkeletonLista } from '@/features/expediente/componentes/Estados'
 import { BadgeTipo } from '@/features/citas/componentes'
 import { usePacientes } from '@/features/citas/nombres'
+import { sesionCaptura } from '@/features/captura/sesionCaptura'
 import { backend } from '@/lib/backend'
 import { useAsync } from '@/lib/useAsync'
 import { diaEnZona, diaLargo, horaEnZona, rangoDias } from '@/lib/zona'
@@ -59,7 +60,7 @@ export function PanelPage() {
             </Link>
           </Button>
           <Button asChild>
-            <Link to="/pacientes/nuevo">
+            <Link to="/captura/nuevo" onClick={() => sesionCaptura.borrar('nuevo')}>
               <UserPlus aria-hidden /> Nuevo paciente
             </Link>
           </Button>

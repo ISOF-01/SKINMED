@@ -56,7 +56,7 @@ docs/
 
 | Módulo | Pantallas | Diseño |
 |---|---|---|
-| acceso | Inicio de sesión, Registro | Irasema, Jesús |
+| acceso | Inicio de sesión (las cuentas las crea el administrador en Usuarios) | Irasema, Jesús |
 | inicio | Panel principal | Irasema |
 | pacientes | Lista de pacientes, Alta de paciente | Jesús |
 | expediente | Vista del expediente, Historia clínica, Nueva consulta y procedimientos | Said |

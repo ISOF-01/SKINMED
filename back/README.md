@@ -66,13 +66,31 @@ neon link --project-id purple-brook-58364611 --branch production
 |---|---|---|
 | `DATABASE_URL` | Conexión a PostgreSQL; se lee del entorno o del `.env` en la raíz (`postgresql://` se normaliza a `postgresql+psycopg://`) | `postgresql+psycopg://skinmed:skinmed@localhost:5432/skinmed` |
 | `SECRET_KEY` (`JWT_SECRET` como alias) | Firma de los tokens. **Cámbiala al desplegar** | clave de desarrollo |
-| `CODIGO_REGISTRO` | Si se define, `/auth/registro` exige ese código (evita que cualquiera cree una cuenta de médico) | sin código |
+| `GMAIL_USUARIO`, `GMAIL_CONTRASENA_APP` | Cuenta de Gmail del consultorio y su contraseña de aplicación para los recordatorios de citas (ver abajo). Sin ellas, no se envían | sin correo |
+| `RECORDATORIO_HORAS_ANTES` | Con cuántas horas de anticipación se avisa al paciente | `24` |
+| `RECORDATORIOS_AUTOMATICOS`, `RECORDATORIOS_CADA_MINUTOS` | `0` apaga el envío automático (queda el botón de la Agenda); cada cuántos minutos revisa | `1`, `15` |
+| `CONSULTORIO_NOMBRE`, `CONSULTORIO_TELEFONO`, `CONSULTORIO_DIRECCION`, `CORREO_NOMBRE_REMITENTE` | Datos que aparecen en el correo del recordatorio | `SKINMED`, vacío, vacío, `SKINMED` |
 | `CORS_ORIGINS` (`CORS_ORIGIN` como alias) | Orígenes del frontend, separados por coma | `*` |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION` | Credenciales del bucket de Neon Object Storage. Las escribe `neon deploy` / `neon link`. Si faltan, los archivos van a `STORAGE_DIR` | sin bucket |
 | `STORAGE_BUCKET` | Bucket donde van firmas y fotos | `uploads` |
 | `STORAGE_DIR` | Carpeta para firmas y fotos cuando no hay bucket. Al arrancar, el log avisa si se está usando | `./storage` |
 | `TEST_DATABASE_URL` | Base para las pruebas, con conexión directa. Si no está, se usa `DATABASE_URL_UNPOOLED` | sin definir |
 | `TOKEN_HORAS` | Duración de la sesión | `8` |
+
+## Recordatorios de citas por Gmail
+El backend le escribe al paciente (al correo de su ficha) un día antes de cada cita programada. Revisa cada 15 minutos mientras está corriendo; en la Agenda también hay un botón para mandarlos en el momento o reenviar el de una cita.
+
+1. En la cuenta de Gmail del consultorio activa la **verificación en 2 pasos**.
+2. Crea una **contraseña de aplicación** en https://myaccount.google.com/apppasswords (nombre: SKINMED). Google muestra 16 letras.
+3. En `back/.env`:
+   ```
+   GMAIL_USUARIO=skinmed.consultorio@gmail.com
+   GMAIL_CONTRASENA_APP=abcd efgh ijkl mnop
+   CONSULTORIO_TELEFONO=668 123 4567
+   ```
+4. Reinicia el backend. En el log aparece `Recordatorios por Gmail activos`.
+
+El correo solo lleva fecha, hora, tipo de cita y médico (nunca notas ni datos clínicos). Cada envío marca la cita (`recordatorio_enviado`) y queda en la bitácora; si se reprograma, se vuelve a avisar. Gmail permite unos 500 correos al día por cuenta. Si el backend corre en varios procesos, cada cita se bloquea mientras se envía, así que nunca sale dos veces.
 
 ## Pruebas
 ```bash
@@ -83,7 +101,7 @@ Crean y borran sus propios esquemas (`skinmed_test`, `skinmed_api_test`); no toc
 **Nunca por el pooler.** Las pruebas usan `TEST_DATABASE_URL` o, si no existe, `DATABASE_URL_UNPOOLED` (la escribe `neon link`), y se niegan a correr si el host termina en `-pooler`. Con el pooler de Neon, el esquema de prueba se quedaría pegado en las conexiones que usa la app y, al borrarse, la app dejaría de encontrar sus tablas. De preferencia apunta `TEST_DATABASE_URL` a una rama de Neon aparte (se crea desde la consola de Neon), no a `production`.
 
 ## Antes de entregar / desplegar
-- Definir `SECRET_KEY` y `CODIGO_REGISTRO`, y poner `CORS_ORIGINS` con la dirección real del frontend.
+- Definir `SECRET_KEY` y poner `CORS_ORIGINS` con la dirección real del frontend. No hay registro público: la primera cuenta de administrador se crea con `python -m scripts.crear_admin` y las demás desde la pantalla Usuarios.
 - Usar HTTPS: el expediente clínico es información sensible.
 - Todos los médicos ven todos los pacientes (el esquema no tiene roles ni asignación por médico).
 - No hay límite de intentos de login ni recuperación de contraseña.

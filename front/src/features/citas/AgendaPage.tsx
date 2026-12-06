@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Mail, MailCheck, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Callout } from '@/components/ui/callout'
 import { Card } from '@/components/ui/card'
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Field } from '@/components/ui/label'
 import { Segmented } from '@/components/ui/segmented'
 import { ErrorCarga, SkeletonLista } from '@/features/expediente/componentes/Estados'
+import { mensajeDeError } from '@/lib/api'
 import { backend } from '@/lib/backend'
 import type { Cita, CitaUpdate } from '@/lib/esquemas'
 import { useAsync } from '@/lib/useAsync'
@@ -25,6 +26,8 @@ export function AgendaPage() {
   const [vista, setVista] = useState<Vista>('dia')
   const [dia, setDia] = useState(hoy)
   const [nueva, setNueva] = useState(false)
+  const [aviso, setAviso] = useState<{ tipo: 'exito' | 'aviso' | 'error'; texto: string } | null>(null)
+  const [enviando, setEnviando] = useState(false)
   const pacientes = usePacientes()
 
   const inicio = vista === 'dia' ? dia : lunesDe(dia)
@@ -36,6 +39,29 @@ export function AgendaPage() {
     vista === 'dia' ? diaLargo(dia, true) : `Semana del ${diaLargo(inicio)} al ${diaLargo(sumarDiasA(inicio, 6), true)}`
   const programadas = citas.status === 'ok' ? citas.data.filter((c) => c.estado === 'programada').length : 0
 
+  /** Recordatorios por Gmail de las citas de las próximas 24 h que aún no lo tienen. */
+  async function enviarRecordatorios() {
+    setEnviando(true)
+    setAviso(null)
+    try {
+      const r = await backend.citas.enviarRecordatorios()
+      const partes = [
+        r.enviados === 1 ? '1 recordatorio enviado' : `${r.enviados} recordatorios enviados`,
+        r.sin_correo > 0 && `${r.sin_correo} sin correo del paciente`,
+        r.fallidos > 0 && `${r.fallidos} no se pudieron enviar`,
+      ].filter(Boolean)
+      setAviso({
+        tipo: r.fallidos > 0 || r.sin_correo > 0 ? 'aviso' : 'exito',
+        texto: r.enviados + r.sin_correo + r.fallidos === 0 ? 'No hay recordatorios pendientes para las próximas 24 horas.' : `${partes.join(' · ')}.`,
+      })
+      if (r.enviados > 0) citas.recargar()
+    } catch (e) {
+      setAviso({ tipo: 'error', texto: mensajeDeError(e, 'No se pudieron enviar los recordatorios.') })
+    } finally {
+      setEnviando(false)
+    }
+  }
+
   return (
     <section className="mx-auto flex w-full max-w-[1200px] flex-col gap-5">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -46,10 +72,25 @@ export function AgendaPage() {
             {citas.status === 'ok' && ` · ${programadas} ${programadas === 1 ? 'programada' : 'programadas'}`}
           </p>
         </div>
-        <Button onClick={() => setNueva(true)}>
-          <Plus aria-hidden /> Nueva cita
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={enviarRecordatorios} disabled={enviando}>
+            <Mail aria-hidden /> {enviando ? 'Enviando…' : 'Enviar recordatorios'}
+          </Button>
+          <Button onClick={() => setNueva(true)}>
+            <Plus aria-hidden /> Nueva cita
+          </Button>
+        </div>
       </header>
+
+      {aviso && (
+        <Callout
+          tipo={aviso.tipo === 'exito' ? 'exito' : 'aviso'}
+          titulo={aviso.tipo === 'error' ? 'No se enviaron los recordatorios' : 'Recordatorios por correo'}
+          className={aviso.tipo === 'error' ? 'border-error bg-error-bg' : undefined}
+        >
+          {aviso.texto}
+        </Callout>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <Segmented
@@ -155,6 +196,20 @@ function FilaCita({ cita, nombre, onCambio }: { cita: Cita; nombre: string; onCa
   const [hora, setHora] = useState(horaEnZona(cita.fecha_hora))
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const futura = new Date(cita.fecha_hora).getTime() > Date.now()
+
+  async function recordar() {
+    setGuardando(true)
+    setError(null)
+    try {
+      await backend.citas.enviarRecordatorio(cita.id)
+      onCambio()
+    } catch (e) {
+      setError(mensajeDeError(e, 'No se pudo enviar el recordatorio.'))
+    } finally {
+      setGuardando(false)
+    }
+  }
 
   async function cambiar(cambios: CitaUpdate) {
     setGuardando(true)
@@ -181,6 +236,11 @@ function FilaCita({ cita, nombre, onCambio }: { cita: Cita; nombre: string; onCa
             {nombre}
           </Link>
           {cita.notas && <p className="truncate text-sm text-gris-500">{cita.notas}</p>}
+          {cita.recordatorio_enviado && cita.estado === 'programada' && (
+            <p className="flex items-center gap-1 text-xs text-exito">
+              <MailCheck className="size-3.5" aria-hidden /> Recordatorio enviado
+            </p>
+          )}
         </div>
         <BadgeTipo tipo={cita.tipo} />
         <BadgeEstado estado={cita.estado} />
@@ -192,6 +252,11 @@ function FilaCita({ cita, nombre, onCambio }: { cita: Cita; nombre: string; onCa
             <Button size="sm" variant="ghost" disabled={guardando} onClick={() => setReprogramar((v) => !v)}>
               Reprogramar
             </Button>
+            {futura && (
+              <Button size="sm" variant="ghost" disabled={guardando} onClick={recordar}>
+                <Mail aria-hidden /> {cita.recordatorio_enviado ? 'Reenviar' : 'Recordatorio'}
+              </Button>
+            )}
             <Button size="sm" variant="ghost" className="text-error hover:bg-error-bg" disabled={guardando} onClick={() => cambiar({ estado: 'cancelada' })}>
               Cancelar
             </Button>
@@ -220,7 +285,7 @@ function FilaCita({ cita, nombre, onCambio }: { cita: Cita; nombre: string; onCa
           </Button>
         </form>
       )}
-      {error && <Callout tipo="aviso" titulo="No se pudo guardar." className="border-error bg-error-bg">{error}</Callout>}
+      {error && <Callout tipo="aviso" titulo="No se pudo completar." className="border-error bg-error-bg">{error}</Callout>}
     </div>
   )
 }

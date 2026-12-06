@@ -1,12 +1,11 @@
 # SKINMED: Catálogo de endpoints
 
-Todos exigen `Authorization: Bearer <token>` excepto `/auth/registro`, `/auth/login` y `/salud`.
+Todos exigen `Authorization: Bearer <token>` excepto `/auth/login` y `/salud`. No hay registro público: las cuentas las crea el administrador en `/admin/usuarios`.
 Todas las rutas cuelgan de `/api` (ej. `POST /api/pacientes`); en la tabla se omite el prefijo.
 La documentación interactiva (probar cada endpoint) está en `http://localhost:8000/docs`.
 
 | Endpoint | Método | Descripción | Entrada (request) | Regresa | Pantallas |
 |---|---|---|---|---|---|
-| `/auth/registro` | POST | Crea una cuenta de médico | `{ nombre, correo, contraseña, cedula_profesional?, codigo_registro? }` | usuario | Registro |
 | `/auth/login` | POST | Inicia sesión | `{ correo, contraseña }` | `{ access_token, token_type, usuario }` | Inicio de sesión |
 | `/auth/verificar-contrasena` | POST | Confirma la contraseña del médico con sesión (salir del modo captura) | `{ contraseña }` | `{ valida: true }` o 403 | Salida del modo captura |
 | `/auth/me` | GET | Médico con sesión iniciada | token | usuario | Perfil del médico |
@@ -35,7 +34,9 @@ La documentación interactiva (probar cada endpoint) está en `http://localhost:
 | `/fotografias/{id}/archivo` | GET | Imagen de la foto | id | JPG/PNG | Galería, Comparación |
 | `/citas` | GET | Agenda | `?desde=&hasta=&medico_id=&paciente_id=&estado=` | lista de citas | Agenda |
 | `/citas` | POST | Agenda cita o revaloración | `{ paciente_id, fecha_hora, tipo, medico_id?, notas? }` | cita | Agenda |
-| `/citas/{id}` | PATCH | Reprograma, cancela o marca atendida | `{ fecha_hora?, tipo?, estado?, notas? }` | cita | Agenda |
+| `/citas/{id}` | PATCH | Reprograma, cancela o marca atendida. Reprogramar deja pendiente el recordatorio | `{ fecha_hora?, tipo?, estado?, notas? }` | cita | Agenda |
+| `/citas/recordatorios/enviar` | POST | Envía por Gmail los recordatorios pendientes de las próximas 24 h (el backend también lo hace solo cada 15 min) | – | `{ enviados, sin_correo, fallidos }` | Agenda |
+| `/citas/{id}/recordatorio` | POST | Envía (o reenvía) por Gmail el recordatorio de una cita | id | cita | Agenda |
 | `/bitacora` | GET | Quién consultó, agregó o modificó qué | `?paciente_id=&usuario_id=&accion=&desde=&hasta=` | lista | Bitácora de cambios |
 | `/salud` | GET | Comprobar que el servidor está arriba | – | `{ estado: "ok" }` | – |
 
@@ -45,4 +46,5 @@ La documentación interactiva (probar cada endpoint) está en `http://localhost:
 - No se abren sesiones ni se suben fotos salvo que la autorización `tipo='fotografia'` más reciente sea `respuesta='acepta'`; solo una foto por ángulo en cada sesión.
 - Cada consulta, alta o modificación del expediente queda en `bitacora` (se guarda qué campo cambió, nunca el valor).
 - Fechas: se devuelven en UTC; si el front manda una hora sin zona, se toma como hora de Sinaloa (America/Mazatlan).
+- Recordatorios: solo de citas programadas a futuro de pacientes activos con correo; el correo lleva fecha, hora, tipo y médico, nunca notas ni datos clínicos. 503 si Gmail no está configurado, 502 si Gmail rechaza el envío.
 - Errores: 401 sin sesión, 403 sin permiso o sin consentimiento, 404 no existe, 409 conflicto (duplicado, paciente de baja), 422 datos inválidos.

@@ -1,13 +1,14 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import correo, recordatorios
 from app.database import get_db
 from app.models import Bitacora, Cita, Usuario
-from app.schemas import BitacoraOut, CitaIn, CitaOut, CitaUpdate
+from app.schemas import BitacoraOut, CitaIn, CitaOut, CitaUpdate, RecordatoriosOut
 from app.security import usuario_actual
 from app.utils import aplicar_cambios, obtener_paciente, registrar
 
@@ -70,10 +71,50 @@ def editar_cita(cita_id: int, datos: CitaUpdate, db: Session = Depends(get_db),
     cita = db.get(Cita, cita_id)
     if cita is None:
         raise HTTPException(404, "Cita no encontrada")
-    campos = aplicar_cambios(cita, datos.model_dump(exclude_unset=True),
-                             ("fecha_hora", "tipo", "estado", "recordatorio_enviado"))
+    cambios = datos.model_dump(exclude_unset=True)
+    # Si se reprograma una cita ya avisada, el paciente debe recibir el recordatorio de la nueva fecha.
+    if (cita.recordatorio_enviado and cambios.get("fecha_hora") not in (None, cita.fecha_hora)
+            and "recordatorio_enviado" not in cambios):
+        cambios["recordatorio_enviado"] = False
+    campos = aplicar_cambios(cita, cambios, ("fecha_hora", "tipo", "estado", "recordatorio_enviado"))
     if campos:
         registrar(db, usuario, "modificacion", "citas", cita.id, cita.paciente_id, {"campos": campos})
+    db.commit()
+    return cita
+
+
+# ---------- Recordatorios por Gmail ----------
+def _exigir_gmail() -> None:
+    if not correo.configurado():
+        raise HTTPException(503, "Los recordatorios por correo no están configurados: faltan GMAIL_USUARIO y "
+                                 "GMAIL_CONTRASENA_APP en el backend")
+
+
+@router.post("/citas/recordatorios/enviar", response_model=RecordatoriosOut,
+             summary="Envía por Gmail los recordatorios pendientes de las citas de las próximas horas "
+                     "(RECORDATORIO_HORAS_ANTES, 24 por defecto). El backend también lo hace solo cada 15 minutos")
+def enviar_recordatorios(db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
+    _exigir_gmail()
+    return recordatorios.enviar_pendientes(db, usuario)
+
+
+@router.post("/citas/{cita_id}/recordatorio", response_model=CitaOut,
+             summary="Envía ahora por Gmail el recordatorio de una cita (o lo reenvía). 409 si el paciente no tiene "
+                     "correo o la cita no está programada; 502 si Gmail no lo acepta")
+def enviar_recordatorio(cita_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
+    _exigir_gmail()
+    cita = db.get(Cita, cita_id)
+    if cita is None:
+        raise HTTPException(404, "Cita no encontrada")
+    if cita.estado != "programada" or cita.fecha_hora <= datetime.now(timezone.utc):
+        raise HTTPException(409, "Solo se envían recordatorios de citas programadas que no han pasado")
+    obtener_paciente(db, cita.paciente_id, escritura=True)
+    try:
+        recordatorios.enviar_recordatorio(db, cita, usuario)
+    except recordatorios.SinCorreo:
+        raise HTTPException(409, "El paciente no tiene correo registrado: agrégalo en su ficha")
+    except correo.ErrorDeEnvio as e:
+        raise HTTPException(502, f"Gmail no aceptó el correo. {e}")
     db.commit()
     return cita
 

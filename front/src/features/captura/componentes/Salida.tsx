@@ -41,7 +41,8 @@ export function Salida({
   onRegresar,
   onSalir,
 }: {
-  sesionId: string
+  /** null = paciente nuevo que todavía no guarda datos: solo se verifica la contraseña. */
+  sesionId: string | null
   medico: Usuario
   onRegresar: () => void
   onSalir: () => void
@@ -56,7 +57,8 @@ export function Salida({
     setEnviando(true)
     setError(null)
     try {
-      await backend.captura.finalizar(sesionId, contrasena)
+      if (sesionId) await backend.captura.finalizar(sesionId, contrasena)
+      else await backend.auth.verificarContrasena(contrasena)
       onSalir()
     } catch (err) {
       setContrasena('')

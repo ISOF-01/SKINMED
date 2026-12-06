@@ -12,7 +12,6 @@ type S = components['schemas']
 // Acceso y médicos
 export type LoginIn = S['LoginIn']
 export type TokenOut = S['TokenOut']
-export type RegistroIn = S['RegistroIn']
 export type Usuario = S['UsuarioOut']
 export type UsuarioUpdate = S['UsuarioUpdate']
 export type UsuarioNuevo = S['UsuarioNuevo']
@@ -53,6 +52,7 @@ export type Fotografia = S['FotografiaOut']
 export type Cita = S['CitaOut']
 export type CitaIn = S['CitaIn']
 export type CitaUpdate = S['CitaUpdate']
+export type RecordatoriosOut = S['RecordatoriosOut']
 export type EventoBitacora = S['BitacoraOut']
 
 /** Valores que el backend acepta (back/app/schemas.py). */

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Callout } from '@/components/ui/callout'
 import { Card } from '@/components/ui/card'
@@ -29,7 +29,6 @@ const destinoSeguro = (siguiente: string | null) =>
 export function LoginPage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const registrado = Boolean((useLocation().state as { registroExitoso?: boolean } | null)?.registroExitoso)
   const destino = destinoSeguro(params.get('siguiente'))
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
@@ -97,9 +96,6 @@ export function LoginPage() {
             <h1 className="font-display text-2xl font-semibold">Inicio de sesión</h1>
             <p className="text-sm text-gris-500">Entra con tu correo y contraseña.</p>
           </div>
-          {registrado && !error && (
-            <Callout tipo="exito" titulo="Cuenta creada">Ya puedes iniciar sesión con tu correo y contraseña.</Callout>
-          )}
           {params.get('vencida') && !error && (
             <Callout tipo="aviso" titulo="Tu sesión terminó">Vuelve a iniciar sesión para continuar.</Callout>
           )}
@@ -121,11 +117,8 @@ export function LoginPage() {
               {enviando ? 'Entrando…' : 'Entrar'}
             </Button>
           </form>
-          <p className="text-center text-sm text-gris-700">
-            ¿No tienes cuenta?{' '}
-            <Link to="/registro" className="font-semibold text-azul-600 underline">
-              Regístrate
-            </Link>
+          <p className="text-center text-sm text-gris-500">
+            ¿No tienes cuenta? Pídela al administrador del consultorio.
           </p>
         </div>
       </Card>
