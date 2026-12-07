@@ -12,6 +12,7 @@ from sqlalchemy.orm import sessionmaker
 from app import correo, intentos, storage, vigencia
 from app.database import get_db
 from app.main import app
+from app.schemas import HistoriaIn
 from app.security import hash_password
 from tests.bd import engine_de_pruebas
 
@@ -731,6 +732,19 @@ def test_bitacora_no_repite_la_misma_consulta(client, auth):
     client.get("/pacientes/1/historia-clinica/pdf", headers=auth)
     pdfs = [f for f in client.get("/bitacora", headers=auth, params={"paciente_id": 1}).json() if f["detalle"] == {"pdf": True}]
     assert len(pdfs) == 2
+
+
+def test_bitacora_nombra_solo_lo_que_cambio(client, auth):
+    """La pantalla manda la historia completa; la bitácora solo debe nombrar lo que se modificó."""
+    client.post("/pacientes/4/historia-clinica", headers=auth, json={
+        "diagnostico": "Acné", "peso_kg": 58.5, "heredofamiliares": []})
+    actual = client.get("/pacientes/4/historia-clinica", headers=auth).json()
+    campos_in = set(HistoriaIn.model_fields)
+    completo = {k: v for k, v in actual.items() if k in campos_in}
+    client.patch("/pacientes/4/historia-clinica", headers=auth, json={**completo, "diagnostico": "Acné leve"})
+    filas = client.get("/bitacora", headers=auth, params={"paciente_id": 4}).json()
+    ultima = next(f for f in filas if f["accion"] == "modificacion" and f["tabla"] == "historias_clinicas")
+    assert ultima["detalle"] == {"campos": ["diagnostico"]}
 
 
 def test_salud(client):
