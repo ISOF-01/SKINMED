@@ -76,6 +76,7 @@ neon link --project-id purple-brook-58364611 --branch production
 | `STORAGE_DIR` | Carpeta para firmas y fotos cuando no hay bucket. Al arrancar, el log avisa si se está usando | `./storage` |
 | `TEST_DATABASE_URL` | Base para las pruebas, con conexión directa. Si no está, se usa `DATABASE_URL_UNPOOLED` | sin definir |
 | `TOKEN_HORAS` | Duración de la sesión | `8` |
+| `BCRYPT_COSTO` | Costo de bcrypt para las contraseñas. Las guardadas con otro costo se vuelven a cifrar solas al iniciar sesión | `10` |
 | `INTENTOS_MAXIMOS`, `INTENTOS_MINUTOS` | Contraseñas incorrectas seguidas (login, salida del modo captura, cambio de contraseña) antes de bloquear, y por cuántos minutos | `5`, `15` |
 | `CONSENTIMIENTO_VIGENCIA_DIAS` | Días que cubre una carta de consentimiento de tratamiento (`0` = no caduca). "Otro procedimiento" solo cubre el día en que se firma | `365` |
 | `CRON_SECRET` | Solo si el backend no corre siempre (p. ej. Vercel): clave del cron que envía los recordatorios (ver abajo) | sin cron |

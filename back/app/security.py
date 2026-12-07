@@ -28,8 +28,20 @@ def _bytes(password: str) -> bytes:
     return password.encode("utf-8")[:72]  # bcrypt solo usa los primeros 72 bytes
 
 
+# Costo de bcrypt. 10 es el mínimo que recomienda OWASP y tarda ~4 veces menos que 12: en el servidor gratuito de
+# Render (CPU compartida) el 12 tardaba ~2 s en cada inicio de sesión. Las contraseñas guardadas con otro costo se
+# vuelven a cifrar con este la próxima vez que el usuario entra (ver necesita_recifrar).
+BCRYPT_COSTO = int(os.getenv("BCRYPT_COSTO", "10"))
+
+
 def hash_password(password: str) -> str:
-    return bcrypt.hashpw(_bytes(password), bcrypt.gensalt()).decode()
+    return bcrypt.hashpw(_bytes(password), bcrypt.gensalt(rounds=BCRYPT_COSTO)).decode()
+
+
+def necesita_recifrar(password_hash: str) -> bool:
+    """True si el hash se guardó con un costo distinto al actual ("$2b$12$..." → 12)."""
+    partes = password_hash.split("$")
+    return len(partes) > 3 and partes[2].isdigit() and int(partes[2]) != BCRYPT_COSTO
 
 
 def verify_password(password: str, password_hash: str) -> bool:
