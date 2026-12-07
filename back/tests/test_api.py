@@ -320,6 +320,23 @@ def test_consentimientos(client, auth):
     assert len(client.get("/pacientes/4/consentimientos", headers=auth).json()) == 1
 
 
+def test_si_falla_la_base_no_quedan_firmas_sueltas(client, auth, tmp_path, monkeypatch):
+    from app.routers import archivos
+
+    def falla(*args, **kwargs):
+        raise RuntimeError("la base se cayó")
+
+    monkeypatch.setattr(archivos, "registrar", falla)
+    datos = {"tipo": "tratamiento", "tratamiento": "Peeling", "texto_carta": "Acepto", "firma_base64": PNG,
+             "testigo1_nombre": "Ana", "testigo1_firma_base64": PNG}
+    with pytest.raises(RuntimeError):
+        client.post("/pacientes/4/consentimientos", headers=auth, json=datos)
+    carpeta = tmp_path / "storage" / "firmas" / "4"
+    assert not carpeta.exists() or not any(carpeta.iterdir())
+    monkeypatch.undo()
+    assert client.get("/pacientes/4/consentimientos", headers=auth).json() == []
+
+
 def _png_real() -> str:
     from io import BytesIO
 

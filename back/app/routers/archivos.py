@@ -69,21 +69,29 @@ def crear_consentimiento(paciente_id: int, datos: ConsentimientoIn, db: Session 
         if texto is not None:
             firmas[f"testigo{n}"] = _decodificar_firma(texto)
     rutas = {}
-    for quien, contenido in firmas.items():
-        rutas[quien] = f"firmas/{paciente_id}/{uuid.uuid4().hex}.png"
-        storage.guardar(rutas[quien], contenido)
-    consentimiento = Consentimiento(paciente_id=paciente_id, medico_id=usuario.id, tipo=datos.tipo,
-                                    tratamiento=datos.tratamiento, respuesta=datos.respuesta,
-                                    texto_carta=datos.texto_carta, firma_ruta=rutas["paciente"],
-                                    medico_nombre=usuario.nombre, medico_cedula=usuario.cedula_profesional,
-                                    lugar=datos.lugar,
-                                    testigo1_nombre=datos.testigo1_nombre, testigo1_firma_ruta=rutas.get("testigo1"),
-                                    testigo2_nombre=datos.testigo2_nombre, testigo2_firma_ruta=rutas.get("testigo2"))
-    db.add(consentimiento)
-    db.flush()
-    db.refresh(consentimiento)
-    registrar(db, usuario, "alta", "consentimientos", consentimiento.id, paciente_id, {"tipo": datos.tipo})
-    db.commit()
+    try:
+        for quien, contenido in firmas.items():
+            ruta = f"firmas/{paciente_id}/{uuid.uuid4().hex}.png"
+            storage.guardar(ruta, contenido)
+            rutas[quien] = ruta
+        consentimiento = Consentimiento(paciente_id=paciente_id, medico_id=usuario.id, tipo=datos.tipo,
+                                        tratamiento=datos.tratamiento, respuesta=datos.respuesta,
+                                        texto_carta=datos.texto_carta, firma_ruta=rutas["paciente"],
+                                        medico_nombre=usuario.nombre, medico_cedula=usuario.cedula_profesional,
+                                        lugar=datos.lugar,
+                                        testigo1_nombre=datos.testigo1_nombre, testigo1_firma_ruta=rutas.get("testigo1"),
+                                        testigo2_nombre=datos.testigo2_nombre, testigo2_firma_ruta=rutas.get("testigo2"))
+        db.add(consentimiento)
+        db.flush()
+        db.refresh(consentimiento)
+        registrar(db, usuario, "alta", "consentimientos", consentimiento.id, paciente_id, {"tipo": datos.tipo})
+        db.commit()
+    except BaseException:
+        # Si la carta no quedó en la base, sus firmas no deben quedar sueltas en el almacenamiento.
+        db.rollback()
+        for ruta in rutas.values():
+            storage.borrar(ruta)
+        raise
     return consentimiento
 
 
