@@ -144,7 +144,13 @@ export function AgendaPage() {
       {citas.status === 'error' && <ErrorCarga error={citas.error} onReintentar={citas.recargar} />}
       {citas.status === 'ok' &&
         (vista === 'dia' ? (
-          <ListaDia citas={citas.data} nombre={pacientes.nombre} onCambio={citas.recargar} conRecordatorios={conRecordatorios} />
+          <ListaDia
+            citas={citas.data}
+            nombre={pacientes.nombre}
+            onCambio={citas.recargar}
+            onRecordatorio={(quien) => setAviso({ tipo: 'exito', texto: `Recordatorio enviado al correo de ${quien}.` })}
+            conRecordatorios={conRecordatorios}
+          />
         ) : (
           <div className="grid gap-3 landscape:grid-cols-7">
             {Array.from({ length: 7 }, (_, i) => sumarDiasA(inicio, i)).map((d) => {
@@ -188,18 +194,20 @@ function ListaDia({
   citas,
   nombre,
   onCambio,
+  onRecordatorio,
   conRecordatorios,
 }: {
   citas: Cita[]
   nombre: (id: number) => string
   onCambio: () => void
+  onRecordatorio: (nombre: string) => void
   conRecordatorios: boolean
 }) {
   if (citas.length === 0) return <Card className="p-8 text-center text-sm text-gris-500">No hay citas este día.</Card>
   return (
     <Card className="divide-y divide-gris-100 p-0">
       {citas.map((c) => (
-        <FilaCita key={c.id} cita={c} nombre={nombre(c.paciente_id)} onCambio={onCambio} conRecordatorios={conRecordatorios} />
+        <FilaCita key={c.id} cita={c} nombre={nombre(c.paciente_id)} onCambio={onCambio} onRecordatorio={onRecordatorio} conRecordatorios={conRecordatorios} />
       ))}
     </Card>
   )
@@ -209,11 +217,13 @@ function FilaCita({
   cita,
   nombre,
   onCambio,
+  onRecordatorio,
   conRecordatorios,
 }: {
   cita: Cita
   nombre: string
   onCambio: () => void
+  onRecordatorio: (nombre: string) => void
   conRecordatorios: boolean
 }) {
   const [reprogramar, setReprogramar] = useState(false)
@@ -222,7 +232,6 @@ function FilaCita({
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [confirmarCancelar, setConfirmarCancelar] = useState(false)
-  const [enviado, setEnviado] = useState(false)
   const futura = new Date(cita.fecha_hora).getTime() > Date.now()
   // Una cita de un día que todavía no llega no puede estar atendida (el backend también lo rechaza).
   const yaLlego = diaEnZona(cita.fecha_hora) <= diaEnZona()
@@ -232,7 +241,8 @@ function FilaCita({
     setError(null)
     try {
       await backend.citas.enviarRecordatorio(cita.id)
-      setEnviado(true)
+      // El aviso va arriba en la Agenda: la lista se recarga y un aviso en la fila se perdería.
+      onRecordatorio(nombre)
       onCambio()
     } catch (e) {
       setError(mensajeDeError(e, 'No se pudo enviar el recordatorio.'))
@@ -244,7 +254,6 @@ function FilaCita({
   async function cambiar(cambios: CitaUpdate) {
     setGuardando(true)
     setError(null)
-    setEnviado(false)
     try {
       await backend.citas.editar(cita.id, cambios)
       setReprogramar(false)
@@ -327,11 +336,6 @@ function FilaCita({
             {guardando ? 'Cancelando…' : 'Sí, cancelar'}
           </Button>
         </div>
-      )}
-      {enviado && (
-        <p role="status" className="flex items-center gap-1 text-sm text-exito">
-          <MailCheck className="size-4" aria-hidden /> Recordatorio enviado al correo de {nombre}.
-        </p>
       )}
       {reprogramar && (
         <form
