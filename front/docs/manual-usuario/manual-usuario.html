@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>SKINMED · Manual de usuario</title>
+  <link rel="stylesheet" href="estilos.css" />
+</head>
+<body>
+
+<!-- ===================== PORTADA ===================== -->
+<section class="hoja portada">
+  <div class="portada__franja"></div>
+  <img class="portada__emblema" src="img/emblema-skinmed.png" alt="" />
+  <div class="portada__cuerpo">
+    <img class="portada__logo" src="img/logo-skinmed.png" alt="SKINMED" />
+    <p class="portada__eyebrow">Manual de usuario · Versión 1.0</p>
+    <h1 class="portada__titulo">SKINMED</h1>
+    <p class="portada__sub">Sistema de expediente clínico y fotografías antes y después. Guía paso a paso para el uso diario del consultorio.</p>
+    <div class="portada__chips">
+      <span class="chip">Expediente clínico</span>
+      <span class="chip">Fotografías</span>
+      <span class="chip">Consentimientos</span>
+      <span class="chip">Agenda de citas</span>
+    </div>
+  </div>
+  <div class="portada__datos">
+    <div><div class="dato__etiqueta">Elaborado por</div><div class="dato__valor">ISOFT 01</div></div>
+    <div><div class="dato__etiqueta">Versión</div><div class="dato__valor">1.0</div></div>
+    <div><div class="dato__etiqueta">Fecha</div><div class="dato__valor">Diciembre de 2026</div></div>
+  </div>
+</section>
+
+<main class="contenido">
+
+<!-- ===================== ÍNDICE ===================== -->
+<section class="indice">
+  <h1 class="titulo-seccion">Índice</h1>
+  <ol id="indice"></ol>
+</section>
+
+<!-- 1 -->
+<section class="capitulo">
+  <h2 id="introduccion">Introducción</h2>
+  <p>Este manual explica cómo usar SKINMED en el trabajo diario del consultorio: iniciar sesión, registrar pacientes, llenar la historia clínica y las notas de consulta, tomar y comparar fotografías, recabar consentimientos firmados y llevar la agenda de citas. Está dirigido a los médicos y al administrador del sistema.</p>
+  <p>SKINMED reúne en un solo lugar el expediente de cada paciente con apego a la NOM-004. Cada consulta, firma y fotografía queda guardada con su fecha, hora y el médico que la registró, y todo movimiento se anota en la bitácora.</p>
+
+  <figure class="tabla">
+    <figcaption>Requisitos para usar el sistema.</figcaption>
+    <table>
+      <tr><th style="width:30%">Requisito</th><th>Descripción</th></tr>
+      <tr><td>Equipo</td><td>Una computadora o la tablet del consultorio con un navegador actualizado (Chrome, Edge o Safari) y conexión a internet.</td></tr>
+      <tr><td>Cuenta de usuario</td><td>La crea el administrador. La persona recibe su correo y una contraseña temporal.</td></tr>
+      <tr><td>Cámara</td><td>Para tomar fotografías se recomienda la tablet del consultorio.</td></tr>
+    </table>
+  </figure>
+
+  <p>En este manual, los botones y opciones aparecen <span class="boton">así</span>, igual que en pantalla, y los nombres de campos en <b>negritas</b>. Las capturas usan pacientes ficticios de prueba.</p>
+</section>
+
+<!-- 2 -->
+<section class="capitulo">
+  <h2 id="sesion">Iniciar y cerrar sesión</h2>
+  <h3>Iniciar sesión</h3>
+  <ol>
+    <li><b>Abrir el sistema</b> en el navegador, en la dirección del consultorio.</li>
+    <li><b>Escribir el correo y la contraseña</b> en la tarjeta <b>Inicio de sesión</b>.</li>
+    <li>Pulsar <span class="boton">Entrar</span>. El sistema abre la pantalla de Inicio.</li>
+  </ol>
+  <figure class="figura">
+    <img src="img/inicio-sesion.png" alt="" />
+    <figcaption>Pantalla de inicio de sesión.</figcaption>
+  </figure>
+  <div class="aviso importante"><b>Importante:</b> después de 5 contraseñas incorrectas seguidas, la cuenta se bloquea durante 15 minutos. Si no tienes cuenta, pídela al administrador del consultorio.</div>
+
+  <h3>Cerrar sesión</h3>
+  <p>Pulsa <span class="boton">Cerrar sesión</span>, abajo a la izquierda del menú, y confirma. Hazlo siempre al terminar, sobre todo en equipos compartidos.</p>
+  <p>La sesión dura 8 horas. Al terminar ese tiempo, el sistema regresa a la pantalla de inicio de sesión.</p>
+</section>
+
+<!-- 3 -->
+<section class="capitulo">
+  <h2 id="roles">Roles y permisos</h2>
+  <p>El sistema maneja dos roles. El <b>médico</b> trabaja con los expedientes, las fotografías, los consentimientos y la agenda. El <b>administrador</b> crea y desactiva cuentas y revisa la bitácora. Si el administrador tiene cédula profesional registrada, también trabaja como médico.</p>
+  <figure class="tabla">
+    <figcaption>Secciones disponibles para cada rol.</figcaption>
+    <table>
+      <tr><th>Sección</th><th style="width:22%">Médico</th><th style="width:22%">Administrador</th></tr>
+      <tr><td>Inicio</td><td class="si">Sí</td><td class="no">Solo con cédula</td></tr>
+      <tr><td>Pacientes y expedientes</td><td class="si">Sí</td><td class="no">Solo con cédula</td></tr>
+      <tr><td>Citas</td><td class="si">Sí</td><td class="no">Solo con cédula</td></tr>
+      <tr><td>Bitácora</td><td class="si">Sí</td><td class="si">Sí</td></tr>
+      <tr><td>Mi cuenta</td><td class="si">Sí</td><td class="si">Sí</td></tr>
+      <tr><td>Usuarios</td><td class="no">No</td><td class="si">Sí</td></tr>
+    </table>
+  </figure>
+  <div class="aviso"><b>Nota:</b> las cuentas las crea el administrador (ver la sección «Administración de usuarios»).</div>
+</section>
+
+<!-- 4 -->
+<section class="capitulo">
+  <h2 id="pantalla-principal">Pantalla principal</h2>
+  <p>Después de iniciar sesión se muestra la pantalla principal, que tiene dos partes:</p>
+  <ul>
+    <li><b>Menú lateral</b> (gris oscuro): lleva a <b>Inicio</b>, <b>Pacientes</b>, <b>Citas</b> y <b>Bitácora</b>. La sección abierta se marca con una línea rosa. Abajo están tu nombre, que abre <b>Mi cuenta</b>, y <span class="boton">Cerrar sesión</span>. En el teléfono, el menú pasa a una barra fija en la parte de abajo.</li>
+    <li><b>Área de trabajo</b>: muestra la sección elegida, con sus tablas, filtros y botones.</li>
+  </ul>
+
+  <h3>Inicio</h3>
+  <p>Inicio es lo primero que se ve al entrar. Resume el día del médico:</p>
+  <figure class="figura">
+    <img src="img/inicio.png" alt="" />
+    <figcaption>Pantalla de Inicio con las citas del día y las revaloraciones pendientes.</figcaption>
+  </figure>
+  <figure class="tabla">
+    <figcaption>Elementos de la pantalla de Inicio.</figcaption>
+    <table>
+      <tr><th style="width:32%">Elemento</th><th>Qué muestra o hace</th></tr>
+      <tr><td>Citas de hoy</td><td>Cuántas citas hay programadas hoy y la lista con hora y paciente. <span class="boton">Ver agenda</span> abre la Agenda.</td></tr>
+      <tr><td>Revaloraciones pendientes</td><td>Pacientes que deben volver a revisión y su fecha. Las vencidas se marcan.</td></tr>
+      <tr><td><span class="boton">Buscar paciente</span></td><td>Abre la lista de pacientes.</td></tr>
+      <tr><td><span class="boton">Agendar cita</span></td><td>Abre la Agenda para registrar una cita.</td></tr>
+      <tr><td><span class="boton">Nuevo paciente</span></td><td>Abre el alta de paciente.</td></tr>
+    </table>
+  </figure>
+</section>
+
+<!-- 5 -->
+<section class="capitulo">
+  <h2 id="pacientes">Pacientes</h2>
+  <h3>Buscar un paciente</h3>
+  <p>En <b>Pacientes</b> aparece la lista de expedientes con folio, nombre, edad, última visita, próxima cita y estado.</p>
+  <ol>
+    <li>Escribir en <b>Buscar paciente</b> el nombre, los apellidos o el folio (por ejemplo, <code>PAC-000001</code>).</li>
+    <li>Elegir en <b>Estado</b> qué expedientes ver (tabla siguiente).</li>
+    <li>Pulsar el nombre del paciente para abrir su expediente. <span class="boton">Anterior</span> y <span class="boton">Siguiente</span> cambian de página.</li>
+  </ol>
+  <figure class="figura">
+    <img src="img/pacientes.png" alt="" />
+    <figcaption>Lista de pacientes con búsqueda y filtro por estado.</figcaption>
+  </figure>
+  <figure class="tabla">
+    <figcaption>Estados de un paciente.</figcaption>
+    <table>
+      <tr><th style="width:32%">Estado</th><th>Significado</th></tr>
+      <tr><td>Activo</td><td>Expediente en uso, sin revaloración pendiente.</td></tr>
+      <tr><td>Revaloración pendiente</td><td>Tiene un procedimiento cuya revisión aún no se hace.</td></tr>
+      <tr><td>Dado de baja</td><td>Expediente que ya no está en uso. Se consulta con el filtro <b>Dados de baja</b>.</td></tr>
+    </table>
+  </figure>
+
+  <h3>Dar de alta un paciente</h3>
+  <ol>
+    <li>Pulsar <span class="boton">Nuevo paciente</span> en Inicio o en Pacientes.</li>
+    <li>Llenar los datos. Los campos con <b>*</b> son obligatorios: nombre, apellido paterno, fecha de nacimiento, sexo, teléfono celular y contacto de emergencia.</li>
+    <li>En <b>Alergias</b>, escribir «Negadas» si el paciente no tiene. Si se deja vacío, significa que todavía no se le ha preguntado.</li>
+    <li>Pulsar <span class="boton">Siguiente</span>. El paciente se guarda, el sistema le asigna su folio y abre su historia clínica para llenarla. <span class="boton">Salir</span> cancela sin guardar.</li>
+  </ol>
+  <figure class="figura">
+    <img src="img/alta-paciente.png" alt="" />
+    <figcaption>Formulario de alta de paciente.</figcaption>
+  </figure>
+  <div class="aviso"><b>Consejo:</b> el paciente también puede llenar sus propios datos en la tablet con el modo captura (ver la sección «Modo captura en tablet»).</div>
+
+  <h3>Corregir los datos de un paciente</h3>
+  <p>Abrir el expediente y pulsar <span class="boton">Editar datos</span>. Cambiar lo necesario y pulsar <span class="boton">Guardar cambios</span>. El cambio queda registrado en la bitácora.</p>
+</section>
+
+<!-- 6 -->
+<section class="capitulo">
+  <h2 id="expediente">Expediente del paciente</h2>
+  <p>El expediente reúne toda la información del paciente. Arriba están su nombre, folio, edad, sexo, teléfono, fecha de alta y, en rojo, sus <b>alergias</b>. Los botones <span class="boton">Editar datos</span>, <span class="boton">Modo captura</span> y <span class="boton">Nueva consulta</span> están siempre a la mano.</p>
+  <figure class="figura">
+    <img src="img/expediente-resumen.png" alt="" />
+    <figcaption>Expediente del paciente en la pestaña Resumen.</figcaption>
+  </figure>
+  <figure class="tabla">
+    <figcaption>Pestañas del expediente.</figcaption>
+    <table>
+      <tr><th style="width:26%">Pestaña</th><th>Qué muestra</th></tr>
+      <tr><td>Resumen</td><td>Última consulta, próxima cita, fotos más recientes, procedimientos, consentimientos y datos del paciente.</td></tr>
+      <tr><td>Historia clínica</td><td>Antecedentes, exploración y diagnóstico con el formato en papel del consultorio.</td></tr>
+      <tr><td>Consultas</td><td>Todas las notas de evolución, de la más reciente a la más antigua.</td></tr>
+      <tr><td>Fotos</td><td>Fotografías agrupadas por procedimiento, con su antes y después.</td></tr>
+      <tr><td>Consentimientos</td><td>Cartas firmadas y firma de cartas nuevas.</td></tr>
+      <tr><td>Actividad</td><td>Quién agregó o cambió algo del expediente y cuándo.</td></tr>
+    </table>
+  </figure>
+
+  <h3>Actividad del expediente</h3>
+  <p>La pestaña <b>Actividad</b> lista, agrupado por día, quién agregó o modificó cada registro del paciente. Marcar <b>Mostrar también cuándo se consultó el expediente</b> agrega las veces que alguien solo lo abrió.</p>
+  <figure class="figura">
+    <img src="img/actividad.png" alt="" />
+    <figcaption>Actividad del expediente.</figcaption>
+  </figure>
+</section>
+
+<!-- 7 -->
+<section class="capitulo">
+  <h2 id="historia-clinica">Historia clínica</h2>
+  <p>La historia clínica sigue el formato en papel del consultorio: antecedentes heredofamiliares, personales, exploración física, interrogatorio por aparatos y sistemas, y diagnóstico.</p>
+  <ol>
+    <li>Abrir la pestaña <b>Historia clínica</b> del expediente.</li>
+    <li>En <b>Antecedentes familiares y hereditarios</b>, marcar qué familiar tiene cada enfermedad (línea materna, línea paterna o hermanos) y anotar observaciones.</li>
+    <li>Llenar las demás secciones bajando por la página.</li>
+    <li>Pulsar <span class="boton">Guardar historia clínica</span> al final de la página.</li>
+  </ol>
+  <figure class="figura">
+    <img src="img/historia-clinica.png" alt="" />
+    <figcaption>Historia clínica con la tabla de antecedentes familiares.</figcaption>
+  </figure>
+  <p>Arriba se indica quién elaboró la historia y cuándo. <span class="boton">Descargar PDF</span> genera la historia en el formato impreso del consultorio, lista para imprimir o archivar.</p>
+  <div class="aviso"><b>Nota:</b> la historia clínica sí se puede actualizar; cada cambio queda registrado en la bitácora.</div>
+</section>
+
+<!-- 8 -->
+<section class="capitulo">
+  <h2 id="consultas">Consultas</h2>
+  <h3>Ver las consultas</h3>
+  <p>La pestaña <b>Consultas</b> muestra todas las notas de evolución del paciente, de la más reciente a la más antigua. Cada nota indica fecha, hora, motivo, evolución, plan, signos vitales, procedimientos realizados y el médico con su cédula.</p>
+  <figure class="figura">
+    <img src="img/consultas.png" alt="" />
+    <figcaption>Notas de evolución del paciente.</figcaption>
+  </figure>
+
+  <h3>Registrar una consulta</h3>
+  <ol>
+    <li>Pulsar <span class="boton">Nueva consulta</span> en el expediente. La fecha, la hora, el médico y la cédula se llenan solos.</li>
+    <li>Anotar los <b>Signos vitales</b>: tensión arterial, frecuencia cardiaca, peso y temperatura.</li>
+    <li>Escribir el <b>Motivo de consulta</b> y la <b>Evolución y exploración</b> (obligatorios), el <b>Diagnóstico</b> y el <b>Plan e indicaciones</b>.</li>
+    <li>En <b>Procedimientos</b>, elegir el procedimiento, la zona tratada, la marca o lote y la cantidad. <span class="boton">Agregar procedimiento</span> suma otro. Cada procedimiento indica si ya tiene consentimiento firmado.</li>
+    <li>Revisar la fecha de <b>Revaloración</b>; el sistema la sugiere a 15 días.</li>
+    <li>Pulsar <span class="boton">Guardar nota</span>.</li>
+  </ol>
+  <figure class="figura">
+    <img src="img/nueva-consulta.png" alt="" />
+    <figcaption>Registro de una nueva consulta. A la derecha se ve la consulta anterior.</figcaption>
+  </figure>
+  <div class="aviso importante"><b>Importante:</b> la nota se guarda una sola vez. Después no se puede editar ni borrar, como lo pide la NOM-004. Si hay un error, se registra una nota de corrección.</div>
+</section>
+
+<!-- 9 -->
+<section class="capitulo">
+  <h2 id="fotografias">Fotografías</h2>
+  <h3>Ver las fotos</h3>
+  <p>La pestaña <b>Fotos</b> agrupa las fotografías por procedimiento. Cada procedimiento muestra la sesión de <b>antes</b> (la que se tomó en su consulta) y la de <b>revaloración</b> (la siguiente sesión, a los 15 días). Un aviso amarillo indica cuántas revaloraciones faltan. Pulsar un procedimiento lo abre o lo cierra.</p>
+  <figure class="figura">
+    <img src="img/fotos.png" alt="" />
+    <figcaption>Fotos agrupadas por procedimiento.</figcaption>
+  </figure>
+  <figure class="tabla">
+    <figcaption>Filtros de la pestaña Fotos.</figcaption>
+    <table>
+      <tr><th style="width:32%">Filtro</th><th>Muestra</th></tr>
+      <tr><td>Todos</td><td>Todos los procedimientos con fotos.</td></tr>
+      <tr><td>Falta revaloración</td><td>Procedimientos cuya revaloración ya venció y no tiene fotos.</td></tr>
+      <tr><td>Revaloración próxima</td><td>Procedimientos con revaloración en los próximos días.</td></tr>
+      <tr><td>Completos</td><td>Procedimientos con fotos de antes y de revaloración.</td></tr>
+      <tr><td>Todos los ángulos</td><td>Permite ver solo frente, perfil derecho o perfil izquierdo.</td></tr>
+    </table>
+  </figure>
+  <div class="aviso"><b>Privacidad:</b> las fotos son solo de uso clínico. Cada vez que se abren queda registro en la bitácora.</div>
+
+  <h3>Tomar fotos</h3>
+  <p>Antes de tomar fotos, el paciente debe tener firmada la <b>Autorización de fotografías</b> (ver «Consentimientos»). Sin ella, el sistema no permite la captura.</p>
+  <ol>
+    <li>En la pestaña <b>Fotos</b>, pulsar <span class="boton">Tomar fotos</span>.</li>
+    <li>Tomar las tres fotos en orden: <b>Frente</b>, <b>Perfil derecho</b> y <b>Perfil izquierdo</b>. El óvalo punteado ayuda a centrar el rostro. El botón redondo toma o elige la foto, y <span class="boton">Pantalla completa</span> amplía la cámara.</li>
+    <li>En <b>¿Para qué son estas fotos?</b>, elegir si son del procedimiento o de una revaloración. La revaloración se agrupa sola con el procedimiento anterior.</li>
+    <li>Pulsar <span class="boton">Guardar sesión</span>. Se activa cuando están las tres fotos; se guardan con folio, fecha y hora.</li>
+  </ol>
+  <figure class="figura">
+    <img src="img/tomar-fotos.png" alt="" />
+    <figcaption>Captura de fotografías con los tres ángulos de la sesión.</figcaption>
+  </figure>
+
+  <h3>Comparar antes y después</h3>
+  <ol>
+    <li>Pulsar <span class="boton">Comparar</span> en el Resumen del expediente.</li>
+    <li>Elegir el <b>Ángulo de ambas fotografías</b>.</li>
+    <li>Elegir la sesión de <b>Antes</b> y la de <b>Después</b>. Las dos fotos aparecen lado a lado.</li>
+  </ol>
+  <figure class="figura">
+    <img src="img/comparar-fotos.png" alt="" />
+    <figcaption>Comparación del antes y el después en el mismo ángulo.</figcaption>
+  </figure>
+</section>
+
+<!-- 10 -->
+<section class="capitulo">
+  <h2 id="consentimientos">Consentimientos</h2>
+  <h3>Ver las cartas firmadas</h3>
+  <p>La pestaña <b>Consentimientos</b> lista a la izquierda las cartas firmadas por el paciente. Al elegir una se ve su texto, la fecha, el médico, la respuesta del paciente y su firma. <span class="boton">Descargar PDF</span> genera la carta firmada.</p>
+  <figure class="figura">
+    <img src="img/consentimientos.png" alt="" />
+    <figcaption>Cartas de consentimiento firmadas.</figcaption>
+  </figure>
+
+  <h3>Firmar una carta nueva</h3>
+  <ol>
+    <li>En <b>Carta por firmar</b>, elegir la carta del procedimiento (por ejemplo, aplicación de toxina botulínica).</li>
+    <li>Pulsar <span class="boton">Firmar en tablet</span> y entregar la tablet al paciente.</li>
+    <li>El paciente lee la carta, marca <b>Leí la carta y el médico respondió mis dudas</b>, revisa el lugar y firma con el dedo. Pulsa <span class="boton">Confirmar firma</span>.</li>
+    <li>Si hay testigos, se anotan su nombre y su firma (opcional).</li>
+    <li>El paciente pulsa <span class="boton">Firmar y continuar</span>. Si tiene preguntas, <span class="boton">Tengo dudas</span> le indica que el médico se las resolverá antes de firmar.</li>
+    <li>Al terminar, el médico regresa al sistema con su contraseña.</li>
+  </ol>
+  <figure class="figura">
+    <img src="img/firma-consentimiento.png" alt="" />
+    <figcaption>Carta de consentimiento como la ve el paciente en la tablet.</figcaption>
+  </figure>
+  <div class="aviso importante"><b>Vigencia:</b> las cartas de tratamiento valen un año. Después, el sistema pide firmar una nueva antes del siguiente procedimiento.</div>
+</section>
+
+<!-- 11 -->
+<section class="capitulo">
+  <h2 id="modo-captura">Modo captura en tablet</h2>
+  <p>El modo captura deja la tablet en manos del paciente para que revise su ficha, firme su consentimiento y autorice las fotografías, sin acceso al resto del sistema.</p>
+
+  <h3>Preparar la tablet</h3>
+  <ol>
+    <li>En el expediente, pulsar <span class="boton">Modo captura</span>.</li>
+    <li>En <b>Carta de consentimiento</b>, elegir la carta que firmará, o <b>Sin carta</b> si solo firmará la autorización de fotografías.</li>
+    <li>Dejar marcada la casilla <b>El paciente revisa y completa su ficha</b> si debe llenar o revisar sus datos.</li>
+    <li>Pulsar <span class="boton">Entregar tablet</span> y dársela al paciente.</li>
+  </ol>
+  <figure class="figura">
+    <img src="img/modo-captura.png" alt="" />
+    <figcaption>Opciones antes de entregar la tablet.</figcaption>
+  </figure>
+
+  <h3>Lo que hace el paciente</h3>
+  <p>El paciente ve un saludo con su nombre y pulsa <span class="boton">Comenzar</span>. Luego sigue los pasos en este orden:</p>
+  <figure class="tabla">
+    <figcaption>Pasos del modo captura.</figcaption>
+    <table>
+      <tr><th style="width:8%">#</th><th style="width:30%">Paso</th><th>Qué hace el paciente</th></tr>
+      <tr><td>1</td><td>Datos generales</td><td>Revisa su nombre y completa lo que falta. Se guarda al avanzar.</td></tr>
+      <tr><td>2</td><td>Antecedentes</td><td>Responde sus antecedentes para la historia clínica.</td></tr>
+      <tr><td>3</td><td>Consentimiento</td><td>Lee y firma la carta del procedimiento, si se eligió una.</td></tr>
+      <tr><td>4</td><td>Autorización de fotografías</td><td>Responde si autoriza las fotos de la zona tratada y firma.</td></tr>
+    </table>
+  </figure>
+  <figure class="figura">
+    <img src="img/ficha-paciente.png" alt="" />
+    <figcaption>Primer paso de la ficha: datos generales del paciente.</figcaption>
+  </figure>
+  <figure class="figura">
+    <img src="img/autorizacion-fotos.png" alt="" />
+    <figcaption>Autorización para tomar fotografías.</figcaption>
+  </figure>
+
+  <h3>Regresar al sistema</h3>
+  <p>Al terminar, el médico pulsa <span class="boton">Soy el médico: salir</span>, escribe su contraseña y pulsa <span class="boton">Volver al sistema</span>.</p>
+  <figure class="figura">
+    <img src="img/salir-modo-captura.png" alt="" />
+    <figcaption>Salida del modo captura con la contraseña del médico.</figcaption>
+  </figure>
+  <div class="aviso importante"><b>Importante:</b> mientras el modo captura está activo, el menú del sistema queda bloqueado. Solo el médico que lo activó puede salir, con su propia contraseña.</div>
+</section>
+
+<!-- 12 -->
+<section class="capitulo">
+  <h2 id="citas">Citas</h2>
+  <h3>Consultar la agenda</h3>
+  <p>La sección <b>Citas</b> muestra la agenda. <span class="boton">Día</span> y <span class="boton">Semana</span> cambian la vista; las flechas avanzan o retroceden, <span class="boton">Hoy</span> regresa al día actual y el calendario salta a cualquier fecha.</p>
+  <figure class="figura">
+    <img src="img/agenda-dia.png" alt="" />
+    <figcaption>Agenda en vista de día.</figcaption>
+  </figure>
+  <p>Cada cita muestra la hora, el paciente, sus notas, el tipo, el estado y si ya se envió el recordatorio por correo.</p>
+  <figure class="tabla">
+    <figcaption>Acciones de una cita.</figcaption>
+    <table>
+      <tr><th style="width:30%">Acción</th><th>Qué hace</th></tr>
+      <tr><td><span class="boton">Atendida</span></td><td>Marca que el paciente ya asistió.</td></tr>
+      <tr><td><span class="boton">Reprogramar</span></td><td>Permite cambiar la fecha y la hora de la cita.</td></tr>
+      <tr><td><span class="boton">Cancelar</span></td><td>Cancela la cita, después de confirmar.</td></tr>
+    </table>
+  </figure>
+  <figure class="figura">
+    <img src="img/agenda-semana.png" alt="" />
+    <figcaption>Agenda en vista de semana.</figcaption>
+  </figure>
+
+  <h3>Agendar una cita</h3>
+  <ol>
+    <li>Pulsar <span class="boton">Nueva cita</span> en la Agenda (o <span class="boton">Agendar cita</span> en Inicio).</li>
+    <li>Elegir el <b>Paciente</b>, la <b>Fecha</b> y la <b>Hora</b>.</li>
+    <li>Marcar el <b>Tipo</b>: Consulta o Revaloración. Agregar notas si hace falta.</li>
+    <li>Pulsar <span class="boton">Agendar cita</span>.</li>
+  </ol>
+  <figure class="figura">
+    <img src="img/nueva-cita.png" alt="" />
+    <figcaption>Registro de una nueva cita.</figcaption>
+  </figure>
+  <div class="aviso bien"><b>Recordatorios:</b> si el paciente tiene correo registrado, el sistema le envía un recordatorio 24 horas antes de su cita. Cuando aparece el botón <span class="boton">Enviar recordatorios</span>, los manda en ese momento.</div>
+</section>
+
+<!-- 13 -->
+<section class="capitulo">
+  <h2 id="bitacora">Bitácora</h2>
+  <p>La <b>Bitácora de cambios</b> registra cada vez que alguien consulta, agrega o modifica algo de un expediente: fecha y hora, usuario, paciente, acción y registro afectado.</p>
+  <ol>
+    <li>Abrir <b>Bitácora</b> en el menú.</li>
+    <li>Filtrar por <b>Paciente</b>, por <b>Fecha</b> o por ambos.</li>
+  </ol>
+  <figure class="figura">
+    <img src="img/bitacora.png" alt="" />
+    <figcaption>Bitácora de cambios.</figcaption>
+  </figure>
+  <div class="aviso"><b>Nota:</b> nadie puede editar ni borrar la bitácora, ni siquiera el administrador.</div>
+</section>
+
+<!-- 14 -->
+<section class="capitulo">
+  <h2 id="mi-cuenta">Mi cuenta</h2>
+  <p>Pulsar tu nombre, abajo a la izquierda del menú, para abrir <b>Mi cuenta</b>.</p>
+  <h3>Datos de la cuenta</h3>
+  <p>Cambiar el <b>Nombre completo</b>, el <b>Correo electrónico</b> (con el que se inicia sesión), la <b>Cédula profesional</b> o la <b>Especialidad</b>, y pulsar <span class="boton">Guardar cambios</span>. El nombre y la cédula aparecen en las notas, los consentimientos y la historia clínica.</p>
+  <h3>Cambiar la contraseña</h3>
+  <ol>
+    <li>Escribir la <b>Contraseña actual</b>.</li>
+    <li>Escribir la <b>Nueva contraseña</b> (mínimo 8 caracteres) y repetirla en <b>Confirmar nueva contraseña</b>.</li>
+    <li>Pulsar <span class="boton">Actualizar contraseña</span>.</li>
+  </ol>
+  <figure class="figura">
+    <img src="img/mi-cuenta.png" alt="" />
+    <figcaption>Datos de la cuenta y cambio de contraseña.</figcaption>
+  </figure>
+  <div class="aviso"><b>Consejo:</b> si recibiste una contraseña temporal, cámbiala aquí la primera vez que entres.</div>
+</section>
+
+<!-- 15 -->
+<section class="capitulo">
+  <h2 id="usuarios">Administración de usuarios</h2>
+  <p>Esta sección es solo para el administrador. Al entrar con su cuenta ve <b>Bitácora</b> y <b>Usuarios</b>. En <b>Usuarios del sistema</b> aparecen todas las cuentas con su correo, especialidad y cédula.</p>
+  <figure class="figura">
+    <img src="img/usuarios.png" alt="" />
+    <figcaption>Usuarios del sistema.</figcaption>
+  </figure>
+
+  <h3>Crear una cuenta</h3>
+  <ol>
+    <li>Pulsar <span class="boton">Nueva cuenta</span>.</li>
+    <li>Llenar <b>Nombre completo</b>, <b>Correo electrónico</b>, <b>Cédula profesional</b> y <b>Especialidad</b>. Sin cédula, la cuenta no entra al expediente clínico.</li>
+    <li>Elegir el <b>Rol</b>: Médico o Administrador.</li>
+    <li>El sistema propone una <b>Contraseña temporal</b>; <span class="boton">Otra</span> genera una distinta.</li>
+    <li>Pulsar <span class="boton">Crear cuenta</span> y entregar la contraseña temporal a la persona.</li>
+  </ol>
+  <figure class="figura">
+    <img src="img/nueva-cuenta.png" alt="" />
+    <figcaption>Formulario para crear una cuenta.</figcaption>
+  </figure>
+
+  <h3>Administrar las cuentas</h3>
+  <figure class="tabla">
+    <figcaption>Acciones sobre una cuenta.</figcaption>
+    <table>
+      <tr><th style="width:30%">Acción</th><th>Qué hace</th></tr>
+      <tr><td><span class="boton">Editar</span></td><td>Cambia nombre, correo, cédula, especialidad o rol.</td></tr>
+      <tr><td><span class="boton">Contraseña temporal</span></td><td>Genera una contraseña nueva cuando alguien olvidó la suya. Se muestra una sola vez.</td></tr>
+      <tr><td><span class="boton">Desactivar</span></td><td>Impide que la cuenta inicie sesión. Sus notas y registros se conservan.</td></tr>
+    </table>
+  </figure>
+  <div class="aviso importante"><b>Importante:</b> la contraseña temporal no se vuelve a mostrar. Anótala y entrégala antes de pulsar <span class="boton">Listo, ya la anoté</span>.</div>
+</section>
+
+<!-- 16 -->
+<section class="capitulo">
+  <h2 id="problemas">Solución de problemas frecuentes</h2>
+  <figure class="tabla">
+    <figcaption>Problemas frecuentes y cómo resolverlos.</figcaption>
+    <table>
+      <tr><th style="width:36%">Situación</th><th>Qué hacer</th></tr>
+      <tr><td>La cuenta está bloqueada</td><td>Esperar 15 minutos después de 5 contraseñas incorrectas, o pedir al administrador una contraseña temporal.</td></tr>
+      <tr><td>Olvidé mi contraseña</td><td>El administrador genera una contraseña temporal en <b>Usuarios</b>.</td></tr>
+      <tr><td>El sistema me regresó al inicio de sesión</td><td>La sesión dura 8 horas. Volver a iniciar sesión.</td></tr>
+      <tr><td>La primera carga del día tarda cerca de un minuto</td><td>El servidor estaba en reposo. Esperar y, si hace falta, recargar la página.</td></tr>
+      <tr><td>No puedo tomar fotos</td><td>Falta que el paciente firme la Autorización de fotografías.</td></tr>
+      <tr><td>La cámara no aparece</td><td>Permitir el acceso a la cámara en el navegador, o tomar la foto con el botón redondo para elegirla del equipo.</td></tr>
+      <tr><td>Me equivoqué en una nota de consulta</td><td>Las notas no se editan. Registrar una nota de corrección.</td></tr>
+      <tr><td>No puedo salir del modo captura</td><td>Solo sale el médico que lo activó, con su contraseña.</td></tr>
+      <tr><td>El procedimiento pide un consentimiento nuevo</td><td>La carta anterior venció (vale un año). Firmar una carta nueva.</td></tr>
+      <tr><td>Un administrador no ve Pacientes</td><td>Su cuenta no tiene cédula profesional. Agregarla en <b>Editar</b>.</td></tr>
+    </table>
+  </figure>
+</section>
+
+</main>
+
+<script>
+  // Numeración de capítulos, secciones, figuras y tablas, e índice. Las páginas del índice las pone generar_pdf.py.
+  (function () {
+    const indice = document.getElementById('indice')
+    let c = 0, s = 0, fig = 0, tab = 0
+    document.querySelectorAll('.capitulo h2, .capitulo h3, .capitulo figure').forEach((el) => {
+      if (el.tagName === 'H2') {
+        c++; s = 0; fig = 0; tab = 0
+        el.id = el.id || 'cap-' + c
+        el.innerHTML = `<span class="n">${c}.</span>${el.innerHTML}`
+        el.dataset.numero = `${c}.`
+      } else if (el.tagName === 'H3') {
+        s++
+        el.id = `sec-${c}-${s}`
+        el.innerHTML = `<span class="n">${c}.${s}</span>${el.innerHTML}`
+        el.dataset.numero = `${c}.${s}`
+      } else {
+        const cap = el.querySelector('figcaption')
+        if (!cap) return
+        const tipo = el.classList.contains('tabla') ? 'Tabla' : 'Figura'
+        const n = tipo === 'Tabla' ? ++tab : ++fig
+        cap.textContent = `${tipo} ${c}.${n}. ${cap.textContent}`
+        return
+      }
+      const li = document.createElement('li')
+      li.className = el.tagName === 'H2' ? 'nivel-2' : 'nivel-3'
+      const texto = el.textContent.replace(/^(\d+\.\d*)/, '$1 ')
+      li.innerHTML = `<a href="#${el.id}"><span>${texto}</span><span class="relleno"></span><span class="num" data-para="${el.id}"></span></a>`
+      indice.appendChild(li)
+    })
+    window.__encabezados = [...document.querySelectorAll('.capitulo h2, .capitulo h3')].map((h) => ({
+      id: h.id, numero: h.dataset.numero, texto: h.textContent.slice(h.dataset.numero.length).trim(),
+    }))
+    window.__ponerPaginas = (paginas) => {
+      for (const [id, p] of Object.entries(paginas)) {
+        const span = document.querySelector(`[data-para="${id}"]`)
+        if (span) span.textContent = p
+      }
+    }
+  })()
+</script>
+</body>
+</html>

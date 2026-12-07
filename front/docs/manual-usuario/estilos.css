@@ -1,0 +1,185 @@
+/* Manual de usuario de SKINMED: mismos colores y tipografías que la aplicación (front/src/styles/tokens.css). */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap');
+
+:root {
+  --gris-900: #1f2529;
+  --gris-700: #3b444b;
+  --gris-500: #6b757c;
+  --gris-300: #b9c0c5;
+  --gris-100: #edeff1;
+  --gris-50: #f6f7f8;
+  --azul-700: #1b4c7f;
+  --azul-600: #24609f;
+  --azul-100: #d9e7f6;
+  --azul-50: #eef4fb;
+  --rosa-700: #a8406a;
+  --rosa-500: #d9668a;
+  --rosa-100: #f8dce5;
+  --rosa-50: #fcf0f4;
+  --exito: #23704f;
+  --exito-fondo: #e3f3eb;
+  --aviso: #8a5a0b;
+  --aviso-fondo: #fbf0db;
+  --fuente-titulo: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --fuente-texto: 'Inter', system-ui, sans-serif;
+  --fuente-dato: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+/* ---------- Página impresa ---------- */
+@page {
+  size: letter;
+  margin: 22mm 20mm 20mm 20mm;
+  @top-left {
+    content: 'SKINMED';
+    font: 700 8.5pt var(--fuente-titulo);
+    letter-spacing: 0.12em;
+    color: var(--rosa-700);
+    vertical-align: bottom;
+    padding-bottom: 4mm;
+  }
+  @top-right {
+    content: 'Manual de usuario';
+    font: 400 8.5pt var(--fuente-texto);
+    color: var(--gris-500);
+    vertical-align: bottom;
+    padding-bottom: 4mm;
+  }
+  @bottom-left {
+    content: 'ISOFT 01';
+    font: 400 8.5pt var(--fuente-texto);
+    color: var(--gris-500);
+  }
+  @bottom-right {
+    content: counter(page);
+    font: 600 9pt var(--fuente-texto);
+    color: var(--gris-700);
+  }
+}
+@page portada {
+  margin: 0;
+  @top-left { content: none; }
+  @top-right { content: none; }
+  @bottom-left { content: none; }
+  @bottom-right { content: none; }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  margin: 0;
+  font: 400 10.5pt/1.55 var(--fuente-texto);
+  color: var(--gris-900);
+  background: var(--blanco, #fff);
+}
+
+/* En pantalla se ve como hojas sobre el fondo gris de la aplicación. */
+@media screen {
+  body { background: var(--gris-50); padding: 24px 0; }
+  .hoja, .contenido { width: 215.9mm; margin: 0 auto 24px; background: #fff; box-shadow: 0 1px 3px rgb(31 37 41 / 0.12); }
+  .contenido { padding: 22mm 20mm; }
+  .hoja.portada { height: 279.4mm; }
+}
+
+/* ---------- Portada ---------- */
+.portada {
+  page: portada;
+  position: relative;
+  height: 279.4mm;
+  overflow: hidden;
+  background: linear-gradient(160deg, var(--rosa-50) 0%, #fff 45%, var(--azul-50) 100%);
+  break-after: page;
+}
+.portada__franja {
+  position: absolute; inset: 0 auto 0 0; width: 9mm;
+  background: linear-gradient(180deg, var(--rosa-500), var(--azul-600));
+}
+.portada__emblema {
+  position: absolute; right: -38mm; bottom: 38mm; width: 150mm; opacity: 0.07;
+}
+.portada__cuerpo { position: absolute; left: 30mm; right: 24mm; top: 34mm; }
+.portada__logo { width: 92mm; display: block; }
+.portada__eyebrow {
+  margin: 34mm 0 0; font: 600 9pt var(--fuente-texto); letter-spacing: 0.22em; text-transform: uppercase; color: var(--azul-600);
+}
+.portada__titulo {
+  margin: 4mm 0 0; font: 700 40pt/1.08 var(--fuente-titulo); color: var(--gris-900); letter-spacing: -0.01em;
+}
+.portada__sub { margin: 6mm 0 0; max-width: 125mm; font: 400 13pt/1.45 var(--fuente-texto); color: var(--gris-700); }
+.portada__chips { display: flex; gap: 3mm; margin-top: 10mm; flex-wrap: wrap; }
+.chip {
+  display: inline-block; padding: 1.4mm 3.4mm; border-radius: 999px; font: 600 8.5pt var(--fuente-texto);
+  background: #fff; border: 1px solid var(--gris-100); color: var(--gris-700);
+}
+.portada__datos {
+  position: absolute; left: 30mm; right: 24mm; bottom: 26mm;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm;
+  padding: 7mm 8mm; background: #fff; border: 1px solid var(--gris-100); border-radius: 14px;
+  box-shadow: 0 1px 3px rgb(31 37 41 / 0.08);
+}
+.dato__etiqueta { font: 600 7.5pt var(--fuente-texto); letter-spacing: 0.16em; text-transform: uppercase; color: var(--rosa-700); }
+.dato__valor { margin-top: 1.5mm; font: 600 11pt var(--fuente-titulo); color: var(--gris-900); }
+
+/* ---------- Índice ---------- */
+.indice { break-after: page; }
+.indice ol { list-style: none; margin: 0; padding: 0; }
+.indice li { margin: 0; }
+.indice a { display: flex; align-items: baseline; gap: 2mm; color: inherit; text-decoration: none; }
+.indice .relleno { flex: 1; border-bottom: 1.5px dotted var(--gris-300); transform: translateY(-1mm); }
+.indice .num { min-width: 7mm; text-align: right; font-variant-numeric: tabular-nums; color: var(--gris-700); }
+.indice .nivel-2 > a { margin-top: 3mm; font-weight: 600; font-size: 11pt; }
+.indice .nivel-3 > a { padding-left: 7mm; font-size: 10pt; color: var(--gris-700); }
+
+/* ---------- Encabezados ---------- */
+h1, h2, h3 { font-family: var(--fuente-titulo); color: var(--gris-900); break-after: avoid; }
+h1.titulo-seccion {
+  margin: 0 0 6mm; font-size: 22pt; font-weight: 700; padding-bottom: 3mm; border-bottom: 2px solid var(--rosa-500);
+}
+h2 {
+  margin: 9mm 0 3mm; font-size: 17pt; font-weight: 700; padding-bottom: 2mm; border-bottom: 2px solid var(--rosa-100);
+}
+h2 .n { color: var(--rosa-700); margin-right: 2mm; }
+h3 { margin: 6mm 0 2mm; font-size: 12.5pt; font-weight: 600; color: var(--azul-700); }
+h3 .n { color: var(--azul-600); margin-right: 1.5mm; }
+.capitulo { break-before: auto; }
+
+p { margin: 0 0 3mm; }
+ol, ul { margin: 0 0 3.5mm; padding-left: 6.5mm; }
+li { margin-bottom: 1.4mm; }
+li::marker { color: var(--azul-600); font-weight: 600; }
+b, strong { font-weight: 600; color: var(--gris-900); }
+code, .mono { font-family: var(--fuente-dato); font-size: 9pt; background: var(--gris-50); border: 1px solid var(--gris-100); border-radius: 4px; padding: 0 1mm; }
+.boton {
+  display: inline-block; font-weight: 600; font-size: 9.5pt; line-height: 1.3; color: var(--azul-700);
+  background: var(--azul-50); border: 1px solid var(--azul-100); border-radius: 6px; padding: 0 1.6mm;
+}
+
+/* ---------- Tablas ---------- */
+.tabla { margin: 4mm 0 5mm; break-inside: avoid; }
+.tabla figcaption, .figura figcaption { font-size: 9pt; color: var(--gris-500); text-align: center; }
+.tabla figcaption { margin-bottom: 2mm; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 9.5pt; border: 1px solid var(--gris-100); border-radius: 10px; overflow: hidden; }
+th { background: var(--azul-600); color: #fff; text-align: left; font-weight: 600; padding: 2.2mm 3mm; }
+td { padding: 2.2mm 3mm; border-top: 1px solid var(--gris-100); vertical-align: top; }
+tr:nth-child(even) td { background: var(--gris-50); }
+td.si { color: var(--exito); font-weight: 600; }
+td.no { color: var(--gris-500); }
+
+/* ---------- Figuras ---------- */
+.figura { margin: 4mm 0 5mm; break-inside: avoid; }
+.figura img {
+  display: block; width: 88%; margin: 0 auto; border: 1px solid var(--gris-100); border-radius: 10px;
+  box-shadow: 0 1px 3px rgb(31 37 41 / 0.10);
+}
+.figura figcaption { margin-top: 2.5mm; }
+.figura.angosta img { width: 70%; }
+
+/* ---------- Avisos (como los Callout de la aplicación) ---------- */
+.aviso {
+  margin: 4mm 0; padding: 3mm 4mm; border-left: 4px solid var(--azul-600); background: var(--azul-50);
+  border-radius: 0 10px 10px 0; font-size: 10pt; break-inside: avoid;
+}
+.aviso b:first-child { color: var(--azul-700); }
+.aviso.importante { border-color: var(--aviso); background: var(--aviso-fondo); }
+.aviso.importante b:first-child { color: var(--aviso); }
+.aviso.bien { border-color: var(--exito); background: var(--exito-fondo); }
+.aviso.bien b:first-child { color: var(--exito); }
