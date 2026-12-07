@@ -88,6 +88,7 @@ export function NuevaConsultaPage() {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [intentado, setIntentado] = useState(false)
+  const formulario = useRef<HTMLFormElement>(null)
 
   // Mientras exista un borrador (se creó al ir a firmar o se recuperó), se mantiene al día con cada cambio
   // para que al salir y volver otra vez no reaparezca una versión anterior.
@@ -121,7 +122,6 @@ export function NuevaConsultaPage() {
   const signosInvalidos = SIGNOS_NUM.filter((s) => errorSigno(s) !== null)
   const valido =
     motivo.trim() !== '' && texto.trim() !== '' && !procsIncompletos && sinConsentimiento.length === 0 && signosInvalidos.length === 0
-  const formulario = useRef<HTMLFormElement>(null)
 
   /** Qué le falta a la nota, en palabras del médico (el botón está abajo y los campos pueden quedar fuera de la pantalla). */
   function faltantes(): string {
