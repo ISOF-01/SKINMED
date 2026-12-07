@@ -101,6 +101,20 @@ El correo solo lleva fecha, hora, tipo de cita y médico (nunca notas ni datos c
 ```
 Pon también `RECORDATORIOS_AUTOMATICOS=0` para que no intente correr el reloj.
 
+### En Render con el plan gratuito
+El plan gratuito de Render **apaga el backend tras 15 minutos sin visitas** y lo vuelve a prender con la siguiente petición (tarda de 30 s a 1 min). Mientras está apagado, el reloj de los recordatorios no corre. Para que salgan igual, sin pagar:
+
+1. En Render → el servicio del backend → **Environment**, agrega `CRON_SECRET` con una clave larga al azar (por ejemplo, la salida de `python -c "import secrets; print(secrets.token_urlsafe(32))"`). Deja `RECORDATORIOS_AUTOMATICOS` sin definir (o en `1`).
+2. En https://cron-job.org (gratis) crea un cronjob:
+   - **URL:** `https://<tu-backend>.onrender.com/api/citas/recordatorios/cron`
+   - **Horario:** cada hora.
+   - **Avanzado → Encabezados:** `Authorization` = `Bearer <tu CRON_SECRET>`.
+3. Prueba con **Ejecutar ahora**: debe responder `{"enviados": …, "sin_correo": …, "fallidos": …}`.
+
+Cada hora el cron despierta al backend y envía los pendientes. Si el backend estaba apagado, cron-job.org puede marcar *timeout* (espera solo 30 s), pero no importa: al despertar, el propio backend revisa y envía los recordatorios en su primer minuto. Dos envíos simultáneos no duplican correos (cada cita se bloquea mientras se envía).
+
+No pongas el cron más seguido para mantener el backend siempre despierto: Render lo considera abuso del plan gratuito. Si los médicos notan la espera del primer acceso del día, el plan Starter de Render quita el apagado.
+
 ## Pruebas
 ```bash
 python -m pytest tests          # con uv: uv run pytest tests. Necesita PostgreSQL con conexión directa (sin pooler)

@@ -4,11 +4,12 @@ import { expedienteApi, mensajeDeError } from '@/features/expediente/api'
 import { useAsync } from '@/lib/useAsync'
 import { backend } from '@/lib/backend'
 import { descargarArchivo } from '@/lib/descargar'
-import { FileDown, Loader2 } from 'lucide-react'
+import { FileDown, History, Loader2 } from 'lucide-react'
 import { Breadcrumb } from '@/features/expediente/componentes/Breadcrumb'
 import { ErrorCarga, EsqueletoExpediente, SkeletonFormulario, SkeletonTarjeta } from '@/features/expediente/componentes/Estados'
 import { PacienteHeader } from '@/features/expediente/componentes/PacienteHeader'
 import { ExpedienteTabs } from '@/features/expediente/componentes/ExpedienteTabs'
+import { CambiosHistoria } from '@/features/expediente/componentes/CambiosHistoria'
 import {
   faltanDetalles,
   ginecoDe,
@@ -166,6 +167,7 @@ export function HistoriaClinicaPage() {
   const [intentado, setIntentado] = useState(false)
   const [descargando, setDescargando] = useState(false)
   const [errorPdf, setErrorPdf] = useState<string | null>(null)
+  const [verCambios, setVerCambios] = useState(false)
 
   // El formulario se llena una sola vez por carga; lo que escribe el médico no se sobrescribe.
   const cargada = datos.status === 'ok' ? datos.data : null
@@ -296,13 +298,18 @@ export function HistoriaClinicaPage() {
       {guardada ? (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Callout tipo="info" className="min-w-0 flex-1 basis-72" titulo={`Elaborada el ${formatFecha(guardada.fecha)} por ${guardada.medico.nombre}`}>
-            Cada cambio queda en la bitácora.
+            Cada cambio queda en la bitácora, y se guarda lo que decía antes.
           </Callout>
           <div className="flex flex-col items-end gap-1">
-            <Button type="button" variant="outline" onClick={descargarPdf} disabled={descargando}>
-              {descargando ? <Loader2 className="animate-spin" aria-hidden /> : <FileDown aria-hidden />}
-              {descargando ? 'Preparando PDF…' : 'Descargar PDF'}
-            </Button>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setVerCambios((v) => !v)} aria-expanded={verCambios}>
+                <History aria-hidden /> {verCambios ? 'Ocultar cambios' : 'Cambios anteriores'}
+              </Button>
+              <Button type="button" variant="outline" onClick={descargarPdf} disabled={descargando}>
+                {descargando ? <Loader2 className="animate-spin" aria-hidden /> : <FileDown aria-hidden />}
+                {descargando ? 'Preparando PDF…' : 'Descargar PDF'}
+              </Button>
+            </div>
             {(errorPdf || cambiosSinGuardar) && (
               <p className={errorPdf ? 'text-xs text-error' : 'text-xs text-gris-500'}>
                 {errorPdf ?? 'Guarda primero: el PDF lleva lo guardado.'}
@@ -315,6 +322,8 @@ export function HistoriaClinicaPage() {
           Llénala y guárdala para crearla.
         </Callout>
       )}
+
+      {guardada && verCambios && <CambiosHistoria pacienteId={id} actual={guardada} />}
 
       <form onSubmit={guardar} noValidate className="mt-4">
         {/* Las dos tablas del papel van a todo el ancho: no caben en media columna. */}

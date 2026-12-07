@@ -1016,6 +1016,8 @@ export interface components {
             id: number;
             /** Usuario Id */
             usuario_id: number;
+            /** Usuario Nombre */
+            usuario_nombre: string;
         };
         /** LoginIn */
         LoginIn: {

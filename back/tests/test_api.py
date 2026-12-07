@@ -823,7 +823,7 @@ def test_versiones_de_la_historia_clinica(client, auth):
     versiones = client.get("/pacientes/1/historia-clinica/versiones", headers=auth).json()
     assert len(versiones) == 2 and versiones[0]["campos"] == ["diagnostico"]
     assert versiones[0]["datos"]["diagnostico"] == antes["diagnostico"]  # se conserva lo que decía
-    assert versiones[0]["usuario_id"] == 1
+    assert versiones[0]["usuario_id"] == 1 and versiones[0]["usuario_nombre"].startswith("Dr. Zaulo")
     # Guardar sin cambiar nada no crea versión
     client.patch("/pacientes/1/historia-clinica", headers=auth, json={"diagnostico": "Arrugas dinámicas severas"})
     assert len(client.get("/pacientes/1/historia-clinica/versiones", headers=auth).json()) == 2

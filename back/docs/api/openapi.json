@@ -1659,12 +1659,17 @@
           "usuario_id": {
             "title": "Usuario Id",
             "type": "integer"
+          },
+          "usuario_nombre": {
+            "title": "Usuario Nombre",
+            "type": "string"
           }
         },
         "required": [
           "id",
           "historia_id",
           "usuario_id",
+          "usuario_nombre",
           "fecha",
           "campos",
           "datos"

@@ -90,11 +90,15 @@ def editar_historia(paciente_id: int, datos: HistoriaIn, db: Session = Depends(g
             summary="Versiones anteriores de la historia clínica (cómo estaba antes de cada cambio), la más reciente primero")
 def versiones_historia(paciente_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(medico_actual)):
     obtener_paciente(db, paciente_id)
-    versiones = db.scalars(select(HistoriaClinicaVersion).where(HistoriaClinicaVersion.paciente_id == paciente_id)
-                           .order_by(HistoriaClinicaVersion.fecha.desc(), HistoriaClinicaVersion.id.desc())).all()
+    filas = db.execute(
+        select(HistoriaClinicaVersion, Usuario.nombre).join(Usuario, Usuario.id == HistoriaClinicaVersion.usuario_id)
+        .where(HistoriaClinicaVersion.paciente_id == paciente_id)
+        .order_by(HistoriaClinicaVersion.fecha.desc(), HistoriaClinicaVersion.id.desc())
+    ).all()
     registrar(db, usuario, "consulta", "historias_clinicas_versiones", None, paciente_id)
     db.commit()
-    return versiones
+    return [HistoriaVersionOut(id=v.id, historia_id=v.historia_id, usuario_id=v.usuario_id, usuario_nombre=nombre,
+                               fecha=v.fecha, campos=v.campos, datos=v.datos) for v, nombre in filas]
 
 
 # ---------- Notas de evolución ----------

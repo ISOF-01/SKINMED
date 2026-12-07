@@ -563,6 +563,7 @@ class HistoriaVersionOut(Salida):
     id: int
     historia_id: int
     usuario_id: int
+    usuario_nombre: str
     fecha: datetime
     campos: list[str]
     datos: dict[str, Any]
