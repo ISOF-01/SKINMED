@@ -379,7 +379,7 @@ export function SeccionPatologicos({
           onPresente={(presente) => onAlergias({ ...alergias, presente })}
           onDetalle={(detalle) => onAlergias({ ...alergias, detalle })}
           ejemplo="Ej. penicilina, látex"
-          ayuda="Se muestra en el encabezado del expediente."
+          ayuda={tamano === 'grande' ? undefined : 'Se muestra en el encabezado del expediente.'}
           tamano={tamano}
           invalido={marcarFaltantes && !!alergias.presente && !alergias.detalle.trim()}
         />

@@ -42,10 +42,17 @@ export const ENCABEZADO_CARTA = {
  * en blanco llenos y dos erratas corregidas y aprobadas: "estás" → "éstas" y "He tenido hacer" →
  * "He tenido oportunidad de hacer". No cambiar sin la aprobación del Dr. Alcaraz.
  */
+/** El espacio "al C. ____" de la carta en papel: si el nombre ya trae su título, no se repite ("al C. Dr."). */
+function alMedico(nombre: string): string {
+  if (/^dra\.?\s/i.test(nombre)) return `a la ${nombre}`
+  if (/^dr\.?\s/i.test(nombre)) return `al ${nombre}`
+  return `al C. ${nombre}`
+}
+
 export function parrafosDeCarta(d: DatosCarta): string[] {
   return [
     'La Ley General de Salud en su reglamento en materia de prestación de servicios de atención médica, en los artículos 80 y 81, requiere que el médico solicite a su paciente consentimiento por escrito de la cirugía y/o procedimiento al que será sometido.',
-    `Yo ${d.paciente}, por mi derecho autorizo al C. ${d.medico} a realizar el (los) tratamientos: ${d.tratamiento}.`,
+    `Yo ${d.paciente}, por mi derecho autorizo ${alMedico(d.medico)} a realizar el (los) tratamientos: ${d.tratamiento}.`,
     'El o los tratamientos me han sido completamente explicados, así como los alcances diagnósticos y pronósticos terapéuticos. Estoy enterado (a) de los métodos alternativos, sus ventajas y desventajas de cada uno de ellos. He sido además advertido, que aunque se esperan resultados fruto de la preparación profesional del médico, la posibilidad y naturaleza de las probables complicaciones no pueden ser anticipadas y por lo tanto no puede haber una garantía de que éstas no se presentarán, ya que todos los organismos reaccionan de manera diferente.',
     'He tenido oportunidad de hacer preguntas referentes al tratamiento que me han de practicar y estas me han sido contestadas a mi entera satisfacción, por lo que no me queda duda al respecto, se ha valorado el riesgo-beneficio del tratamiento y deseo someterme a ellos de forma voluntaria.',
     'También estoy enterado de los riesgos inherentes a todo procedimiento de este tipo de tratamiento(s) que aunque poco frecuente puede presentarse como: edema, infecciones, reacciones alérgicas, cicatrices, granuloma, manchas, entre otras. Por lo anterior libero de toda responsabilidad que se presente por causa de la naturaleza del tratamiento, certifico que he leído y entendido muy claramente la explicación sobre el tratamiento y la responsabilidad que yo tengo para el éxito de este y las precauciones que debo tener, mi firma certifica mi aprobación para realizarlo.',
@@ -57,10 +64,10 @@ export const AUTORIZACION_FOTOS = {
   titulo: 'Autorización de fotografías',
   encabezado: 'Autorización para tomar fotografías',
   proposito:
-    'Las fotos son solo para su expediente clínico y para ver cómo avanza su tratamiento. No se publican ni se usan para publicidad.',
+    'Las fotos son solo para tu expediente clínico y para ver cómo avanza tu tratamiento. No se publican ni se usan para publicidad.',
   zonas: ['Frente', 'Perfil derecho', 'Perfil izquierdo'],
-  retiro: 'Puede retirar esta autorización cuando quiera; solo dígaselo al médico.',
-  pregunta: '¿Autoriza que se tomen fotografías de la zona tratada?',
+  retiro: 'Puedes retirar esta autorización cuando quieras; solo díselo al médico.',
+  pregunta: '¿Autorizas que se tomen fotografías de la zona tratada?',
 }
 
 /** Texto completo que se guarda en el backend (ConsentimientoIn.texto_carta), igual al que leyó el paciente. */
