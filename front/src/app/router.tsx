@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import { Layout } from './Layout'
+import { ErrorDePantalla, NoEncontradaPage } from './PaginasDeError'
 import { LoginPage, RequiereSesion } from '@/features/acceso/AccesoPages'
 import { PanelPage } from '@/features/inicio/PanelPage'
 import { ListaPacientesPage } from '@/features/pacientes/PacientesPages'
@@ -24,15 +25,16 @@ import { PerfilPage } from '@/features/perfil/PerfilPage'
 import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
 
 export const router = createBrowserRouter([
-  { path: '/login', element: <LoginPage /> },
+  { path: '/login', element: <LoginPage />, errorElement: <ErrorDePantalla /> },
   // Modo captura: pantalla completa, sin menú del sistema. /captura/nuevo = el paciente nuevo llena su ficha.
-  { path: '/captura/nuevo', element: <RequiereSesion><NuevoPacienteCapturaPage /></RequiereSesion> },
-  { path: '/captura/:pacienteId', element: <RequiereSesion><ModoCapturaPage /></RequiereSesion> },
-  { path: '/captura/:pacienteId/consentimiento', element: <RequiereSesion><ConsentimientoFirmaPage /></RequiereSesion> },
-  { path: '/captura/:pacienteId/autorizacion-fotos', element: <RequiereSesion><AutorizacionFotosPage /></RequiereSesion> },
+  { path: '/captura/nuevo', element: <RequiereSesion><NuevoPacienteCapturaPage /></RequiereSesion>, errorElement: <ErrorDePantalla /> },
+  { path: '/captura/:pacienteId', element: <RequiereSesion><ModoCapturaPage /></RequiereSesion>, errorElement: <ErrorDePantalla /> },
+  { path: '/captura/:pacienteId/consentimiento', element: <RequiereSesion><ConsentimientoFirmaPage /></RequiereSesion>, errorElement: <ErrorDePantalla /> },
+  { path: '/captura/:pacienteId/autorizacion-fotos', element: <RequiereSesion><AutorizacionFotosPage /></RequiereSesion>, errorElement: <ErrorDePantalla /> },
   {
     path: '/',
     element: <RequiereSesion><Layout /></RequiereSesion>,
+    errorElement: <ErrorDePantalla />,
     children: [
       { index: true, element: <PanelPage /> },
       { path: 'pacientes', element: <ListaPacientesPage /> },
@@ -51,6 +53,7 @@ export const router = createBrowserRouter([
       { path: 'bitacora', element: <BitacoraPage /> },
       { path: 'perfil', element: <PerfilPage /> },
       { path: 'usuarios', element: <UsuariosPage /> },
+      { path: '*', element: <NoEncontradaPage /> },
     ],
   },
 ])
