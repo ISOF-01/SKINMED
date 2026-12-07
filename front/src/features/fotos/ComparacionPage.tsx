@@ -63,7 +63,8 @@ export function ComparacionPage() {
         siguiente.set(campo, valor)
         return siguiente
       },
-      { replace: true },
+      // Cambiar de ángulo o de sesión no sube la pantalla: se están viendo las fotos.
+      { replace: true, preventScrollReset: true },
     )
   }
 
