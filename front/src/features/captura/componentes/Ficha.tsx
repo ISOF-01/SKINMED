@@ -33,6 +33,7 @@ import { ENTIDADES, ESCOLARIDADES, GRUPOS_SANGUINEOS, type GrupoSanguineo } from
 import { PanelFirma } from '@/features/consentimientos/componentes/PanelFirma'
 import type { Firma } from '@/features/consentimientos/tipos'
 import { fechaLocal, formatFecha } from '@/lib/utils'
+import { ACEPTACION_AVISO, avisoEnTexto, seccionesDelAviso, TITULO_AVISO, VERSION_AVISO } from '../avisoPrivacidad'
 import { MarcoCaptura } from './MarcoCaptura'
 
 type Sexo = NonNullable<Paciente['sexo']>
@@ -184,6 +185,8 @@ const textoDeclaracion = (p: Paciente) =>
   [
     'Declaración de veracidad · Ficha del paciente',
     `Yo, ${nombreCompleto(p)} (${p.folio}), declaro que la información de mi ficha (datos generales y antecedentes) es verdadera.`,
+    ACEPTACION_AVISO,
+    avisoEnTexto(),
   ].join('\n')
 
 /**
@@ -191,7 +194,8 @@ const textoDeclaracion = (p: Paciente) =>
  * 1. Datos generales (backend.captura.guardarFicha). Con un paciente nuevo (`paciente = null`), este paso
  *    lo da de alta (backend.pacientes.crear), abre su sesión de captura y avisa con `onCreado`.
  * 2. Antecedentes Sí/No (backend.captura.guardarAntecedentes, en su historia clínica; las alergias van al paciente).
- * 3. Revisa y firma: la firma se guarda como consentimiento tipo 'ficha' (declaración de veracidad).
+ * 3. Revisa y firma: la firma se guarda como consentimiento tipo 'ficha' (declaración de veracidad y
+ *    aceptación del aviso de privacidad, con el texto completo del aviso que leyó).
  * Cada "Siguiente" guarda lo que cambió.
  */
 export function Ficha({
@@ -225,6 +229,7 @@ export function Ficha({
   const [guardados, setGuardados] = useState<string>('')
   const [paso, setPaso] = useState(0)
   const [declara, setDeclara] = useState(false)
+  const [aceptaAviso, setAceptaAviso] = useState(false)
   const [firma, setFirma] = useState<Firma>({ estado: 'vacia' })
   const [intentado, setIntentado] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -312,6 +317,7 @@ export function Ficha({
     if (!paciente) return
     if (firma.estado !== 'confirmada') return setError('Firma en el recuadro y toca "Confirmar firma".')
     if (!declara) return setError('Marca la casilla para confirmar que la información es verdadera.')
+    if (!aceptaAviso) return setError('Lee el aviso de privacidad y marca la casilla para aceptarlo.')
     setGuardando(true)
     try {
       await backend.consentimientos.crear(paciente.id, {
@@ -331,7 +337,7 @@ export function Ficha({
   const subtitulo = [
     inicial ? 'Revisa tu nombre y completa lo que falta. Los campos con * son obligatorios.' : 'Escribe tus datos. Los campos con * son obligatorios.',
     'Contesta Sí o No. Si contestas Sí, agrega un detalle.',
-    'Si algo está mal, toca Editar. Al firmar, la ficha se envía a tu expediente.',
+    'Si algo está mal, toca Editar. Lee el aviso de privacidad. Al firmar, la ficha se envía a tu expediente.',
   ][paso]
 
   const familiares =
@@ -554,6 +560,32 @@ export function Ficha({
               Declaro que la información es verdadera
             </label>
             <p className="mt-1 text-sm text-gris-500">Después de firmar, falta leer y firmar {siguienteFirma}.</p>
+          </section>
+          <section className="landscape:col-span-2">
+            <h2 className="font-display text-lg font-semibold">{TITULO_AVISO}</h2>
+            <p className="text-sm text-gris-500">Léelo antes de firmar. {VERSION_AVISO}</p>
+            <div className="mt-3 max-h-80 overflow-y-auto rounded-md border border-gris-100 p-4 text-sm leading-relaxed" tabIndex={0}>
+              {seccionesDelAviso().map((s) => (
+                <div key={s.titulo} className="mb-4 last:mb-0">
+                  <h3 className="font-semibold">{s.titulo}</h3>
+                  {s.parrafos.map((texto) => (
+                    <p key={texto} className="mt-1">
+                      {texto}
+                    </p>
+                  ))}
+                </div>
+              ))}
+            </div>
+            <label className="mt-3 flex min-h-11 items-start gap-3">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-5 shrink-0 accent-azul-600"
+                checked={aceptaAviso}
+                disabled={guardando}
+                onChange={(e) => (setAceptaAviso(e.target.checked), setError(null))}
+              />
+              {ACEPTACION_AVISO}
+            </label>
           </section>
         </Card>
       )}
