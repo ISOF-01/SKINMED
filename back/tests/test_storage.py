@@ -15,6 +15,9 @@ class S3Falso:
     def put_object(self, Bucket, Key, Body, ContentType):
         self.objetos[(Bucket, Key)] = (Body, ContentType)
 
+    def delete_object(self, Bucket, Key):
+        self.objetos.pop((Bucket, Key), None)
+
     def get_object(self, Bucket, Key):
         if (Bucket, Key) not in self.objetos:
             raise ClientError({"Error": {"Code": "NoSuchKey"}}, "GetObject")
@@ -68,3 +71,17 @@ def test_avisa_si_el_bucket_esta_a_medias(monkeypatch, caplog):
     monkeypatch.delenv("AWS_ENDPOINT_URL_S3", raising=False)
     storage.avisar_configuracion()
     assert "AWS_SECRET_ACCESS_KEY, AWS_ENDPOINT_URL_S3" in caplog.text
+
+
+def test_borrar_en_bucket_y_en_disco(s3, tmp_path, monkeypatch):
+    storage.guardar("firmas/1/a.png", b"\x89PNG\r\n\x1a\n")
+    storage.borrar("firmas/1/a.png")
+    assert storage.leer("firmas/1/a.png") is None
+    storage.borrar("firmas/1/no-existe.png")  # no falla si ya no está
+
+    monkeypatch.delenv("AWS_ENDPOINT_URL_S3")
+    monkeypatch.setattr(storage, "STORAGE_DIR", tmp_path)
+    storage.guardar("firmas/1/b.png", b"\x89PNG\r\n\x1a\n")
+    storage.borrar("firmas/1/b.png")
+    assert not (tmp_path / "firmas/1/b.png").exists()
+    storage.borrar("firmas/1/b.png")

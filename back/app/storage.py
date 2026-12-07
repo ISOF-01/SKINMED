@@ -98,6 +98,18 @@ def guardar(ruta_relativa: str, contenido: bytes) -> None:
     destino.write_bytes(contenido)
 
 
+def borrar(ruta_relativa: str) -> None:
+    """Borra el archivo si existe. Solo limpia lo que una operación fallida dejó suelto: nunca lanza error,
+    para no tapar el error original; si no se puede borrar, queda en el log."""
+    try:
+        if usa_bucket():
+            _s3().delete_object(Bucket=STORAGE_BUCKET, Key=_llave(ruta_relativa))
+        else:
+            ruta_absoluta(ruta_relativa).unlink(missing_ok=True)
+    except Exception:
+        logging.getLogger("uvicorn.error").exception("No se pudo borrar el archivo suelto %s", ruta_relativa)
+
+
 def leer(ruta_relativa: str) -> bytes | None:
     """Contenido del archivo, o None si no existe."""
     if usa_bucket():
