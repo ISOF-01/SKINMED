@@ -43,9 +43,11 @@ def client(tmp_path, monkeypatch):
     app.dependency_overrides[get_db] = _get_db
     monkeypatch.setattr(storage, "STORAGE_DIR", tmp_path / "storage")
     monkeypatch.setattr(storage, "STORAGE_BUCKET", "")  # las pruebas nunca escriben en el bucket real
-    # Nunca se manda un correo real desde las pruebas: sin Gmail.
+    # Nunca se manda un correo real desde las pruebas: sin Gmail y sin el envío automático.
+    monkeypatch.setenv("RECORDATORIOS_AUTOMATICOS", "0")
     monkeypatch.delenv("GMAIL_USUARIO", raising=False)
     monkeypatch.delenv("GMAIL_CONTRASENA_APP", raising=False)
+    monkeypatch.delenv("CRON_SECRET", raising=False)
     monkeypatch.delenv("CONSENTIMIENTO_VIGENCIA_DIAS", raising=False)
     intentos.limpiar()
     with TestClient(app, base_url="http://testserver/api") as c:  # las rutas cuelgan de /api
@@ -611,6 +613,14 @@ def test_recordatorios_sin_gmail(client, auth):
     assert r.status_code == 503 and "GMAIL" not in r.json()["detail"]  # el médico no ve nombres de variables
     assert client.post("/citas/2/recordatorio", headers=auth).status_code == 503
     assert client.get("/citas/recordatorios/configuracion").status_code == 401
+
+
+def test_cron_de_recordatorios(client, buzon, monkeypatch):
+    assert client.get("/citas/recordatorios/cron").status_code == 404  # sin CRON_SECRET no existe
+    monkeypatch.setenv("CRON_SECRET", "secreto-del-cron")
+    assert client.get("/citas/recordatorios/cron", headers={"Authorization": "Bearer otro"}).status_code == 401
+    r = client.get("/citas/recordatorios/cron", headers={"Authorization": "Bearer secreto-del-cron"})
+    assert r.status_code == 200 and set(r.json()) == {"enviados", "sin_correo", "fallidos"}
 
 
 # ---------- Modo captura ----------

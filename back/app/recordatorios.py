@@ -1,13 +1,14 @@
 """Recordatorios de citas por correo (Gmail).
 
-Solo se envían cuando el médico lo pide desde la Agenda (no hay envío automático):
-- POST /citas/{id}/recordatorio: el de una cita.
-- POST /citas/recordatorios/enviar: los de las citas de las próximas RECORDATORIO_HORAS_ANTES (24) horas que aún
-  no lo tienen (uno por cita).
+- Automático: mientras el backend está corriendo, cada RECORDATORIOS_CADA_MINUTOS (15) revisa las citas
+  programadas de las próximas RECORDATORIO_HORAS_ANTES (24) horas que aún no tienen recordatorio, y le
+  escribe al paciente. Se apaga con RECORDATORIOS_AUTOMATICOS=0.
+- Manual: POST /citas/recordatorios/enviar (todas las pendientes) y POST /citas/{id}/recordatorio (una).
 
 Cada recordatorio enviado marca la cita (recordatorio_enviado = true) y queda en la bitácora.
 El correo no lleva notas ni datos clínicos: solo fecha, hora, tipo de cita y médico.
 """
+import asyncio
 import html
 import logging
 import os
@@ -18,6 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import correo
+from app.database import SessionLocal
 from app.models import Cita, Paciente, Usuario
 from app.utils import registrar
 
@@ -36,6 +38,10 @@ class SinCorreo(Exception):
 
 def horas_antes() -> int:
     return int(os.getenv("RECORDATORIO_HORAS_ANTES", "24"))
+
+
+def automatico_activo() -> bool:
+    return correo.configurado() and os.getenv("RECORDATORIOS_AUTOMATICOS", "1") != "0"
 
 
 def fecha_legible(momento: datetime) -> str:
@@ -81,7 +87,7 @@ def mensaje(cita: Cita, paciente: Paciente, medico: Usuario | None) -> tuple[str
 
 
 def enviar_recordatorio(db: Session, cita: Cita, usuario: Usuario | None = None) -> None:
-    """Envía el recordatorio de una cita y la marca. `usuario` = el médico que lo pidió.
+    """Envía el recordatorio de una cita y la marca. `usuario` = quien lo pidió (None = envío automático).
     No hace commit: el que llama decide. Lanza SinCorreo, correo.CorreoNoConfigurado o correo.ErrorDeEnvio."""
     paciente = db.get(Paciente, cita.paciente_id)
     if paciente is None or not (paciente.correo or "").strip():
@@ -127,3 +133,22 @@ def enviar_pendientes(db: Session, usuario: Usuario | None = None, ahora: dateti
             resultado["fallidos"] += 1
             log.warning("No se pudo enviar el recordatorio de la cita %s: %s", cita_id, e)
     return resultado
+
+
+def _una_vuelta() -> dict[str, int]:
+    with SessionLocal() as db:
+        return enviar_pendientes(db)
+
+
+async def ciclo_automatico() -> None:
+    """Corre mientras el backend esté arriba (lo arranca main.py)."""
+    minutos = max(1, int(os.getenv("RECORDATORIOS_CADA_MINUTOS", "15")))
+    while True:
+        try:
+            r = await asyncio.to_thread(_una_vuelta)
+            if r["enviados"] or r["fallidos"]:
+                log.info("Recordatorios por Gmail: %s enviados, %s fallidos, %s sin correo",
+                         r["enviados"], r["fallidos"], r["sin_correo"])
+        except Exception:  # un error de red o de base no debe tumbar el ciclo
+            log.exception("Falló la revisión automática de recordatorios")
+        await asyncio.sleep(minutos * 60)
