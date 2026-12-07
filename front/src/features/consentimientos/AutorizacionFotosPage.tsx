@@ -13,6 +13,7 @@ import { AUTORIZACION_FOTOS as TEXTO, textoDeAutorizacion } from './cartas'
 import { PanelFirma } from './componentes/PanelFirma'
 import { PantallaPaciente } from './componentes/PantallaPaciente'
 import type { Firma, Respuesta } from './tipos'
+import { LUGAR_POR_DEFECTO } from './ConsentimientoFirmaPage'
 
 const OPCIONES: { value: Respuesta; label: string }[] = [
   { value: 'rechaza', label: 'No' },
@@ -68,6 +69,8 @@ export function AutorizacionFotosPage() {
         tratamiento: null,
         texto_carta: textoDeAutorizacion(),
         respuesta,
+        // El PDF de la autorización tiene el mismo renglón "Lugar" que la carta: que no quede en blanco.
+        lugar: LUGAR_POR_DEFECTO,
         firma_base64: firma.imagen,
       })
       // Sigue la salida del modo captura (pantalla de Carlos).

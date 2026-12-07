@@ -47,7 +47,11 @@ export function LoginPage() {
         contraseña: String(datos.get('contraseña')),
       })
       sesion.guardar(respuesta.access_token)
-      navigate(destino, { replace: true })
+      // Una cuenta sin cédula (administración) no entra al expediente: va directo a su pantalla, sin que el
+      // Inicio del médico alcance a pedir datos clínicos que el backend le negaría.
+      const yo = await backend.auth.yo().catch(() => null)
+      const sinExpediente = yo !== null && !yo.cedula_profesional?.trim()
+      navigate(sinExpediente && destino === '/' ? (yo.rol === 'admin' ? '/usuarios' : '/perfil') : destino, { replace: true })
     } catch (err) {
       setError(
         err instanceof ApiError && err.status === 401
