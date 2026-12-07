@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { Plus, X } from 'lucide-react'
 import { expedienteApi, mensajeDeError } from '@/features/expediente/api'
 import { useAsync } from '@/lib/useAsync'
+import { aInstante } from '@/lib/zona'
 import { Breadcrumb } from '@/features/expediente/componentes/Breadcrumb'
 import { Cargando, ErrorCarga } from '@/features/expediente/componentes/Estados'
 import { PacienteHeader } from '@/features/expediente/componentes/PacienteHeader'
@@ -120,6 +121,18 @@ export function NuevaConsultaPage() {
   const signosInvalidos = SIGNOS_NUM.filter((s) => errorSigno(s) !== null)
   const valido =
     motivo.trim() !== '' && texto.trim() !== '' && !procsIncompletos && sinConsentimiento.length === 0 && signosInvalidos.length === 0
+  const formulario = useRef<HTMLFormElement>(null)
+
+  /** Qué le falta a la nota, en palabras del médico (el botón está abajo y los campos pueden quedar fuera de la pantalla). */
+  function faltantes(): string {
+    const faltan: string[] = []
+    if (!motivo.trim()) faltan.push('motivo de consulta')
+    if (!texto.trim()) faltan.push('evolución y exploración')
+    if (procsIncompletos) faltan.push('zona y cantidad de cada procedimiento')
+    if (sinConsentimiento.length > 0) faltan.push('consentimiento firmado de cada procedimiento')
+    if (signosInvalidos.length > 0) faltan.push('signos vitales dentro de rango')
+    return `Falta: ${faltan.join(', ')}.`
+  }
 
   const irAFirmar = () => {
     guardarBorrador<Borrador>(id, { signos, motivo, texto, diagnostico, indicaciones, procs, revaloracion })
@@ -134,7 +147,16 @@ export function NuevaConsultaPage() {
   async function guardar(e: FormEvent) {
     e.preventDefault()
     setIntentado(true)
-    if (!valido) return
+    if (!valido) {
+      setError(null)
+      // Lleva al primer campo marcado en rojo (tras pintarse los avisos).
+      requestAnimationFrame(() => {
+        const campo = formulario.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+        campo?.scrollIntoView({ block: 'center' })
+        campo?.focus({ preventScroll: true })
+      })
+      return
+    }
     const num = parseDecimal
     const body: NotaIn = {
       motivo: motivo.trim(),
@@ -163,7 +185,7 @@ export function NuevaConsultaPage() {
       // La revaloración es una cita de la agenda (a las 10:00 del día elegido, hora local).
       if (revaloracion) {
         try {
-          await expedienteApi.programarRevaloracion(id, new Date(`${revaloracion}T10:00:00`).toISOString())
+          await expedienteApi.programarRevaloracion(id, aInstante(revaloracion, '10:00'))
         } catch {
           /* la nota ya quedó guardada; la cita se puede programar desde la agenda */
         }
@@ -189,6 +211,7 @@ export function NuevaConsultaPage() {
       <PacienteHeader paciente={paciente} acciones={false} />
 
       <form
+        ref={formulario}
         onSubmit={guardar}
         noValidate
         className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"
@@ -438,6 +461,14 @@ export function NuevaConsultaPage() {
               {error}
             </Callout>
           )}
+          {/* Se actualiza mientras se corrige y desaparece cuando ya está todo. */}
+          <div role="alert">
+            {intentado && !valido && (
+              <Callout tipo="aviso" titulo="Revisa la nota antes de guardar">
+                {faltantes()}
+              </Callout>
+            )}
+          </div>
 
           <div className="flex justify-end gap-3">
             <Button type="button" variant="outline" onClick={cancelar}>
