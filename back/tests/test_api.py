@@ -546,6 +546,30 @@ def test_modo_captura(client, auth):
     assert fin["detalle"] == {"modo_captura": "fin"}
 
 
+def test_sesion_de_captura_firmada(client, auth, monkeypatch):
+    from app.routers import captura
+
+    sid = client.post("/captura/sesiones/1/iniciar", headers=auth).json()["sesion_id"]
+    ficha = lambda s, h=auth: client.put(f"/captura/sesiones/{s}/ficha", headers=h, json={"telefono": "6670000000"})
+    assert ficha(sid).status_code == 200
+    # No se puede inventar ni pasar a otro paciente: la firma ya no coincide
+    otro_paciente = "2-" + sid.split("-", 1)[1]
+    assert ficha(otro_paciente).status_code == 403
+    assert client.put(f"/captura/sesiones/{otro_paciente}/antecedentes", headers=auth, json={}).status_code == 403
+    assert ficha(sid[:-1] + ("0" if sid[-1] != "0" else "1")).status_code == 403
+    assert ficha("1-" + "a" * 32).status_code == 422  # el formato viejo ya no sirve para escribir
+    # Solo el médico que entregó la tablet
+    laura = client.post("/auth/login", json={"correo": "laura.mendez@skinmed.test", "contraseña": "clave1234"}).json()
+    assert ficha(sid, {"Authorization": f"Bearer {laura['access_token']}"}).status_code == 403
+    # Vencida: ya no guarda, pero el médico siempre puede recuperar la tablet
+    monkeypatch.setattr(captura, "DURACION_SEGUNDOS", -1)
+    vencida = client.post("/captura/sesiones/1/iniciar", headers=auth).json()["sesion_id"]
+    r = ficha(vencida)
+    assert r.status_code == 403 and "venció" in r.json()["detail"]
+    r = client.post(f"/captura/sesiones/{vencida}/finalizar", headers=auth, json={"contraseña": "clave1234"})
+    assert r.json() == {"finalizada": True, "paciente_id": 1}
+
+
 def test_antecedentes_en_modo_captura(client, auth):
     # Paciente 4 sin historia: la crea con lo que contestó el paciente, a nombre del médico
     sid = client.post("/captura/sesiones/4/iniciar", headers=auth).json()["sesion_id"]
@@ -574,7 +598,7 @@ def test_antecedentes_en_modo_captura(client, auth):
     assert client.put(f"/captura/sesiones/{sid}/antecedentes", headers=auth,
                       json={"heredofamiliares": repetidas}).status_code == 422
     assert client.put("/captura/sesiones/abc/antecedentes", headers=auth, json={}).status_code == 422
-    assert client.put("/captura/sesiones/999-x/antecedentes", headers=auth, json={}).status_code == 404
+    assert client.put("/captura/sesiones/999-x/antecedentes", headers=auth, json={}).status_code == 422
     assert client.put(f"/captura/sesiones/{sid}/antecedentes", json={}).status_code == 401
 
 
