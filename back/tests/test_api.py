@@ -625,6 +625,7 @@ def test_historia_clinica_pdf(client, auth):
     r = client.get("/pacientes/1/historia-clinica/pdf", headers=auth)
     assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
     assert 'filename="historia-clinica-PAC-000001.pdf"' in r.headers["content-disposition"]
+    assert r.headers["cache-control"] == "private, no-store"  # datos clínicos: ni el navegador ni un proxy lo guardan
     hojas = PdfReader(io.BytesIO(r.content)).pages
     assert len(hojas) == 2
     hoja1, hoja2 = (" ".join(p.extract_text().split()) for p in hojas)

@@ -49,7 +49,8 @@ def descargar_historia_pdf(paciente_id: int, db: Session = Depends(get_db), usua
     registrar(db, usuario, "consulta", "historias_clinicas", historia.id, paciente_id, {"pdf": True})
     db.commit()
     return Response(contenido, media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="historia-clinica-{paciente.folio}.pdf"'})
+                    headers={"Content-Disposition": f'attachment; filename="historia-clinica-{paciente.folio}.pdf"',
+                             "Cache-Control": "private, no-store"})
 
 
 @router.post("/pacientes/{paciente_id}/historia-clinica", response_model=HistoriaOut, status_code=201,
