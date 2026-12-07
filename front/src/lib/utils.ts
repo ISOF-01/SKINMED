@@ -21,10 +21,12 @@ export function formatHora(iso: string): string {
   return new Date(iso).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false })
 }
 
+/** "ZA" para "Dr. Zaulo Alcaraz", "VR" para "Valeria (PRUEBA) Rubio": sin títulos ni palabras que no empiezan con letra. */
 export function iniciales(nombre: string): string {
   return nombre
-    .split(' ')
-    .filter(Boolean)
+    .replace(/^(dr|dra)\.?\s+/i, '')
+    .split(/\s+/)
+    .filter((p) => /^\p{L}/u.test(p))
     .slice(0, 2)
     .map((p) => p[0])
     .join('')
