@@ -1,4 +1,5 @@
 // Cliente HTTP del backend. Las pantallas no lo usan directo: llaman a `backend` (lib/backend.ts).
+import { cache, esArchivoFijo } from './cache'
 import { sesion } from './sesion'
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api'
@@ -40,16 +41,28 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return res.status === 204 ? (undefined as T) : res.json()
 }
 
+/** Guardar algo (POST/PUT/PATCH/DELETE): si sale bien, la caché se borra para que nada se muestre viejo. */
+async function escribir<T>(path: string, options: RequestInit): Promise<T> {
+  const datos = await request<T>(path, options)
+  cache.invalidar()
+  return datos
+}
+
 const json = (body: unknown) => (body instanceof FormData ? body : JSON.stringify(body))
 
 export const api = {
-  get: <T>(path: string) => request<T>(path),
-  post: <T>(path: string, body?: unknown) => request<T>(path, { method: 'POST', body: json(body) }),
-  put: <T>(path: string, body?: unknown) => request<T>(path, { method: 'PUT', body: json(body) }),
-  patch: <T>(path: string, body?: unknown) => request<T>(path, { method: 'PATCH', body: json(body) }),
-  delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
-  /** Archivos protegidos (fotos, firmas): se descargan con el token y se muestran con URL.createObjectURL. */
-  blob: async (path: string) => (await send(path)).blob(),
+  /** GET con caché en memoria (lib/cache.ts). */
+  get: <T>(path: string) => cache.obtener<T>(path, async () => (await send(path)).text()),
+  post: <T>(path: string, body?: unknown) => escribir<T>(path, { method: 'POST', body: json(body) }),
+  put: <T>(path: string, body?: unknown) => escribir<T>(path, { method: 'PUT', body: json(body) }),
+  patch: <T>(path: string, body?: unknown) => escribir<T>(path, { method: 'PATCH', body: json(body) }),
+  delete: <T>(path: string) => escribir<T>(path, { method: 'DELETE' }),
+  /** Archivos protegidos (fotos, firmas, PDF): se descargan con el token y se muestran con URL.createObjectURL.
+   *  Fotos y firmas se guardan en la caché (no cambian); los PDF se piden cada vez. */
+  blob: (path: string) => {
+    const traer = async () => (await send(path)).blob()
+    return esArchivoFijo(path) ? cache.archivo(path, traer) : traer()
+  },
 }
 
 /** Texto para el usuario a partir de un error de la API ({ "detail": "..." } o texto plano). */
