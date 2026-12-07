@@ -12,7 +12,7 @@ from app.database import get_db
 from app.models import Bitacora, Cita, Usuario
 from app.schemas import BitacoraOut, CitaIn, CitaOut, CitaUpdate, RecordatoriosConfigOut, RecordatoriosOut
 from app.security import medico_actual, usuario_actual
-from app.utils import aplicar_cambios, fin_de_hoy, obtener_paciente, registrar
+from app.utils import aplicar_cambios, exigir_fecha_no_pasada, fin_de_hoy, obtener_paciente, registrar
 
 router = APIRouter(tags=["Agenda y bitácora"])
 
@@ -53,6 +53,7 @@ def revaloraciones_pendientes(db: Session = Depends(get_db), _: Usuario = Depend
 @router.post("/citas", response_model=CitaOut, status_code=201, summary="Agenda una cita o revaloración")
 def crear_cita(datos: CitaIn, db: Session = Depends(get_db), usuario: Usuario = Depends(medico_actual)):
     obtener_paciente(db, datos.paciente_id, escritura=True)
+    exigir_fecha_no_pasada(datos.fecha_hora)
     medico_id = datos.medico_id or usuario.id
     medico = db.get(Usuario, medico_id)
     if medico is None or not medico.activo:
@@ -74,6 +75,8 @@ def editar_cita(cita_id: int, datos: CitaUpdate, db: Session = Depends(get_db),
     if cita is None:
         raise HTTPException(404, "Cita no encontrada")
     cambios = datos.model_dump(exclude_unset=True)
+    if cambios.get("fecha_hora") not in (None, cita.fecha_hora):
+        exigir_fecha_no_pasada(cambios["fecha_hora"])
     if cambios.get("estado") == "atendida" and cambios.get("fecha_hora", cita.fecha_hora) >= fin_de_hoy():
         raise HTTPException(409, "No se puede marcar como atendida una cita de un día que todavía no llega")
     # Si se reprograma una cita ya avisada, el paciente debe recibir el recordatorio de la nueva fecha.

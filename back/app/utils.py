@@ -11,6 +11,18 @@ from app.models import Bitacora, Cita, Consentimiento, HistoriaClinica, Historia
 ZONA_CONSULTORIO = ZoneInfo("America/Mazatlan")
 
 
+def inicio_de_hoy() -> datetime:
+    """Medianoche de hoy en hora del consultorio."""
+    return datetime.combine(datetime.now(ZONA_CONSULTORIO).date(), time(0), ZONA_CONSULTORIO)
+
+
+def exigir_fecha_no_pasada(fecha: datetime) -> None:
+    """422 si la cita cae en un día que ya pasó. Hoy sí se puede, aunque la hora ya haya pasado
+    (paciente sin cita que llega, o que llega antes)."""
+    if fecha < inicio_de_hoy():
+        raise HTTPException(422, "No se puede agendar una cita en un día que ya pasó")
+
+
 def fin_de_hoy() -> datetime:
     """Medianoche de mañana en hora del consultorio: lo que es antes, ya es hoy o pasado."""
     manana = datetime.now(ZONA_CONSULTORIO).date() + timedelta(days=1)
