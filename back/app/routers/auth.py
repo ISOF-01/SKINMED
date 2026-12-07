@@ -6,7 +6,7 @@ from app import intentos
 from app.database import get_db
 from app.models import Usuario
 from app.schemas import LoginIn, TokenOut, UsuarioOut, VerificarIn
-from app.security import crear_token, hash_password, usuario_actual, verify_password
+from app.security import crear_token, hash_password, necesita_recifrar, usuario_actual, verify_password
 
 router = APIRouter(prefix="/auth", tags=["Autenticación"])
 
@@ -25,6 +25,9 @@ def login(datos: LoginIn, request: Request, db: Session = Depends(get_db)):
         intentos.fallo(llave)
         raise HTTPException(401, "Correo o contraseña incorrectos")
     intentos.acierto(llave)
+    if necesita_recifrar(usuario.password_hash):  # la contraseña es correcta: se guarda con el costo actual
+        usuario.password_hash = hash_password(datos.contraseña)
+        db.commit()
     return TokenOut(access_token=crear_token(usuario), usuario=UsuarioOut.model_validate(usuario))
 
 
