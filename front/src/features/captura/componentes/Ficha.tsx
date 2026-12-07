@@ -446,7 +446,7 @@ export function Ficha({
               ))}
             </Select>
           </Field>
-          <Field label="Grupo sanguíneo" ayuda="Si no lo sabes, déjalo vacío.">
+          <Field label="Grupo sanguíneo">
             <Select value={form.grupo_sanguineo} onChange={(e) => poner('grupo_sanguineo', e.target.value as GrupoSanguineo | '')}>
               <option value="">No lo sé</option>
               {GRUPOS_SANGUINEOS.map((g) => (
@@ -559,8 +559,8 @@ export function Ficha({
             </dl>
           </section>
           <section>
-            <h2 className="font-display text-lg font-semibold">Firma del paciente</h2>
-            <div className="mt-3">
+            <h2 className="sr-only">Firma del paciente</h2>
+            <div>
               <PanelFirma
                 documento="Declaración de veracidad · Ficha del paciente"
                 firmante={nombreCompleto(paciente)}
