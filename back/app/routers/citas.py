@@ -12,7 +12,7 @@ from app.database import get_db
 from app.models import Bitacora, Cita, Usuario
 from app.schemas import BitacoraOut, CitaIn, CitaOut, CitaUpdate, RecordatoriosConfigOut, RecordatoriosOut
 from app.security import medico_actual, usuario_actual
-from app.utils import aplicar_cambios, obtener_paciente, registrar
+from app.utils import aplicar_cambios, fin_de_hoy, obtener_paciente, registrar
 
 router = APIRouter(tags=["Agenda y bitácora"])
 
@@ -74,6 +74,8 @@ def editar_cita(cita_id: int, datos: CitaUpdate, db: Session = Depends(get_db),
     if cita is None:
         raise HTTPException(404, "Cita no encontrada")
     cambios = datos.model_dump(exclude_unset=True)
+    if cambios.get("estado") == "atendida" and cambios.get("fecha_hora", cita.fecha_hora) >= fin_de_hoy():
+        raise HTTPException(409, "No se puede marcar como atendida una cita de un día que todavía no llega")
     # Si se reprograma una cita ya avisada, el paciente debe recibir el recordatorio de la nueva fecha.
     if (cita.recordatorio_enviado and cambios.get("fecha_hora") not in (None, cita.fecha_hora)
             and "recordatorio_enviado" not in cambios):
