@@ -223,7 +223,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Envía por Gmail los recordatorios pendientes de las citas de las próximas horas (RECORDATORIO_HORAS_ANTES, 24 por defecto). Solo se envían cuando el médico lo pide */
+        /** Envía por Gmail los recordatorios pendientes de las citas de las próximas horas (RECORDATORIO_HORAS_ANTES, 24 por defecto). El backend también lo hace solo cada 15 minutos */
         post: operations["enviar_recordatorios_api_citas_recordatorios_enviar_post"];
         delete?: never;
         options?: never;

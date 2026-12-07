@@ -4446,7 +4446,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Envía por Gmail los recordatorios pendientes de las citas de las próximas horas (RECORDATORIO_HORAS_ANTES, 24 por defecto). Solo se envían cuando el médico lo pide",
+        "summary": "Envía por Gmail los recordatorios pendientes de las citas de las próximas horas (RECORDATORIO_HORAS_ANTES, 24 por defecto). El backend también lo hace solo cada 15 minutos",
         "tags": [
           "Agenda y bitácora"
         ]

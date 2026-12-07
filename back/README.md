@@ -67,7 +67,8 @@ neon link --project-id purple-brook-58364611 --branch production
 | `DATABASE_URL` | Conexión a PostgreSQL; se lee del entorno o del `.env` en la raíz (`postgresql://` se normaliza a `postgresql+psycopg://`) | `postgresql+psycopg://skinmed:skinmed@localhost:5432/skinmed` |
 | `SECRET_KEY` (`JWT_SECRET` como alias) | Firma de los tokens. **Cámbiala al desplegar** | clave de desarrollo |
 | `GMAIL_USUARIO`, `GMAIL_CONTRASENA_APP` | Cuenta de Gmail del consultorio y su contraseña de aplicación para los recordatorios de citas (ver abajo). Sin ellas, no se envían | sin correo |
-| `RECORDATORIO_HORAS_ANTES` | Qué citas cubre el botón "Enviar recordatorios" de la Agenda: las de las próximas N horas | `24` |
+| `RECORDATORIO_HORAS_ANTES` | Con cuántas horas de anticipación se avisa al paciente | `24` |
+| `RECORDATORIOS_AUTOMATICOS`, `RECORDATORIOS_CADA_MINUTOS` | `0` apaga el envío automático (queda el botón de la Agenda); cada cuántos minutos revisa | `1`, `15` |
 | `CONSULTORIO_NOMBRE`, `CONSULTORIO_TELEFONO`, `CONSULTORIO_DIRECCION`, `CORREO_NOMBRE_REMITENTE` | Datos que aparecen en el correo del recordatorio | `SKINMED`, vacío, vacío, `SKINMED` |
 | `CORS_ORIGINS` (`CORS_ORIGIN` como alias) | Orígenes del frontend, separados por coma | `*` |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION` | Credenciales del bucket de Neon Object Storage. Las escribe `neon deploy` / `neon link`. Si faltan, los archivos van a `STORAGE_DIR` | sin bucket |
@@ -77,9 +78,10 @@ neon link --project-id purple-brook-58364611 --branch production
 | `TOKEN_HORAS` | Duración de la sesión | `8` |
 | `INTENTOS_MAXIMOS`, `INTENTOS_MINUTOS` | Contraseñas incorrectas seguidas (login, salida del modo captura, cambio de contraseña) antes de bloquear, y por cuántos minutos | `5`, `15` |
 | `CONSENTIMIENTO_VIGENCIA_DIAS` | Días que cubre una carta de consentimiento de tratamiento (`0` = no caduca). "Otro procedimiento" solo cubre el día en que se firma | `365` |
+| `CRON_SECRET` | Solo si el backend no corre siempre (p. ej. Vercel): clave del cron que envía los recordatorios (ver abajo) | sin cron |
 
 ## Recordatorios de citas por Gmail
-El recordatorio sale **solo cuando el médico lo pide** desde la Agenda (no hay envío automático): el botón "Recordatorio" de cada cita manda uno al correo de la ficha del paciente (y "Reenviar" lo repite), y "Enviar recordatorios" manda uno a cada cita de las próximas 24 h que todavía no lo tiene. Sin Gmail configurado, la Agenda no muestra esos botones.
+El backend le escribe al paciente (al correo de su ficha) un día antes de cada cita programada. Revisa cada 15 minutos mientras está corriendo; en la Agenda también hay un botón para mandarlos en el momento o reenviar el de una cita.
 
 1. En la cuenta de Gmail del consultorio activa la **verificación en 2 pasos**.
 2. Crea una **contraseña de aplicación** en https://myaccount.google.com/apppasswords (nombre: SKINMED). Google muestra 16 letras.
@@ -89,9 +91,15 @@ El recordatorio sale **solo cuando el médico lo pide** desde la Agenda (no hay 
    GMAIL_CONTRASENA_APP=abcd efgh ijkl mnop
    CONSULTORIO_TELEFONO=668 123 4567
    ```
-4. Reinicia el backend. En el log aparece `Recordatorios por Gmail disponibles en la Agenda`.
+4. Reinicia el backend. En el log aparece `Recordatorios por Gmail activos`.
 
-El correo solo lleva fecha, hora, tipo de cita y médico (nunca notas ni datos clínicos). Cada envío marca la cita (`recordatorio_enviado`) y queda en la bitácora; si se reprograma, se vuelve a avisar. Gmail permite unos 500 correos al día por cuenta. Si dos personas pulsan "Enviar recordatorios" a la vez, cada cita se bloquea mientras se envía, así que no sale dos veces.
+El correo solo lleva fecha, hora, tipo de cita y médico (nunca notas ni datos clínicos). Cada envío marca la cita (`recordatorio_enviado`) y queda en la bitácora; si se reprograma, se vuelve a avisar. Gmail permite unos 500 correos al día por cuenta. Si el backend corre en varios procesos, cada cita se bloquea mientras se envía, así que nunca sale dos veces.
+
+**Si el backend no está siempre encendido** (Vercel u otro servicio serverless), el reloj de 15 minutos no corre. En ese caso define `CRON_SECRET` (una clave larga al azar) y programa un cron cada hora que llame a `GET /api/citas/recordatorios/cron` con la cabecera `Authorization: Bearer <CRON_SECRET>`. En Vercel basta con `CRON_SECRET` en las variables del proyecto y en `vercel.json`:
+```json
+{ "crons": [{ "path": "/api/citas/recordatorios/cron", "schedule": "0 * * * *" }] }
+```
+Pon también `RECORDATORIOS_AUTOMATICOS=0` para que no intente correr el reloj.
 
 ## Pruebas
 ```bash
