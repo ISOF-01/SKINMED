@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app import correo, recordatorios
 from app.database import get_db
 from app.models import Bitacora, Cita, Usuario
-from app.schemas import BitacoraOut, CitaIn, CitaOut, CitaUpdate, RecordatoriosOut
+from app.schemas import BitacoraOut, CitaIn, CitaOut, CitaUpdate, RecordatoriosConfigOut, RecordatoriosOut
 from app.security import medico_actual, usuario_actual
 from app.utils import aplicar_cambios, obtener_paciente, registrar
 
@@ -88,8 +88,14 @@ def editar_cita(cita_id: int, datos: CitaUpdate, db: Session = Depends(get_db),
 # ---------- Recordatorios por Gmail ----------
 def _exigir_gmail() -> None:
     if not correo.configurado():
-        raise HTTPException(503, "Los recordatorios por correo no están configurados: faltan GMAIL_USUARIO y "
-                                 "GMAIL_CONTRASENA_APP en el backend")
+        # El médico ve este mensaje: sin nombres de variables. Cómo activarlos está en back/README.md.
+        raise HTTPException(503, "Los recordatorios por correo no están activados en este consultorio")
+
+
+@router.get("/citas/recordatorios/configuracion", response_model=RecordatoriosConfigOut,
+            summary="Si los recordatorios por Gmail están activos (son opcionales; sin Gmail no se ofrecen)")
+def configuracion_recordatorios(_: Usuario = Depends(medico_actual)):
+    return RecordatoriosConfigOut(activos=correo.configurado())
 
 
 @router.post("/citas/recordatorios/enviar", response_model=RecordatoriosOut,

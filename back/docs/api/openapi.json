@@ -3076,6 +3076,20 @@
         "title": "ProcedimientoOut",
         "type": "object"
       },
+      "RecordatoriosConfigOut": {
+        "description": "Si el consultorio tiene Gmail configurado. Los recordatorios son opcionales: sin Gmail, la Agenda no los ofrece.",
+        "properties": {
+          "activos": {
+            "title": "Activos",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "activos"
+        ],
+        "title": "RecordatoriosConfigOut",
+        "type": "object"
+      },
       "RecordatoriosOut": {
         "description": "Resultado de enviar los recordatorios pendientes por Gmail.",
         "properties": {
@@ -4381,6 +4395,32 @@
           }
         ],
         "summary": "Agenda una cita o revaloración",
+        "tags": [
+          "Agenda y bitácora"
+        ]
+      }
+    },
+    "/api/citas/recordatorios/configuracion": {
+      "get": {
+        "operationId": "configuracion_recordatorios_api_citas_recordatorios_configuracion_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordatoriosConfigOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Si los recordatorios por Gmail están activos (son opcionales; sin Gmail no se ofrecen)",
         "tags": [
           "Agenda y bitácora"
         ]
