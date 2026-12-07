@@ -26,13 +26,14 @@ export function CapturaFotosPage() {
   const id = Number(useParams().id)
   const navigate = useNavigate()
   const estado = useAsync(
-    () => Promise.all([expedienteApi.paciente(id), fotosApi.autorizacion(id), fotosApi.consultas(id)]),
+    () => Promise.all([expedienteApi.paciente(id), fotosApi.autorizacion(id), fotosApi.consultas(id), fotosApi.sesiones(id)]),
     [id],
   )
 
   const [tomadas, setTomadas] = useState<Partial<Record<Angulo, Tomada>>>({})
   const [actual, setActual] = useState<Angulo>('frente')
-  const [notaId, setNotaId] = useState<number | null>(null)
+  // undefined = el médico no ha elegido: se usa la sugerencia (la consulta de hoy sin fotos del antes).
+  const [notaElegida, setNotaElegida] = useState<number | null | undefined>(undefined)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [bloqueadaPorServidor, setBloqueadaPorServidor] = useState(false)
@@ -47,7 +48,15 @@ export function CapturaFotosPage() {
   if (estado.status === 'loading') return <Cargando texto="Preparando la captura…" />
   if (estado.status === 'error') return <ErrorCarga error={estado.error} onReintentar={estado.recargar} />
 
-  const [paciente, autorizacion, consultas] = estado.data
+  const [paciente, autorizacion, consultas, sesiones] = estado.data
+  // Una consulta con procedimiento solo lleva una sesión "antes"; si ya la tiene, las fotos nuevas son de seguimiento.
+  const conFotosAntes = new Set(sesiones.map((s) => s.nota_id).filter((n): n is number => n != null))
+  const pendientesDeAntes = consultas
+    .filter((c) => c.procedimientos.length > 0 && !conFotosAntes.has(c.id))
+    .slice(0, 5)
+  const hoyLocal = fechaLocal(new Date())
+  const sugerida = pendientesDeAntes.find((c) => fechaLocal(new Date(c.fecha)) === hoyLocal)?.id ?? null
+  const notaId = notaElegida === undefined ? sugerida : notaElegida
   const bloqueada = autorizacion.estado !== 'autorizada' || bloqueadaPorServidor
   const motivo = motivoBloqueo(bloqueadaPorServidor ? { estado: 'sin-firma' } : autorizacion)
   const listas = ANGULOS.filter((a) => tomadas[a.valor]).map((a) => a.valor)
@@ -209,22 +218,21 @@ export function CapturaFotosPage() {
                 <span className="font-semibold text-gris-700">¿Para qué son estas fotos?</span>
                 <Select
                   value={notaId ?? ''}
-                  onChange={(e) => setNotaId(e.target.value ? Number(e.target.value) : null)}
+                  onChange={(e) => setNotaElegida(e.target.value ? Number(e.target.value) : null)}
                   disabled={guardando || sesionRef.current !== null}
                   className="text-base"
                 >
                   <option value="">Revaloración o seguimiento</option>
-                  {consultas
-                    .filter((c) => c.procedimientos.length > 0)
-                    .slice(0, 5)
-                    .map((c) => (
+                  {pendientesDeAntes.map((c) => (
                       <option key={c.id} value={c.id}>
                         Antes de: {c.procedimientos.map((p) => `${p.producto} en ${p.zona.toLowerCase()}`).join(' y ')} ({formatFecha(c.fecha)})
                       </option>
                     ))}
                 </Select>
                 <span className="text-gris-500">
-                  La revaloración se agrupa sola con el procedimiento anterior.
+                  {notaId !== null && notaId === sugerida
+                    ? 'Elegida la consulta de hoy, que aún no tiene fotos del antes.'
+                    : 'La revaloración se agrupa sola con el procedimiento anterior.'}
                 </span>
               </label>
 
