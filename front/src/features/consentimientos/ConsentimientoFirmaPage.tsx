@@ -19,7 +19,7 @@ import type { Firma, Tratamiento } from './tipos'
 const esTratamiento = (v: string | null): v is Tratamiento => v !== null && Object.hasOwn(CARTAS, v)
 
 /** Lugar de la carta en papel ("Lugar: ____"): el consultorio está en Los Mochis; se puede cambiar. */
-const LUGAR_POR_DEFECTO = 'Los Mochis, Sinaloa'
+export const LUGAR_POR_DEFECTO = 'Los Mochis, Sinaloa'
 
 interface Testigo {
   nombre: string

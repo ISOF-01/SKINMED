@@ -144,7 +144,7 @@ export const backend = {
     editar: (id: number, cambios: CitaUpdate) => api.patch<Cita>(`/citas/${id}`, cambios),
     /** Manda (o reenvía) por Gmail el recordatorio de una cita. 409 si el paciente no tiene correo; 503 si Gmail no está configurado. */
     enviarRecordatorio: (id: number) => api.post<Cita>(`/citas/${id}/recordatorio`),
-    /** Manda los recordatorios pendientes de las próximas 24 h (el backend también lo hace solo cada 15 min). */
+    /** Manda los recordatorios pendientes de las próximas 24 h (uno por cita). No hay envío automático. */
     enviarRecordatorios: () => api.post<RecordatoriosOut>('/citas/recordatorios/enviar'),
     /** Si Gmail está configurado. Los recordatorios son opcionales: sin Gmail la Agenda no los ofrece. */
     recordatoriosConfiguracion: () => api.get<RecordatoriosConfigOut>('/citas/recordatorios/configuracion'),

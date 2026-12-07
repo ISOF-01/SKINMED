@@ -1,4 +1,5 @@
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
@@ -9,6 +10,18 @@ from app import vigencia
 from app.models import Bitacora, Cita, Consentimiento, HistoriaClinica, HistoriaClinicaVersion, Paciente, Usuario
 
 ZONA_CONSULTORIO = ZoneInfo("America/Mazatlan")
+
+
+def inicio_de_hoy() -> datetime:
+    """Medianoche de hoy en hora del consultorio."""
+    return datetime.combine(datetime.now(ZONA_CONSULTORIO).date(), time(0), ZONA_CONSULTORIO)
+
+
+def exigir_fecha_no_pasada(fecha: datetime) -> None:
+    """422 si la cita cae en un día que ya pasó. Hoy sí se puede, aunque la hora ya haya pasado
+    (paciente sin cita que llega, o que llega antes)."""
+    if fecha < inicio_de_hoy():
+        raise HTTPException(422, "No se puede agendar una cita en un día que ya pasó")
 
 
 def fin_de_hoy() -> datetime:
@@ -116,10 +129,27 @@ def registrar(db: Session, usuario: Usuario, accion: str, tabla: str, registro_i
                     registro_id=registro_id, detalle=detalle))
 
 
+def _comparable(valor):
+    """Mismo valor, mismo resultado: '2026-12-06' y date(2026, 12, 6), 62 y Decimal('62.0')."""
+    if isinstance(valor, (date, datetime)):
+        return valor.isoformat()
+    if isinstance(valor, (int, float, Decimal)) and not isinstance(valor, bool):
+        return float(valor)
+    if isinstance(valor, dict):
+        return {k: _comparable(v) for k, v in valor.items()}
+    if isinstance(valor, (list, tuple)):
+        return [_comparable(v) for v in valor]
+    return valor
+
+
 def aplicar_cambios(obj, datos: dict, no_nulos: tuple[str, ...] = ()) -> list[str]:
-    """Aplica un PATCH parcial y regresa los nombres de los campos tocados."""
+    """Aplica un PATCH parcial y regresa los campos que de verdad cambiaron (la pantalla manda el formulario
+    completo; la bitácora solo debe nombrar lo que el médico modificó)."""
+    cambiados = []
     for campo, valor in datos.items():
         if valor is None and campo in no_nulos:
             raise HTTPException(422, f"'{campo}' no puede ser nulo")
+        if _comparable(getattr(obj, campo, None)) != _comparable(valor):
+            cambiados.append(campo)
         setattr(obj, campo, valor)
-    return list(datos)
+    return cambiados

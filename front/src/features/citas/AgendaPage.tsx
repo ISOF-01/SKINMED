@@ -144,7 +144,13 @@ export function AgendaPage() {
       {citas.status === 'error' && <ErrorCarga error={citas.error} onReintentar={citas.recargar} />}
       {citas.status === 'ok' &&
         (vista === 'dia' ? (
-          <ListaDia citas={citas.data} nombre={pacientes.nombre} onCambio={citas.recargar} conRecordatorios={conRecordatorios} />
+          <ListaDia
+            citas={citas.data}
+            nombre={pacientes.nombre}
+            onCambio={citas.recargar}
+            onRecordatorio={(quien) => setAviso({ tipo: 'exito', texto: `Recordatorio enviado al correo de ${quien}.` })}
+            conRecordatorios={conRecordatorios}
+          />
         ) : (
           <div className="grid gap-3 landscape:grid-cols-7">
             {Array.from({ length: 7 }, (_, i) => sumarDiasA(inicio, i)).map((d) => {
@@ -188,18 +194,20 @@ function ListaDia({
   citas,
   nombre,
   onCambio,
+  onRecordatorio,
   conRecordatorios,
 }: {
   citas: Cita[]
   nombre: (id: number) => string
   onCambio: () => void
+  onRecordatorio: (nombre: string) => void
   conRecordatorios: boolean
 }) {
   if (citas.length === 0) return <Card className="p-8 text-center text-sm text-gris-500">No hay citas este día.</Card>
   return (
     <Card className="divide-y divide-gris-100 p-0">
       {citas.map((c) => (
-        <FilaCita key={c.id} cita={c} nombre={nombre(c.paciente_id)} onCambio={onCambio} conRecordatorios={conRecordatorios} />
+        <FilaCita key={c.id} cita={c} nombre={nombre(c.paciente_id)} onCambio={onCambio} onRecordatorio={onRecordatorio} conRecordatorios={conRecordatorios} />
       ))}
     </Card>
   )
@@ -209,11 +217,13 @@ function FilaCita({
   cita,
   nombre,
   onCambio,
+  onRecordatorio,
   conRecordatorios,
 }: {
   cita: Cita
   nombre: string
   onCambio: () => void
+  onRecordatorio: (nombre: string) => void
   conRecordatorios: boolean
 }) {
   const [reprogramar, setReprogramar] = useState(false)
@@ -221,6 +231,7 @@ function FilaCita({
   const [hora, setHora] = useState(horaEnZona(cita.fecha_hora))
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const [confirmarCancelar, setConfirmarCancelar] = useState(false)
   const futura = new Date(cita.fecha_hora).getTime() > Date.now()
   // Una cita de un día que todavía no llega no puede estar atendida (el backend también lo rechaza).
   const yaLlego = diaEnZona(cita.fecha_hora) <= diaEnZona()
@@ -230,6 +241,8 @@ function FilaCita({
     setError(null)
     try {
       await backend.citas.enviarRecordatorio(cita.id)
+      // El aviso va arriba en la Agenda: la lista se recarga y un aviso en la fila se perdería.
+      onRecordatorio(nombre)
       onCambio()
     } catch (e) {
       setError(mensajeDeError(e, 'No se pudo enviar el recordatorio.'))
@@ -244,6 +257,7 @@ function FilaCita({
     try {
       await backend.citas.editar(cita.id, cambios)
       setReprogramar(false)
+      setConfirmarCancelar(false)
       onCambio()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Intenta de nuevo.')
@@ -278,7 +292,15 @@ function FilaCita({
                 Atendida
               </Button>
             )}
-            <Button size="sm" variant="ghost" disabled={guardando} onClick={() => setReprogramar((v) => !v)}>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={guardando}
+              onClick={() => {
+                setConfirmarCancelar(false)
+                setReprogramar((v) => !v)
+              }}
+            >
               Reprogramar
             </Button>
             {futura && conRecordatorios && (
@@ -286,12 +308,35 @@ function FilaCita({
                 <Mail aria-hidden /> {cita.recordatorio_enviado ? 'Reenviar' : 'Recordatorio'}
               </Button>
             )}
-            <Button size="sm" variant="ghost" className="text-error hover:bg-error-bg" disabled={guardando} onClick={() => cambiar({ estado: 'cancelada' })}>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-error hover:bg-error-bg"
+              disabled={guardando}
+              onClick={() => {
+                setReprogramar(false)
+                setConfirmarCancelar(true)
+              }}
+            >
               Cancelar
             </Button>
           </div>
         )}
       </div>
+      {confirmarCancelar && (
+        <div role="alertdialog" aria-label="Confirmar cancelación" className="flex flex-wrap items-center gap-3 rounded-md bg-error-bg p-3">
+          <p className="flex-1 text-sm">
+            ¿Cancelar la cita de <strong>{nombre}</strong> del {diaCorto(diaEnZona(cita.fecha_hora))} a las {horaEnZona(cita.fecha_hora)}? No se puede
+            deshacer; si fue un error, agenda una nueva.
+          </p>
+          <Button size="sm" variant="outline" onClick={() => setConfirmarCancelar(false)} disabled={guardando}>
+            No, dejarla
+          </Button>
+          <Button size="sm" variant="destructive" onClick={() => cambiar({ estado: 'cancelada' })} disabled={guardando}>
+            {guardando ? 'Cancelando…' : 'Sí, cancelar'}
+          </Button>
+        </div>
+      )}
       {reprogramar && (
         <form
           className="flex flex-wrap items-end gap-3 rounded-md bg-gris-50 p-3"
@@ -301,7 +346,7 @@ function FilaCita({
           }}
         >
           <Field label="Nueva fecha">
-            <Input type="date" className="font-mono" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
+            <Input type="date" className="font-mono" min={diaEnZona()} value={fecha} onChange={(e) => setFecha(e.target.value)} required />
           </Field>
           <Field label="Hora">
             <Input type="time" className="font-mono" value={hora} onChange={(e) => setHora(e.target.value)} required />
@@ -332,7 +377,7 @@ function NuevaCita({
 }) {
   const [pacienteId, setPacienteId] = useState('')
   const [fecha, setFecha] = useState(diaInicial)
-  const [hora, setHora] = useState('10:00')
+  const [hora, setHora] = useState(() => horaSugerida(diaInicial))
   const [tipo, setTipo] = useState<Cita['tipo']>('consulta')
   const [notas, setNotas] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -378,7 +423,16 @@ function NuevaCita({
           </Select>
         </Field>
         <Field label="Fecha" requerido>
-          <Input type="date" className="font-mono" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+          <Input
+            type="date"
+            className="font-mono"
+            min={diaEnZona()}
+            value={fecha}
+            onChange={(e) => {
+              setFecha(e.target.value)
+              setHora(horaSugerida(e.target.value))
+            }}
+          />
         </Field>
         <Field label="Hora" requerido>
           <Input type="time" className="font-mono" value={hora} onChange={(e) => setHora(e.target.value)} />
@@ -414,4 +468,11 @@ function NuevaCita({
       </form>
     </Card>
   )
+}
+
+/** 10:00 para otro día; hoy, la siguiente hora en punto (a las 22:20 no se sugiere 10:00, que ya pasó). */
+function horaSugerida(dia: string): string {
+  if (dia !== diaEnZona()) return '10:00'
+  const [h] = horaEnZona(new Date().toISOString()).split(':').map(Number)
+  return h < 10 ? '10:00' : `${String(Math.min(h + 1, 23)).padStart(2, '0')}:00`
 }

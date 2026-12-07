@@ -1,9 +1,7 @@
-import hmac
-import os
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -12,7 +10,7 @@ from app.database import get_db
 from app.models import Bitacora, Cita, Usuario
 from app.schemas import BitacoraOut, CitaIn, CitaOut, CitaUpdate, RecordatoriosConfigOut, RecordatoriosOut
 from app.security import medico_actual, usuario_actual
-from app.utils import aplicar_cambios, fin_de_hoy, obtener_paciente, registrar
+from app.utils import aplicar_cambios, exigir_fecha_no_pasada, fin_de_hoy, obtener_paciente, registrar
 
 router = APIRouter(tags=["Agenda y bitácora"])
 
@@ -53,6 +51,7 @@ def revaloraciones_pendientes(db: Session = Depends(get_db), _: Usuario = Depend
 @router.post("/citas", response_model=CitaOut, status_code=201, summary="Agenda una cita o revaloración")
 def crear_cita(datos: CitaIn, db: Session = Depends(get_db), usuario: Usuario = Depends(medico_actual)):
     obtener_paciente(db, datos.paciente_id, escritura=True)
+    exigir_fecha_no_pasada(datos.fecha_hora)
     medico_id = datos.medico_id or usuario.id
     medico = db.get(Usuario, medico_id)
     if medico is None or not medico.activo:
@@ -74,6 +73,8 @@ def editar_cita(cita_id: int, datos: CitaUpdate, db: Session = Depends(get_db),
     if cita is None:
         raise HTTPException(404, "Cita no encontrada")
     cambios = datos.model_dump(exclude_unset=True)
+    if cambios.get("fecha_hora") not in (None, cita.fecha_hora):
+        exigir_fecha_no_pasada(cambios["fecha_hora"])
     if cambios.get("estado") == "atendida" and cambios.get("fecha_hora", cita.fecha_hora) >= fin_de_hoy():
         raise HTTPException(409, "No se puede marcar como atendida una cita de un día que todavía no llega")
     # Si se reprograma una cita ya avisada, el paciente debe recibir el recordatorio de la nueva fecha.
@@ -102,23 +103,10 @@ def configuracion_recordatorios(_: Usuario = Depends(medico_actual)):
 
 @router.post("/citas/recordatorios/enviar", response_model=RecordatoriosOut,
              summary="Envía por Gmail los recordatorios pendientes de las citas de las próximas horas "
-                     "(RECORDATORIO_HORAS_ANTES, 24 por defecto). El backend también lo hace solo cada 15 minutos")
+                     "(RECORDATORIO_HORAS_ANTES, 24 por defecto). Solo se envían cuando el médico lo pide")
 def enviar_recordatorios(db: Session = Depends(get_db), usuario: Usuario = Depends(medico_actual)):
     _exigir_gmail()
     return recordatorios.enviar_pendientes(db, usuario)
-
-
-@router.get("/citas/recordatorios/cron", response_model=RecordatoriosOut, include_in_schema=False)
-def recordatorios_cron(request: Request, db: Session = Depends(get_db)):
-    """Para servidores que no están siempre encendidos (p. ej. Vercel): un cron llama aquí cada hora con
-    `Authorization: Bearer <CRON_SECRET>`. Sin CRON_SECRET definido, la ruta no existe (404)."""
-    secreto = os.getenv("CRON_SECRET", "")
-    if not secreto:
-        raise HTTPException(404, "Not Found")
-    if not hmac.compare_digest(request.headers.get("authorization", ""), f"Bearer {secreto}"):
-        raise HTTPException(401, "Token del cron inválido")
-    _exigir_gmail()
-    return recordatorios.enviar_pendientes(db)
 
 
 @router.post("/citas/{cita_id}/recordatorio", response_model=CitaOut,

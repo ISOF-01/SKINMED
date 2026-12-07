@@ -12,6 +12,7 @@ from sqlalchemy.orm import sessionmaker
 from app import correo, intentos, storage, vigencia
 from app.database import get_db
 from app.main import app
+from app.schemas import HistoriaIn
 from app.security import hash_password
 from tests.bd import engine_de_pruebas
 
@@ -42,11 +43,9 @@ def client(tmp_path, monkeypatch):
     app.dependency_overrides[get_db] = _get_db
     monkeypatch.setattr(storage, "STORAGE_DIR", tmp_path / "storage")
     monkeypatch.setattr(storage, "STORAGE_BUCKET", "")  # las pruebas nunca escriben en el bucket real
-    # Nunca se manda un correo real desde las pruebas: sin Gmail y sin el envío automático.
-    monkeypatch.setenv("RECORDATORIOS_AUTOMATICOS", "0")
+    # Nunca se manda un correo real desde las pruebas: sin Gmail.
     monkeypatch.delenv("GMAIL_USUARIO", raising=False)
     monkeypatch.delenv("GMAIL_CONTRASENA_APP", raising=False)
-    monkeypatch.delenv("CRON_SECRET", raising=False)
     monkeypatch.delenv("CONSENTIMIENTO_VIGENCIA_DIAS", raising=False)
     intentos.limpiar()
     with TestClient(app, base_url="http://testserver/api") as c:  # las rutas cuelgan de /api
@@ -519,6 +518,13 @@ def test_citas(client, auth):
     assert client.patch(f"/citas/{cid}", headers=auth, json={"estado": "cancelada"}).json()["estado"] == "cancelada"
     assert client.patch(f"/citas/{cid}", headers=auth, json={"estado": "perdida"}).status_code == 422
     assert client.post("/citas", headers=auth, json={"paciente_id": 4, "fecha_hora": "2027-01-15T10:30:00", "tipo": "otra"}).status_code == 422
+    # Días que ya pasaron: ni agendar ni reprogramar. Hoy sí, aunque la hora ya haya pasado.
+    ayer = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
+    r = client.post("/citas", headers=auth, json={"paciente_id": 4, "fecha_hora": ayer, "tipo": "consulta"})
+    assert r.status_code == 422 and "ya pasó" in r.json()["detail"]
+    assert client.patch(f"/citas/{cid}", headers=auth, json={"fecha_hora": ayer}).status_code == 422
+    ahora = datetime.now(timezone.utc).isoformat()
+    assert client.post("/citas", headers=auth, json={"paciente_id": 4, "fecha_hora": ahora, "tipo": "consulta"}).status_code == 201
     assert client.post("/citas", headers=auth, json={"paciente_id": 4, "fecha_hora": "2027-01-15T10:30:00", "tipo": "consulta", "medico_id": 99}).status_code == 422
     assert client.patch("/citas/999", headers=auth, json={"notas": "x"}).status_code == 404
 
@@ -605,14 +611,6 @@ def test_recordatorios_sin_gmail(client, auth):
     assert r.status_code == 503 and "GMAIL" not in r.json()["detail"]  # el médico no ve nombres de variables
     assert client.post("/citas/2/recordatorio", headers=auth).status_code == 503
     assert client.get("/citas/recordatorios/configuracion").status_code == 401
-
-
-def test_cron_de_recordatorios(client, buzon, monkeypatch):
-    assert client.get("/citas/recordatorios/cron").status_code == 404  # sin CRON_SECRET no existe
-    monkeypatch.setenv("CRON_SECRET", "secreto-del-cron")
-    assert client.get("/citas/recordatorios/cron", headers={"Authorization": "Bearer otro"}).status_code == 401
-    r = client.get("/citas/recordatorios/cron", headers={"Authorization": "Bearer secreto-del-cron"})
-    assert r.status_code == 200 and set(r.json()) == {"enviados", "sin_correo", "fallidos"}
 
 
 # ---------- Modo captura ----------
@@ -724,6 +722,19 @@ def test_bitacora_no_repite_la_misma_consulta(client, auth):
     client.get("/pacientes/1/historia-clinica/pdf", headers=auth)
     pdfs = [f for f in client.get("/bitacora", headers=auth, params={"paciente_id": 1}).json() if f["detalle"] == {"pdf": True}]
     assert len(pdfs) == 2
+
+
+def test_bitacora_nombra_solo_lo_que_cambio(client, auth):
+    """La pantalla manda la historia completa; la bitácora solo debe nombrar lo que se modificó."""
+    client.post("/pacientes/4/historia-clinica", headers=auth, json={
+        "diagnostico": "Acné", "peso_kg": 58.5, "heredofamiliares": []})
+    actual = client.get("/pacientes/4/historia-clinica", headers=auth).json()
+    campos_in = set(HistoriaIn.model_fields)
+    completo = {k: v for k, v in actual.items() if k in campos_in}
+    client.patch("/pacientes/4/historia-clinica", headers=auth, json={**completo, "diagnostico": "Acné leve"})
+    filas = client.get("/bitacora", headers=auth, params={"paciente_id": 4}).json()
+    ultima = next(f for f in filas if f["accion"] == "modificacion" and f["tabla"] == "historias_clinicas")
+    assert ultima["detalle"] == {"campos": ["diagnostico"]}
 
 
 def test_salud(client):

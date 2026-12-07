@@ -76,7 +76,7 @@ function fechaCorta(valor: string | null): string | null {
     : new Date(valor)
   return Number.isNaN(fecha.getTime())
     ? null
-    : fecha.toLocaleDateString('es-MX')
+    : fecha.toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
 function convertirPaciente(paciente: Paciente): PacienteItem {
