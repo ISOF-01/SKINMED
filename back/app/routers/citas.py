@@ -1,9 +1,7 @@
-import hmac
-import os
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -105,23 +103,10 @@ def configuracion_recordatorios(_: Usuario = Depends(medico_actual)):
 
 @router.post("/citas/recordatorios/enviar", response_model=RecordatoriosOut,
              summary="Envía por Gmail los recordatorios pendientes de las citas de las próximas horas "
-                     "(RECORDATORIO_HORAS_ANTES, 24 por defecto). El backend también lo hace solo cada 15 minutos")
+                     "(RECORDATORIO_HORAS_ANTES, 24 por defecto). Solo se envían cuando el médico lo pide")
 def enviar_recordatorios(db: Session = Depends(get_db), usuario: Usuario = Depends(medico_actual)):
     _exigir_gmail()
     return recordatorios.enviar_pendientes(db, usuario)
-
-
-@router.get("/citas/recordatorios/cron", response_model=RecordatoriosOut, include_in_schema=False)
-def recordatorios_cron(request: Request, db: Session = Depends(get_db)):
-    """Para servidores que no están siempre encendidos (p. ej. Vercel): un cron llama aquí cada hora con
-    `Authorization: Bearer <CRON_SECRET>`. Sin CRON_SECRET definido, la ruta no existe (404)."""
-    secreto = os.getenv("CRON_SECRET", "")
-    if not secreto:
-        raise HTTPException(404, "Not Found")
-    if not hmac.compare_digest(request.headers.get("authorization", ""), f"Bearer {secreto}"):
-        raise HTTPException(401, "Token del cron inválido")
-    _exigir_gmail()
-    return recordatorios.enviar_pendientes(db)
 
 
 @router.post("/citas/{cita_id}/recordatorio", response_model=CitaOut,

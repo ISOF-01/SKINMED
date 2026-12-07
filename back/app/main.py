@@ -1,14 +1,13 @@
-import asyncio
 import logging
 import os
-from contextlib import asynccontextmanager, suppress
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
-from app import correo, recordatorios, storage
+from app import correo, storage
 from app.routers import archivos, auth, captura, citas, clinico, pacientes, usuarios
 
 storage.avisar_configuracion()
@@ -17,18 +16,12 @@ log = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
 async def ciclo_de_vida(_: FastAPI):
-    """Al arrancar, inicia el envío automático de recordatorios por Gmail (si está configurado)."""
-    tarea = None
-    if recordatorios.automatico_activo():
-        tarea = asyncio.create_task(recordatorios.ciclo_automatico())
-        log.info("Recordatorios por Gmail activos: %s h antes de cada cita", recordatorios.horas_antes())
-    elif not correo.configurado():
+    """Al arrancar avisa si los recordatorios por Gmail están disponibles. Solo se envían desde la Agenda."""
+    if correo.configurado():
+        log.info("Recordatorios por Gmail disponibles en la Agenda (se envían solo cuando el médico lo pide)")
+    else:
         log.info("Recordatorios por Gmail apagados: define GMAIL_USUARIO y GMAIL_CONTRASENA_APP para activarlos.")
     yield
-    if tarea:
-        tarea.cancel()
-        with suppress(asyncio.CancelledError):
-            await tarea
 
 
 app = FastAPI(
