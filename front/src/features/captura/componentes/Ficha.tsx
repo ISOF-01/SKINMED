@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Callout } from '@/components/ui/callout'
 import { Card } from '@/components/ui/card'
@@ -32,7 +32,7 @@ import { edad, nombreCompleto, SIN_ALERGIAS, sinAlergias } from '@/features/expe
 import { ENTIDADES, ESCOLARIDADES, GRUPOS_SANGUINEOS, type GrupoSanguineo } from '@/features/pacientes/tipos'
 import { PanelFirma } from '@/features/consentimientos/componentes/PanelFirma'
 import type { Firma } from '@/features/consentimientos/tipos'
-import { fechaLocal, formatFecha } from '@/lib/utils'
+import { cn, fechaLocal, formatFecha } from '@/lib/utils'
 import { ACEPTACION_AVISO, avisoEnTexto, seccionesDelAviso, TITULO_AVISO, VERSION_AVISO } from '../avisoPrivacidad'
 import { MarcoCaptura } from './MarcoCaptura'
 
@@ -143,12 +143,14 @@ function cambios(p: Paciente, f: FormFicha, paso: number): PacienteUpdate {
   return Object.fromEntries(Object.entries(nuevo).filter(([k, v]) => (actual[k] ?? null) !== v)) as PacienteUpdate
 }
 
+const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 function validar(f: FormFicha, paso: number, hoy: string): string | null {
   if (paso === 0) {
     if (!f.nombre.trim() || !f.apellidos.trim() || !f.fecha_nacimiento || !f.sexo || !f.telefono.trim() || !f.contacto_emergencia.trim())
       return 'Completa los campos marcados con *.'
     if (f.fecha_nacimiento > hoy) return 'La fecha de nacimiento no puede ser futura.'
-    if (f.correo.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.correo.trim())) return 'Revisa el correo electrónico (ej. nombre@correo.com).'
+    if (f.correo.trim() && !CORREO.test(f.correo.trim())) return 'Revisa el correo electrónico (ej. nombre@correo.com).'
   }
   if (paso === 1) {
     if (f.tieneAlergias === null) return 'Contesta si tienes alergias.'
@@ -232,6 +234,10 @@ export function Ficha({
   const [aceptaAviso, setAceptaAviso] = useState(false)
   const [firma, setFirma] = useState<Firma>({ estado: 'vacia' })
   const [intentado, setIntentado] = useState(false)
+  // Cuenta cada intento de avanzar: si el error se repite igual, también hay que volver a mostrarlo.
+  const [intentos, setIntentos] = useState(0)
+  const arriba = useRef<HTMLDivElement>(null)
+  const aviso = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const hoy = fechaLocal(new Date())
@@ -255,6 +261,15 @@ export function Ficha({
     setAntecedentes((a) => (a ? { ...a, ...cambio } : a))
     setError(null)
   }
+  // Cada paso empieza desde arriba (el contenido se desplaza dentro del marco, no la ventana).
+  useEffect(() => {
+    arriba.current?.scrollIntoView({ block: 'start' })
+  }, [paso])
+  // El aviso está arriba del formulario: si el paciente tocó "Siguiente" desde abajo, se lo llevamos a la vista.
+  useEffect(() => {
+    if (error) aviso.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [error, intentos])
+
   const ir = (p: number) => {
     setPaso(p)
     setError(null)
@@ -291,6 +306,7 @@ export function Ficha({
   async function siguiente() {
     if (guardando) return
     setIntentado(true)
+    setIntentos((n) => n + 1)
     if (paso === 2) return firmar()
     const problema =
       validar(form, paso, hoy) ??
@@ -361,26 +377,30 @@ export function Ficha({
         </>
       }
     >
+      <div ref={arriba} />
       <h1 className="font-display text-2xl font-semibold">{titulo}</h1>
       <p className="mt-1 text-gris-700">{subtitulo}</p>
       {error && (
-        <Callout tipo="aviso" titulo={error} className="mt-4 border-error bg-error-bg" />
+        <div ref={aviso} role="alert">
+          <Callout tipo="aviso" titulo={error} className="mt-4 border-error bg-error-bg" />
+        </div>
       )}
 
       {paso === 0 && (
         <Card className="mt-4 grid gap-x-6 gap-y-4 p-6 landscape:grid-cols-3 portrait:grid-cols-2">
           <Field label="Nombre(s)" requerido>
-            <Input value={form.nombre} onChange={(e) => poner('nombre', e.target.value)} autoComplete="given-name" />
+            <Input value={form.nombre} onChange={(e) => poner('nombre', e.target.value)} autoComplete="given-name" invalid={intentado && !form.nombre.trim()} />
           </Field>
           <Field label="Apellidos" requerido>
-            <Input value={form.apellidos} onChange={(e) => poner('apellidos', e.target.value)} autoComplete="family-name" />
+            <Input value={form.apellidos} onChange={(e) => poner('apellidos', e.target.value)} autoComplete="family-name" invalid={intentado && !form.apellidos.trim()} />
           </Field>
           <Field label="Fecha de nacimiento" requerido>
-            <Input type="date" max={hoy} value={form.fecha_nacimiento} onChange={(e) => poner('fecha_nacimiento', e.target.value)} className="font-mono" />
+            <Input type="date" max={hoy} value={form.fecha_nacimiento} onChange={(e) => poner('fecha_nacimiento', e.target.value)} className="font-mono" invalid={intentado && (!form.fecha_nacimiento || form.fecha_nacimiento > hoy)} />
           </Field>
           <div>
-            <p className="mb-1.5 text-sm font-semibold">
+            <p className={cn('mb-1.5 text-sm font-semibold', intentado && !form.sexo && 'text-error')}>
               Sexo<span className="ml-0.5 text-error">*</span>
+              {intentado && !form.sexo && <span className="ml-2 font-normal">Elige una opción</span>}
             </p>
             <PillGroup ariaLabel="Sexo" value={form.sexo} onChange={(v) => poner('sexo', v)} options={SEXOS} />
           </div>
@@ -395,10 +415,10 @@ export function Ficha({
             </Select>
           </Field>
           <Field label="Teléfono celular" requerido>
-            <Input type="tel" inputMode="tel" value={form.telefono} onChange={(e) => poner('telefono', e.target.value)} autoComplete="tel" />
+            <Input type="tel" inputMode="tel" value={form.telefono} onChange={(e) => poner('telefono', e.target.value)} autoComplete="tel" invalid={intentado && !form.telefono.trim()} />
           </Field>
           <Field label="Correo electrónico">
-            <Input type="email" value={form.correo} onChange={(e) => poner('correo', e.target.value)} autoComplete="email" />
+            <Input type="email" value={form.correo} onChange={(e) => poner('correo', e.target.value)} autoComplete="email" invalid={intentado && !!form.correo.trim() && !CORREO.test(form.correo.trim())} />
           </Field>
           <Field label="Ocupación">
             <Input value={form.ocupacion} onChange={(e) => poner('ocupacion', e.target.value)} />
@@ -440,7 +460,7 @@ export function Ficha({
             <Input value={form.domicilio} onChange={(e) => poner('domicilio', e.target.value)} autoComplete="street-address" />
           </Field>
           <Field label="Contacto de emergencia" requerido ayuda="Nombre y teléfono">
-            <Input value={form.contacto_emergencia} onChange={(e) => poner('contacto_emergencia', e.target.value)} />
+            <Input value={form.contacto_emergencia} onChange={(e) => poner('contacto_emergencia', e.target.value)} invalid={intentado && !form.contacto_emergencia.trim()} />
           </Field>
         </Card>
       )}
