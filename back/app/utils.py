@@ -2,7 +2,7 @@ from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import vigencia
@@ -91,9 +91,27 @@ def guardar_version_historia(db: Session, historia: HistoriaClinica, usuario: Us
     return campos
 
 
+# Una misma consulta repetida en este lapso no se vuelve a anotar (abrir el expediente pide varias cosas a la vez
+# y cada pantalla se recarga; sin esto, un paciente en 10 minutos llenaba la bitácora con 137 "Consultó").
+VENTANA_CONSULTAS = timedelta(minutes=10)
+
+
 def registrar(db: Session, usuario: Usuario, accion: str, tabla: str, registro_id: int | None = None,
               paciente_id: int | None = None, detalle: dict | None = None) -> None:
-    """Agrega un renglón a la bitácora (quién consultó, agregó o modificó qué). No guarda valores clínicos."""
+    """Agrega un renglón a la bitácora (quién consultó, agregó o modificó qué). No guarda valores clínicos.
+    Las altas y modificaciones se anotan siempre; una consulta simple (sin detalle) no se repite si el mismo
+    usuario ya consultó lo mismo en los últimos 10 minutos. Las consultas con detalle (PDF, modo captura) sí."""
+    if accion == "consulta" and detalle is None:
+        ya = db.scalar(select(Bitacora.id).where(
+            Bitacora.usuario_id == usuario.id, Bitacora.accion == "consulta", Bitacora.tabla == tabla,
+            Bitacora.paciente_id.is_(None) if paciente_id is None else Bitacora.paciente_id == paciente_id,
+            Bitacora.registro_id.is_(None) if registro_id is None else Bitacora.registro_id == registro_id,
+            # detalle=None se guarda como null de JSON (no NULL de SQL): coalesce cubre los dos casos.
+            func.coalesce(func.jsonb_typeof(Bitacora.detalle), "null") == "null",
+            Bitacora.fecha > func.now() - VENTANA_CONSULTAS,
+        ).limit(1))
+        if ya is not None:
+            return
     db.add(Bitacora(usuario_id=usuario.id, paciente_id=paciente_id, accion=accion, tabla=tabla,
                     registro_id=registro_id, detalle=detalle))
 
