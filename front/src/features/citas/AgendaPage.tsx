@@ -272,7 +272,8 @@ function FilaCita({
         <span className={cn('w-14 font-mono text-base', cita.estado === 'cancelada' && 'text-gris-500 line-through')}>
           {horaEnZona(cita.fecha_hora)}
         </span>
-        <div className="min-w-0 flex-1">
+        {/* En teléfono el nombre ocupa la fila; las etiquetas y acciones bajan, alineadas con el nombre. */}
+        <div className="min-w-0 flex-1 basis-48">
           <Link to={`/pacientes/${cita.paciente_id}`} className="font-semibold hover:text-azul-700">
             {nombre}
           </Link>
@@ -283,10 +284,12 @@ function FilaCita({
             </p>
           )}
         </div>
-        <BadgeTipo tipo={cita.tipo} />
-        <BadgeEstado estado={cita.estado} />
+        <div className="flex gap-2 max-sm:w-full max-sm:pl-[4.25rem]">
+          <BadgeTipo tipo={cita.tipo} />
+          <BadgeEstado estado={cita.estado} />
+        </div>
         {cita.estado === 'programada' && (
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1 max-sm:-ml-3 max-sm:w-[calc(100%+0.75rem)]">
             {yaLlego && (
               <Button size="sm" variant="ghost" disabled={guardando} onClick={() => cambiar({ estado: 'atendida' })}>
                 Atendida

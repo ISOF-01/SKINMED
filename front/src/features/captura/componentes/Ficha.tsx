@@ -387,7 +387,7 @@ export function Ficha({
       )}
 
       {paso === 0 && (
-        <Card className="mt-4 grid gap-x-6 gap-y-4 p-6 landscape:grid-cols-3 portrait:grid-cols-2">
+        <Card className="mt-4 grid gap-x-6 gap-y-4 p-6 landscape:grid-cols-3 sm:portrait:grid-cols-2">
           <Field label="Nombre(s)" requerido>
             <Input value={form.nombre} onChange={(e) => poner('nombre', e.target.value)} autoComplete="given-name" invalid={intentado && !form.nombre.trim()} />
           </Field>

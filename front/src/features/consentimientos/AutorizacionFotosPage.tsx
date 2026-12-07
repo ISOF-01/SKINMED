@@ -91,7 +91,7 @@ export function AutorizacionFotosPage() {
         </Button>
       }
     >
-      <article className="overflow-y-auto rounded-lg border border-gris-100 bg-blanco p-6">
+      <article className="overflow-y-auto rounded-lg border border-gris-100 bg-blanco p-6 max-sm:shrink-0 max-sm:overflow-visible max-sm:p-4">
         <h1 className="text-2xl font-bold">{TEXTO.encabezado}</h1>
         <p className="mt-3">{TEXTO.proposito}</p>
         <div className="mt-4">
@@ -113,7 +113,7 @@ export function AutorizacionFotosPage() {
         )}
       </article>
 
-      <div className="grid max-h-full gap-4 overflow-y-auto rounded-lg border border-gris-100 bg-blanco p-6 portrait:grid-cols-2 landscape:content-start">
+      <div className="grid max-h-full gap-4 overflow-y-auto rounded-lg border border-gris-100 bg-blanco p-6 landscape:content-start max-sm:max-h-none max-sm:shrink-0 max-sm:overflow-visible max-sm:p-4 sm:portrait:grid-cols-2">
         <div className="flex flex-col gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-gris-700">Paciente</p>

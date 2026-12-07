@@ -7,7 +7,7 @@ export function PantallaPaciente({ paso, children, acciones }: { paso: string; c
   useBloquearAtras()
   return (
     <div className="flex h-dvh flex-col bg-gris-50">
-      <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-gris-100 bg-blanco px-6">
+      <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-gris-100 bg-blanco px-4 sm:px-6">
         <span className="font-display text-lg font-bold">
           SKIN<span className="text-rosa-700">MED</span>
         </span>
@@ -15,10 +15,11 @@ export function PantallaPaciente({ paso, children, acciones }: { paso: string; c
           {paso}
         </span>
       </header>
-      <main className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-4 p-6 landscape:grid-cols-[minmax(0,1fr)_360px] landscape:grid-rows-[minmax(0,1fr)]">
+      {/* Teléfono: carta y firma una debajo de otra, con una sola barra de desplazamiento. */}
+      <main className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-4 p-6 landscape:grid-cols-[minmax(0,1fr)_360px] landscape:grid-rows-[minmax(0,1fr)] max-sm:flex max-sm:flex-col max-sm:overflow-y-auto max-sm:p-4">
         {children}
       </main>
-      <footer className="flex shrink-0 justify-end gap-4 border-t border-gris-100 bg-blanco px-6 py-4">
+      <footer className="flex shrink-0 justify-end gap-3 border-t border-gris-100 bg-blanco px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:gap-4 sm:px-6 sm:py-4">
         {acciones}
       </footer>
     </div>

@@ -51,7 +51,7 @@ export function PacienteHeader({ paciente, acciones = true }: { paciente: Pacien
         )}
       </div>
       {acciones && (
-        <div className="flex basis-full gap-3 lg:basis-auto lg:shrink-0">
+        <div className="flex basis-full flex-wrap gap-3 lg:basis-auto lg:shrink-0">
           <Button variant="ghost" asChild>
             <Link to={`/pacientes/${paciente.id}/editar`}>Editar datos</Link>
           </Button>
