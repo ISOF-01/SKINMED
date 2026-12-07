@@ -7,7 +7,7 @@ import { Breadcrumb } from '@/features/expediente/componentes/Breadcrumb'
 import { ErrorCarga, EsqueletoExpediente, SkeletonLista } from '@/features/expediente/componentes/Estados'
 import { PacienteHeader } from '@/features/expediente/componentes/PacienteHeader'
 import { ExpedienteTabs } from '@/features/expediente/componentes/ExpedienteTabs'
-import { ACCIONES, nombreTabla } from '@/features/bitacora/etiquetas'
+import { ACCIONES, detalleLegible, nombreTabla } from '@/features/bitacora/etiquetas'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -16,15 +16,7 @@ import { diaEnZona, diaLargo, horaEnZona } from '@/lib/zona'
 
 const LOTE = 200
 
-/** "tipo_piel, gineco_obstetricos" -> "tipo piel, gineco obstetricos": qué campos cambiaron. */
-function detalle(e: EventoBitacora): string | null {
-  const d = e.detalle
-  if (!d) return null
-  if (Array.isArray(d.campos)) return `Campos: ${(d.campos as string[]).map((c) => c.replaceAll('_', ' ')).join(', ')}`
-  if (d.pdf) return 'Descargó el PDF'
-  if (d.modo_captura) return 'Desde la tablet (modo captura)'
-  return null
-}
+const detalle = (e: EventoBitacora) => detalleLegible(e.detalle)
 
 const VARIANTE = { alta: 'exito', modificacion: 'aviso', consulta: 'neutral' } as const
 
