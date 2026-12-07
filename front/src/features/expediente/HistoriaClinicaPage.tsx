@@ -295,7 +295,7 @@ export function HistoriaClinicaPage() {
 
       {guardada ? (
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Callout tipo="info" className="min-w-0 flex-1" titulo={`Elaborada el ${formatFecha(guardada.fecha)} por ${guardada.medico.nombre}`}>
+          <Callout tipo="info" className="min-w-0 flex-1 basis-72" titulo={`Elaborada el ${formatFecha(guardada.fecha)} por ${guardada.medico.nombre}`}>
             Cada cambio queda en la bitácora.
           </Callout>
           <div className="flex flex-col items-end gap-1">

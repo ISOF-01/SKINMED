@@ -70,8 +70,23 @@ export function Layout() {
 
   return (
     <div className="app">
+      {/* Teléfono (menos de 640 px): barra de arriba con el logo y la salida; el menú va abajo. */}
+      <header className="sticky top-0 z-30 flex h-14 flex-none items-center justify-between bg-gris-700 pl-4 pr-1 text-blanco sm:hidden">
+        <span className="font-display text-lg font-bold">
+          SKIN<span className="text-rosa-500">MED</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => confirmarSalida.current?.showModal()}
+          aria-label="Cerrar sesión"
+          className="flex size-12 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-blanco hover:bg-blanco/8"
+        >
+          <LogOut className="size-5" aria-hidden />
+        </button>
+      </header>
+
       <nav
-        className="sticky top-0 flex h-dvh w-[88px] flex-none flex-col gap-1 bg-gris-700 px-2 py-4 text-blanco xl:w-60 xl:px-4 xl:py-6"
+        className="sticky top-0 hidden h-dvh w-[88px] flex-none flex-col gap-1 bg-gris-700 px-2 py-4 text-blanco sm:flex xl:w-60 xl:px-4 xl:py-6"
         aria-label="Menú principal"
       >
         <div className="pb-4 text-center font-display text-sm font-bold xl:pb-5 xl:pl-3 xl:text-left xl:text-xl">
@@ -134,6 +149,32 @@ export function Layout() {
       <main className="contenido min-w-0">
         {sinExpediente && activa && CLINICAS.includes(activa) ? <Navigate to={esAdmin ? '/usuarios' : '/perfil'} replace /> : <Outlet />}
       </main>
+
+      {/* Teléfono: menú fijo abajo, al alcance del pulgar. */}
+      <nav
+        aria-label="Menú principal"
+        className="fixed inset-x-0 bottom-0 z-30 flex bg-gris-700 px-1 pb-[env(safe-area-inset-bottom)] text-blanco sm:hidden"
+      >
+        {[...menu, { clave: 'perfil' as Seccion, to: '/perfil', label: 'Cuenta', Icono: UserRoundCog }].map(({ clave, to, label, Icono }) => {
+          const activo = activa === clave
+          return (
+            <Link
+              key={clave}
+              to={to}
+              aria-current={activo ? 'page' : undefined}
+              className={cn(
+                'flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] text-blanco no-underline',
+                activo ? 'font-semibold text-rosa-100' : 'opacity-80',
+              )}
+            >
+              <span className={cn('flex h-7 w-12 items-center justify-center rounded-full', activo && 'bg-blanco/15')}>
+                <Icono className="size-5" aria-hidden />
+              </span>
+              <span className="max-w-full truncate">{label}</span>
+            </Link>
+          )
+        })}
+      </nav>
 
       <dialog
         ref={confirmarSalida}

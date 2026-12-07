@@ -78,7 +78,7 @@ export function PanelPage() {
         />
       </div>
 
-      <div className="grid gap-6 landscape:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 landscape:grid-cols-2">
         <Card className="p-5">
           <div className="flex items-center justify-between gap-3">
             <CardTitle className="flex items-center gap-2">
@@ -194,7 +194,7 @@ function SkeletonPanel() {
           </Card>
         ))}
       </div>
-      <div className="grid gap-6 landscape:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 landscape:grid-cols-2">
         <SkeletonLista filas={4} className="p-5" />
         <SkeletonLista filas={4} className="p-5" />
       </div>
