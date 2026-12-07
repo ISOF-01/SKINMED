@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorCarga } from '@/features/expediente/componentes/Estados'
+import { sesionCaptura } from '@/features/captura/sesionCaptura'
 import { useAsync } from '@/lib/useAsync'
 import { pacientesApi } from './api'
 import type { Paciente } from './tipos'
@@ -153,7 +154,9 @@ export function ListaPacientesPage({
       onNuevoPaciente()
       return
     }
-    navigate('/pacientes/nuevo')
+    // El paciente nuevo llena sus datos en la tablet (modo captura). Se descarta una captura anterior sin terminar.
+    sesionCaptura.borrar('nuevo')
+    navigate('/captura/nuevo')
   }
 
   const handleAbrir = (id: number) => {

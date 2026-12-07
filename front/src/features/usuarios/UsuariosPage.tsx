@@ -189,13 +189,13 @@ function CamposCuenta({ f, poner, rolBloqueado = false }: { f: FormCuenta; poner
       <Field label="Correo electrónico" requerido ayuda="Con él inicia sesión.">
         <Input type="email" value={f.correo} maxLength={150} onChange={(e) => poner({ correo: e.target.value })} />
       </Field>
-      <Field label="Cédula profesional">
+      <Field label="Cédula profesional" ayuda="Sin cédula, la cuenta no entra al expediente clínico (pacientes, citas, notas).">
         <Input value={f.cedula} maxLength={20} className="font-mono" onChange={(e) => poner({ cedula: e.target.value })} />
       </Field>
       <Field label="Especialidad" requerido>
         <Input value={f.especialidad} maxLength={100} onChange={(e) => poner({ especialidad: e.target.value })} />
       </Field>
-      <Field label="Rol" ayuda={rolBloqueado ? 'No puedes quitarte el rol de administrador.' : 'El administrador también trabaja como médico.'}>
+      <Field label="Rol" ayuda={rolBloqueado ? 'No puedes quitarte el rol de administrador.' : 'Si tiene cédula, el administrador también trabaja como médico.'}>
         <Select value={f.rol} disabled={rolBloqueado} onChange={(e) => poner({ rol: e.target.value as Rol })}>
           {ROLES.map((r) => (
             <option key={r.valor} value={r.valor}>

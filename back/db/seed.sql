@@ -41,6 +41,10 @@ UPDATE historias_clinicas SET
     fototipo = 'III', tipo_piel = 'mixta'
 WHERE paciente_id = 1;
 
+-- A previous version of patient 1's history (before the diagnosis was updated)
+INSERT INTO historias_clinicas_versiones (historia_id, paciente_id, usuario_id, fecha, campos, datos) VALUES
+  (1, 1, 1, now() - interval '20 days', '["diagnostico"]', '{"diagnostico": "Arrugas dinámicas frontales leves"}');
+
 INSERT INTO notas_evolucion (paciente_id, medico_id, fecha, motivo, evolucion, presion_arterial, frecuencia_cardiaca, diagnostico, plan, corrige_nota_id) VALUES
   (1, 1, now() - interval '30 days', 'Líneas de expresión en la frente', 'Primera aplicación sin complicaciones', '110/70', 72, 'Arrugas dinámicas frontales', 'Revaloración en 15 días', NULL),
   (2, 1, now() - interval '20 days', 'Manchas en mejillas', 'Primera sesión de peeling, eritema leve', '125/80', 78, 'Melasma', 'Protector solar, revaloración en 30 días', NULL),

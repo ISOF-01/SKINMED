@@ -595,6 +595,19 @@
               }
             ],
             "title": "Tratamiento"
+          },
+          "vigente_hasta": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "readOnly": true,
+            "title": "Vigente Hasta"
           }
         },
         "required": [
@@ -611,7 +624,8 @@
           "lugar",
           "firma_url",
           "testigos",
-          "pdf_url"
+          "pdf_url",
+          "vigente_hasta"
         ],
         "title": "ConsentimientoOut",
         "type": "object"
@@ -1612,6 +1626,50 @@
           "imc"
         ],
         "title": "HistoriaOut",
+        "type": "object"
+      },
+      "HistoriaVersionOut": {
+        "description": "Cómo estaba la historia clínica ANTES de un cambio: `datos` es la copia completa y `campos`, lo que se cambió.",
+        "properties": {
+          "campos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Campos",
+            "type": "array"
+          },
+          "datos": {
+            "additionalProperties": true,
+            "title": "Datos",
+            "type": "object"
+          },
+          "fecha": {
+            "format": "date-time",
+            "title": "Fecha",
+            "type": "string"
+          },
+          "historia_id": {
+            "title": "Historia Id",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "usuario_id": {
+            "title": "Usuario Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "historia_id",
+          "usuario_id",
+          "fecha",
+          "campos",
+          "datos"
+        ],
+        "title": "HistoriaVersionOut",
         "type": "object"
       },
       "LoginIn": {
@@ -3018,70 +3076,30 @@
         "title": "ProcedimientoOut",
         "type": "object"
       },
-      "RegistroIn": {
+      "RecordatoriosOut": {
+        "description": "Resultado de enviar los recordatorios pendientes por Gmail.",
         "properties": {
-          "cedula_profesional": {
-            "anyOf": [
-              {
-                "maxLength": 20,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cedula Profesional"
+          "enviados": {
+            "title": "Enviados",
+            "type": "integer"
           },
-          "codigo_registro": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Codigo Registro"
+          "fallidos": {
+            "description": "Gmail no aceptó el correo; se reintenta en la siguiente revisión",
+            "title": "Fallidos",
+            "type": "integer"
           },
-          "contraseña": {
-            "maxLength": 72,
-            "minLength": 8,
-            "title": "Contraseña",
-            "type": "string"
-          },
-          "correo": {
-            "maxLength": 150,
-            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
-            "title": "Correo",
-            "type": "string"
-          },
-          "especialidad": {
-            "anyOf": [
-              {
-                "maxLength": 100,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Por defecto, Dermatología",
-            "title": "Especialidad"
-          },
-          "nombre": {
-            "maxLength": 150,
-            "minLength": 1,
-            "title": "Nombre",
-            "type": "string"
+          "sin_correo": {
+            "description": "Citas que no se avisaron porque el paciente no tiene correo",
+            "title": "Sin Correo",
+            "type": "integer"
           }
         },
         "required": [
-          "nombre",
-          "correo",
-          "contraseña"
+          "enviados",
+          "sin_correo",
+          "fallidos"
         ],
-        "title": "RegistroIn",
+        "title": "RecordatoriosOut",
         "type": "object"
       },
       "SesionFotoIn": {
@@ -3761,47 +3779,6 @@
         ]
       }
     },
-    "/api/auth/registro": {
-      "post": {
-        "operationId": "registro_api_auth_registro_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegistroIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UsuarioOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Crea una cuenta nueva de médico",
-        "tags": [
-          "Autenticación"
-        ]
-      }
-    },
     "/api/auth/verificar-contrasena": {
       "post": {
         "operationId": "verificar_contrasena_api_auth_verificar_contrasena_post",
@@ -4409,6 +4386,32 @@
         ]
       }
     },
+    "/api/citas/recordatorios/enviar": {
+      "post": {
+        "operationId": "enviar_recordatorios_api_citas_recordatorios_enviar_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordatoriosOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Envía por Gmail los recordatorios pendientes de las citas de las próximas horas (RECORDATORIO_HORAS_ANTES, 24 por defecto). El backend también lo hace solo cada 15 minutos",
+        "tags": [
+          "Agenda y bitácora"
+        ]
+      }
+    },
     "/api/citas/revaloraciones-pendientes": {
       "get": {
         "operationId": "revaloraciones_pendientes_api_citas_revaloraciones_pendientes_get",
@@ -4491,6 +4494,53 @@
           }
         ],
         "summary": "Reprograma, cancela o marca como atendida una cita",
+        "tags": [
+          "Agenda y bitácora"
+        ]
+      }
+    },
+    "/api/citas/{cita_id}/recordatorio": {
+      "post": {
+        "operationId": "enviar_recordatorio_api_citas__cita_id__recordatorio_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cita_id",
+            "required": true,
+            "schema": {
+              "title": "Cita Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CitaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Envía ahora por Gmail el recordatorio de una cita (o lo reenvía). 409 si el paciente no tiene correo o la cita no está programada; 502 si Gmail no lo acepta",
         "tags": [
           "Agenda y bitácora"
         ]
@@ -5284,6 +5334,57 @@
           }
         ],
         "summary": "Historia clínica en PDF con el formato en papel (Hoja 1 y Hoja 2)",
+        "tags": [
+          "Expediente clínico"
+        ]
+      }
+    },
+    "/api/pacientes/{paciente_id}/historia-clinica/versiones": {
+      "get": {
+        "operationId": "versiones_historia_api_pacientes__paciente_id__historia_clinica_versiones_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paciente_id",
+            "required": true,
+            "schema": {
+              "title": "Paciente Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HistoriaVersionOut"
+                  },
+                  "title": "Response Versiones Historia Api Pacientes  Paciente Id  Historia Clinica Versiones Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Versiones anteriores de la historia clínica (cómo estaba antes de cada cambio), la más reciente primero",
         "tags": [
           "Expediente clínico"
         ]

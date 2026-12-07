@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Cita, NotaEvolucion, Paciente, Usuario
 from app.schemas import PacienteIn, PacienteListItem, PacienteOut, PacienteUpdate
-from app.security import usuario_actual
+from app.security import medico_actual
 from app.utils import aplicar_cambios, obtener_paciente, registrar
 
 router = APIRouter(prefix="/pacientes", tags=["Pacientes"])
@@ -19,7 +19,7 @@ def listar(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
-    _: Usuario = Depends(usuario_actual),
+    _: Usuario = Depends(medico_actual),
 ):
     proxima = (
         select(func.min(Cita.fecha_hora))
@@ -47,7 +47,7 @@ def listar(
 
 
 @router.post("", response_model=PacienteOut, status_code=201, summary="Alta de paciente (el folio se genera solo)")
-def crear(datos: PacienteIn, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
+def crear(datos: PacienteIn, db: Session = Depends(get_db), usuario: Usuario = Depends(medico_actual)):
     paciente = Paciente(**datos.model_dump())
     db.add(paciente)
     db.flush()
@@ -58,7 +58,7 @@ def crear(datos: PacienteIn, db: Session = Depends(get_db), usuario: Usuario = D
 
 
 @router.get("/{paciente_id}", response_model=PacienteOut, summary="Ficha del paciente")
-def ver(paciente_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
+def ver(paciente_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(medico_actual)):
     paciente = obtener_paciente(db, paciente_id)
     registrar(db, usuario, "consulta", "pacientes", paciente.id, paciente.id)
     db.commit()
@@ -68,7 +68,7 @@ def ver(paciente_id: int, db: Session = Depends(get_db), usuario: Usuario = Depe
 @router.patch("/{paciente_id}", response_model=PacienteOut,
               summary="Edita datos del paciente o lo da de baja (activo=false). Nunca se borra")
 def editar(paciente_id: int, datos: PacienteUpdate, db: Session = Depends(get_db),
-           usuario: Usuario = Depends(usuario_actual)):
+           usuario: Usuario = Depends(medico_actual)):
     paciente = obtener_paciente(db, paciente_id)
     campos = aplicar_cambios(paciente, datos.model_dump(exclude_unset=True), ("nombre", "apellidos", "activo"))
     if campos:

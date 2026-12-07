@@ -1,7 +1,7 @@
 """Pruebas de la API contra PostgreSQL real (schema.sql + seed.sql en un esquema temporal por prueba).
 Necesita una conexión directa (sin pooler), igual que test_schema.py: ver tests/bd.py."""
 import base64
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -9,10 +9,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
 
-from app import storage
+from app import correo, intentos, storage, vigencia
 from app.database import get_db
 from app.main import app
-from app.routers import auth as auth_router
 from app.security import hash_password
 from tests.bd import engine_de_pruebas
 
@@ -43,7 +42,13 @@ def client(tmp_path, monkeypatch):
     app.dependency_overrides[get_db] = _get_db
     monkeypatch.setattr(storage, "STORAGE_DIR", tmp_path / "storage")
     monkeypatch.setattr(storage, "STORAGE_BUCKET", "")  # las pruebas nunca escriben en el bucket real
-    monkeypatch.setattr(auth_router, "CODIGO_REGISTRO", None)
+    # Nunca se manda un correo real desde las pruebas: sin Gmail y sin el envío automático.
+    monkeypatch.setenv("RECORDATORIOS_AUTOMATICOS", "0")
+    monkeypatch.delenv("GMAIL_USUARIO", raising=False)
+    monkeypatch.delenv("GMAIL_CONTRASENA_APP", raising=False)
+    monkeypatch.delenv("CRON_SECRET", raising=False)
+    monkeypatch.delenv("CONSENTIMIENTO_VIGENCIA_DIAS", raising=False)
+    intentos.limpiar()
     with TestClient(app, base_url="http://testserver/api") as c:  # las rutas cuelgan de /api
         yield c
     app.dependency_overrides.clear()
@@ -79,21 +84,11 @@ def test_login_incorrecto_y_sin_token(client):
     assert client.get("/pacientes", headers={"Authorization": "Bearer basura"}).status_code == 401
 
 
-def test_registro(client):
-    nuevo = {"nombre": "Dra. Nueva", "correo": "Nueva@Skinmed.test", "contraseña": "otraclave1"}
-    r = client.post("/auth/registro", json=nuevo)
-    assert r.status_code == 201 and r.json()["correo"] == "nueva@skinmed.test"
-    assert r.json()["especialidad"] == "Dermatología"
-    assert client.post("/auth/registro", json=nuevo).status_code == 409
-    assert client.post("/auth/login", json={"correo": "nueva@skinmed.test", "contraseña": "otraclave1"}).status_code == 200
-    assert client.post("/auth/registro", json={**nuevo, "correo": "x@x.test", "contraseña": "corta"}).status_code == 422
-
-
-def test_registro_con_codigo(client, monkeypatch):
-    monkeypatch.setattr(auth_router, "CODIGO_REGISTRO", "secreto")
-    datos = {"nombre": "Dr. X", "correo": "x@skinmed.test", "contraseña": "otraclave1"}
-    assert client.post("/auth/registro", json=datos).status_code == 403
-    assert client.post("/auth/registro", json={**datos, "codigo_registro": "secreto"}).status_code == 201
+def test_sin_registro_publico(client):
+    """Las cuentas solo las crea el administrador (/admin/usuarios)."""
+    datos = {"nombre": "Dra. Nueva", "correo": "nueva@skinmed.test", "contraseña": "otraclave1"}
+    assert client.post("/auth/registro", json=datos).status_code == 404
+    assert client.post("/auth/login", json={"correo": datos["correo"], "contraseña": datos["contraseña"]}).status_code == 401
 
 
 def test_usuarios(client, auth):
@@ -141,8 +136,21 @@ def test_administracion_de_cuentas(client, auth):
     assert client.post("/admin/usuarios", headers=auth, json={}).status_code == 403
     token = client.post("/auth/login", json={"correo": "admin@skinmed.test", "contraseña": "clave1234"}).json()["access_token"]
     adm = {"Authorization": f"Bearer {token}"}
-    # El administrador también trabaja como médico
+    # Sin cédula profesional, el administrador solo administra: no entra al expediente (NOM-004)
+    for ruta in ("/pacientes", "/pacientes/1", "/pacientes/1/notas", "/pacientes/1/historia-clinica", "/citas",
+                 "/pacientes/1/sesiones-foto", "/pacientes/1/consentimientos"):
+        assert client.get(ruta, headers=adm).status_code == 403, ruta
+    assert client.post("/pacientes", headers=adm, json={"nombre": "X", "apellidos": "Y"}).status_code == 403
+    assert client.post("/captura/sesiones/1/iniciar", headers=adm).status_code == 403
+    assert client.get("/bitacora", headers=adm).status_code == 200  # la bitácora sí
+    # Con cédula, el administrador también trabaja como médico
+    admin_id = client.get("/auth/me", headers=adm).json()["id"]
+    assert client.patch(f"/admin/usuarios/{admin_id}", headers=adm, json={"cedula_profesional": "7654321"}).status_code == 200
     assert client.get("/pacientes", headers=adm).status_code == 200
+    # Y un médico al que le quitan la cédula deja de entrar
+    assert client.patch("/admin/usuarios/2", headers=adm, json={"cedula_profesional": None}).status_code == 200
+    laura = client.post("/auth/login", json={"correo": "laura.mendez@skinmed.test", "contraseña": "clave1234"}).json()["access_token"]
+    assert client.get("/pacientes", headers={"Authorization": f"Bearer {laura}"}).status_code == 403
     assert {u["correo"] for u in client.get("/admin/usuarios", headers=adm).json()} >= {"admin@skinmed.test", "laura.mendez@skinmed.test"}
 
     nuevo = {"nombre": "Dra. Ana Ruiz", "correo": "ana@skinmed.test", "contraseña": "temporal123", "cedula_profesional": "111"}
@@ -467,6 +475,61 @@ def test_revaloraciones_pendientes(client, auth):
     assert len(client.get("/citas/revaloraciones-pendientes", headers=auth).json()) == len(pendientes) - 1
 
 
+@pytest.fixture()
+def buzon(monkeypatch):
+    """Gmail 'configurado', pero los correos se guardan en una lista en lugar de enviarse."""
+    monkeypatch.setenv("GMAIL_USUARIO", "consultorio@gmail.com")
+    monkeypatch.setenv("GMAIL_CONTRASENA_APP", "abcd efgh ijkl mnop")
+    enviados = []
+    monkeypatch.setattr(correo, "enviar", lambda destino, asunto, texto, html=None:
+                        enviados.append({"destino": destino, "asunto": asunto, "texto": texto, "html": html}))
+    return enviados
+
+
+def test_recordatorios_por_gmail(client, auth, buzon):
+    pronto = (datetime.now(timezone.utc) + timedelta(hours=3)).isoformat()
+    con = client.post("/citas", headers=auth, json={"paciente_id": 1, "fecha_hora": pronto, "tipo": "consulta"}).json()
+    sin = client.post("/citas", headers=auth, json={"paciente_id": 3, "fecha_hora": pronto, "tipo": "revaloracion"}).json()
+
+    # Solo las citas de las próximas 24 h: las del seed son de 2 días en adelante.
+    r = client.post("/citas/recordatorios/enviar", headers=auth)
+    assert r.status_code == 200 and r.json() == {"enviados": 1, "sin_correo": 1, "fallidos": 0}
+    assert [m["destino"] for m in buzon] == ["maria.lopez@mail.test"]
+    assert "María" in buzon[0]["texto"] and "Recordatorio" in buzon[0]["asunto"]
+    assert "Siguiente aplicación" not in buzon[0]["texto"]  # nunca las notas de la cita
+    # No se repite
+    assert client.post("/citas/recordatorios/enviar", headers=auth).json()["enviados"] == 0
+    cita = next(c for c in client.get("/citas", headers=auth, params={"paciente_id": 1}).json() if c["id"] == con["id"])
+    assert cita["recordatorio_enviado"] is True
+    bitacora = client.get("/bitacora", headers=auth, params={"paciente_id": 1, "accion": "modificacion"}).json()
+    assert any(f["tabla"] == "citas" and f["registro_id"] == con["id"] for f in bitacora)
+
+    # Reprogramar vuelve a dejar pendiente el recordatorio
+    despues = (datetime.now(timezone.utc) + timedelta(hours=5)).isoformat()
+    assert client.patch(f"/citas/{con['id']}", headers=auth, json={"fecha_hora": despues}).json()["recordatorio_enviado"] is False
+
+    # Envío manual de una cita
+    r = client.post(f"/citas/{con['id']}/recordatorio", headers=auth)
+    assert r.status_code == 200 and r.json()["recordatorio_enviado"] is True and len(buzon) == 2
+    assert client.post(f"/citas/{sin['id']}/recordatorio", headers=auth).status_code == 409  # sin correo
+    client.patch(f"/citas/{con['id']}", headers=auth, json={"estado": "cancelada"})
+    assert client.post(f"/citas/{con['id']}/recordatorio", headers=auth).status_code == 409
+    assert client.post("/citas/999/recordatorio", headers=auth).status_code == 404
+
+
+def test_recordatorios_sin_gmail(client, auth):
+    assert client.post("/citas/recordatorios/enviar", headers=auth).status_code == 503
+    assert client.post("/citas/2/recordatorio", headers=auth).status_code == 503
+
+
+def test_cron_de_recordatorios(client, buzon, monkeypatch):
+    assert client.get("/citas/recordatorios/cron").status_code == 404  # sin CRON_SECRET no existe
+    monkeypatch.setenv("CRON_SECRET", "secreto-del-cron")
+    assert client.get("/citas/recordatorios/cron", headers={"Authorization": "Bearer otro"}).status_code == 401
+    r = client.get("/citas/recordatorios/cron", headers={"Authorization": "Bearer secreto-del-cron"})
+    assert r.status_code == 200 and set(r.json()) == {"enviados", "sin_correo", "fallidos"}
+
+
 # ---------- Modo captura ----------
 def test_modo_captura(client, auth):
     r = client.post("/captura/sesiones/3/iniciar", headers=auth)
@@ -554,3 +617,103 @@ def test_historia_clinica_pdf(client, auth):
     assert any(f["detalle"] == {"pdf": True} for f in client.get("/bitacora", headers=auth, params={"paciente_id": 1}).json())
     # Paciente sin historia clínica
     assert client.get("/pacientes/4/historia-clinica/pdf", headers=auth).status_code == 404
+
+
+# ---------- Sesiones y contraseñas ----------
+def test_limite_de_intentos_de_login(client):
+    malo = {"correo": "laura.mendez@skinmed.test", "contraseña": "mala"}
+    for _ in range(5):
+        assert client.post("/auth/login", json=malo).status_code == 401
+    bien = {"correo": "laura.mendez@skinmed.test", "contraseña": "clave1234"}
+    r = client.post("/auth/login", json=bien)
+    assert r.status_code == 429 and r.headers["retry-after"]  # bloqueado aunque ahora sea la correcta
+    assert client.post("/auth/login", json={"correo": "zaulo.alcaraz@skinmed.test", "contraseña": "clave1234"}).status_code == 200
+    intentos.limpiar()  # pasan los 15 minutos
+    assert client.post("/auth/login", json=bien).status_code == 200
+
+
+def test_limite_de_intentos_al_salir_del_modo_captura(client, auth):
+    for _ in range(5):
+        assert client.post("/auth/verificar-contrasena", headers=auth, json={"contraseña": "mala"}).status_code == 403
+    assert client.post("/auth/verificar-contrasena", headers=auth, json={"contraseña": "clave1234"}).status_code == 429
+    sid = client.post("/captura/sesiones/1/iniciar", headers=auth).json()["sesion_id"]
+    assert client.post(f"/captura/sesiones/{sid}/finalizar", headers=auth, json={"contraseña": "clave1234"}).status_code == 429
+
+
+def test_cambiar_contrasena_cierra_las_otras_sesiones(client, auth):
+    otro_dispositivo = {"Authorization": "Bearer " + client.post("/auth/login", json={
+        "correo": "zaulo.alcaraz@skinmed.test", "contraseña": "clave1234"}).json()["access_token"]}
+    r = client.patch("/usuarios/1", headers=auth, json={"contraseña": "nuevaclave1", "contraseña_actual": "clave1234"})
+    assert r.status_code == 200
+    nuevo = {"Authorization": f"Bearer {r.headers['x-nuevo-token']}"}
+    assert client.get("/auth/me", headers=auth).status_code == 401  # el token anterior ya no vale
+    assert client.get("/auth/me", headers=otro_dispositivo).status_code == 401
+    assert client.get("/auth/me", headers=nuevo).status_code == 200  # este dispositivo sigue con sesión
+
+
+def test_desactivar_cuenta_cierra_sus_sesiones(client):
+    adm = {"Authorization": "Bearer " + client.post("/auth/login", json={
+        "correo": "admin@skinmed.test", "contraseña": "clave1234"}).json()["access_token"]}
+    laura = {"Authorization": "Bearer " + client.post("/auth/login", json={
+        "correo": "laura.mendez@skinmed.test", "contraseña": "clave1234"}).json()["access_token"]}
+    assert client.get("/auth/me", headers=laura).status_code == 200
+    client.patch("/admin/usuarios/2", headers=adm, json={"activo": False})
+    client.patch("/admin/usuarios/2", headers=adm, json={"activo": True})
+    assert client.get("/auth/me", headers=laura).status_code == 401  # reactivarla no revive la sesión vieja
+
+
+# ---------- Versiones de la historia clínica ----------
+def test_versiones_de_la_historia_clinica(client, auth):
+    antes = client.get("/pacientes/1/historia-clinica", headers=auth).json()
+    assert len(client.get("/pacientes/1/historia-clinica/versiones", headers=auth).json()) == 1  # la del seed
+    r = client.patch("/pacientes/1/historia-clinica", headers=auth, json={"diagnostico": "Arrugas dinámicas severas"})
+    assert r.status_code == 200
+    versiones = client.get("/pacientes/1/historia-clinica/versiones", headers=auth).json()
+    assert len(versiones) == 2 and versiones[0]["campos"] == ["diagnostico"]
+    assert versiones[0]["datos"]["diagnostico"] == antes["diagnostico"]  # se conserva lo que decía
+    assert versiones[0]["usuario_id"] == 1
+    # Guardar sin cambiar nada no crea versión
+    client.patch("/pacientes/1/historia-clinica", headers=auth, json={"diagnostico": "Arrugas dinámicas severas"})
+    assert len(client.get("/pacientes/1/historia-clinica/versiones", headers=auth).json()) == 2
+
+
+# ---------- Vigencia de los consentimientos ----------
+def test_vigencia_y_retiro_de_consentimientos(client, auth, monkeypatch):
+    carta = lambda tratamiento, respuesta="acepta": client.post("/pacientes/4/consentimientos", headers=auth, json={
+        "tipo": "tratamiento", "tratamiento": tratamiento, "respuesta": respuesta, "texto_carta": "Acepto",
+        "firma_base64": "data:image/png;base64," + PNG})
+    nota = lambda producto: client.post("/pacientes/4/notas", headers=auth, json={
+        "motivo": "Aplicación", "evolucion": "Sin complicaciones",
+        "procedimientos": [{"zona": "Frente", "producto": producto, "cantidad": 1, "unidad": "U"}]})
+
+    c = carta("Toxina botulínica").json()
+    assert c["vigente_hasta"]  # 365 días por defecto
+    assert nota("Toxina botulínica").status_code == 201
+    # El paciente retira su consentimiento: la carta anterior ya no cubre
+    carta("Toxina botulínica", "rechaza")
+    r = nota("Toxina botulínica")
+    assert r.status_code == 409 and "retiró" in r.json()["detail"]
+    carta("Toxina botulínica")
+    assert nota("Toxina botulínica").status_code == 201
+    # Pasado un año, la carta vence
+    hoy = vigencia.ahora
+    monkeypatch.setattr(vigencia, "ahora", lambda: datetime.now(timezone.utc) + timedelta(days=400))
+    r = nota("Toxina botulínica")
+    assert r.status_code == 409 and "venció" in r.json()["detail"]
+    monkeypatch.setattr(vigencia, "ahora", hoy)  # (no monkeypatch.undo(): desharía también el almacenamiento de prueba)
+
+    # "Otro procedimiento" solo cubre el día en que se firma
+    assert carta("Otro procedimiento").json()["vigente_hasta"]
+    assert nota("Otro procedimiento").status_code == 201
+    monkeypatch.setattr(vigencia, "ahora", lambda: datetime.now(timezone.utc) + timedelta(days=2))
+    assert nota("Otro procedimiento").status_code == 409
+
+
+def test_consentimiento_sin_vencimiento(client, auth, monkeypatch):
+    monkeypatch.setenv("CONSENTIMIENTO_VIGENCIA_DIAS", "0")
+    r = client.post("/pacientes/4/consentimientos", headers=auth, json={
+        "tipo": "tratamiento", "tratamiento": "Láser fraccionado", "respuesta": "acepta", "texto_carta": "Acepto",
+        "firma_base64": "data:image/png;base64," + PNG})
+    assert r.json()["vigente_hasta"] is None
+    fotos = [c for c in client.get("/pacientes/1/consentimientos", headers=auth).json() if c["tipo"] == "fotografia"]
+    assert fotos[0]["vigente_hasta"] is None  # solo las cartas de tratamiento vencen

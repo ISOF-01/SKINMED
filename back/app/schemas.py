@@ -5,6 +5,8 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
 
+from app import vigencia
+
 ZONA = ZoneInfo("America/Mazatlan")
 PRESION = r"^\d{2,3}/\d{2,3}$"
 # Validación simple de correo (EmailStr rechazaría dominios de prueba como @skinmed.test)
@@ -16,15 +18,6 @@ class Salida(BaseModel):
 
 
 # ---------- Usuarios y autenticación ----------
-class RegistroIn(BaseModel):
-    nombre: str = Field(min_length=1, max_length=150)
-    correo: Correo
-    contraseña: str = Field(min_length=8, max_length=72)
-    cedula_profesional: str | None = Field(None, max_length=20)
-    especialidad: str | None = Field(None, min_length=1, max_length=100, description="Por defecto, Dermatología")
-    codigo_registro: str | None = None  # solo se exige si el servidor define CODIGO_REGISTRO
-
-
 class LoginIn(BaseModel):
     correo: Correo
     contraseña: str = Field(min_length=1, max_length=72)
@@ -476,6 +469,12 @@ class ConsentimientoOut(Salida):
     def pdf_url(self) -> str:
         return f"/consentimientos/{self.id}/pdf"
 
+    @computed_field
+    @property
+    def vigente_hasta(self) -> datetime | None:
+        # Cartas de tratamiento: hasta cuándo cubren (app/vigencia.py). Null = no caduca o no es de tratamiento.
+        return vigencia.vigente_hasta(self.tipo, self.tratamiento, self.fecha_firma)
+
 
 # ---------- Fotografías ----------
 class SesionFotoIn(BaseModel):
@@ -544,6 +543,24 @@ class CitaOut(Salida):
     estado: Literal["programada", "atendida", "cancelada"]
     recordatorio_enviado: bool
     notas: str | None
+
+
+class RecordatoriosOut(BaseModel):
+    """Resultado de enviar los recordatorios pendientes por Gmail."""
+    enviados: int
+    sin_correo: int = Field(description="Citas que no se avisaron porque el paciente no tiene correo")
+    fallidos: int = Field(description="Gmail no aceptó el correo; se reintenta en la siguiente revisión")
+
+
+# ---------- Versiones de la historia clínica ----------
+class HistoriaVersionOut(Salida):
+    """Cómo estaba la historia clínica ANTES de un cambio: `datos` es la copia completa y `campos`, lo que se cambió."""
+    id: int
+    historia_id: int
+    usuario_id: int
+    fecha: datetime
+    campos: list[str]
+    datos: dict[str, Any]
 
 
 # ---------- Bitácora ----------

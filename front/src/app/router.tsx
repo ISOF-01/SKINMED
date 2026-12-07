@@ -1,7 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import { Layout } from './Layout'
 import { LoginPage, RequiereSesion } from '@/features/acceso/AccesoPages'
-import { RegistroPage } from '@/features/acceso/RegistroPage'
 import { PanelPage } from '@/features/inicio/PanelPage'
 import { ListaPacientesPage } from '@/features/pacientes/PacientesPages'
 import { AltaPacientePage, EditarPacientePage } from '@/features/pacientes/AltaPacientePage'
@@ -12,7 +11,7 @@ import {
   HistorialPage,
   NuevaConsultaPage,
 } from '@/features/expediente/ExpedientePages'
-import { ModoCapturaPage } from '@/features/captura/ModoCapturaPage'
+import { ModoCapturaPage, NuevoPacienteCapturaPage } from '@/features/captura/ModoCapturaPage'
 import {
   AutorizacionFotosPage,
   ConsentimientoFirmaPage,
@@ -26,8 +25,8 @@ import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
-  { path: '/registro', element: <RegistroPage /> },
-  // Modo captura: pantalla completa, sin menú del sistema
+  // Modo captura: pantalla completa, sin menú del sistema. /captura/nuevo = el paciente nuevo llena su ficha.
+  { path: '/captura/nuevo', element: <RequiereSesion><NuevoPacienteCapturaPage /></RequiereSesion> },
   { path: '/captura/:pacienteId', element: <RequiereSesion><ModoCapturaPage /></RequiereSesion> },
   { path: '/captura/:pacienteId/consentimiento', element: <RequiereSesion><ConsentimientoFirmaPage /></RequiereSesion> },
   { path: '/captura/:pacienteId/autorizacion-fotos', element: <RequiereSesion><AutorizacionFotosPage /></RequiereSesion> },

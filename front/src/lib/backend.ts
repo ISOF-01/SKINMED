@@ -16,6 +16,7 @@ import type {
   Fotografia,
   HistoriaClinica,
   HistoriaIn,
+  HistoriaVersion,
   LoginIn,
   Nota,
   NotaIn,
@@ -23,7 +24,7 @@ import type {
   PacienteIn,
   PacienteListItem,
   PacienteUpdate,
-  RegistroIn,
+  RecordatoriosOut,
   SesionFoto,
   SesionFotoIn,
   TokenOut,
@@ -56,7 +57,6 @@ export const pacienteEnCache = (id: number): Paciente | undefined => pacientesVi
 export const backend = {
   auth: {
     login: (datos: LoginIn) => api.post<TokenOut>('/auth/login', datos),
-    registro: (datos: RegistroIn) => api.post<Usuario>('/auth/registro', datos),
     /** Médico con sesión iniciada. */
     yo: () => api.get<Usuario>('/auth/me'),
     /** 403 si la contraseña no es la del médico con sesión. */
@@ -92,6 +92,8 @@ export const backend = {
       api.post<HistoriaClinica>(`/pacientes/${pacienteId}/historia-clinica`, datos),
     editar: (pacienteId: number, datos: HistoriaIn) =>
       api.patch<HistoriaClinica>(`/pacientes/${pacienteId}/historia-clinica`, datos),
+    /** Cómo estaba antes de cada cambio (la más reciente primero): `datos` es la copia completa. */
+    versiones: (pacienteId: number) => api.get<HistoriaVersion[]>(`/pacientes/${pacienteId}/historia-clinica/versiones`),
     /** Las dos hojas del formato en papel, llenas con lo guardado. */
     pdf: (pacienteId: number) => api.blob(`/pacientes/${pacienteId}/historia-clinica/pdf`),
   },
@@ -139,6 +141,10 @@ export const backend = {
     revaloracionesPendientes: () => api.get<Cita[]>('/citas/revaloraciones-pendientes'),
     crear: (datos: CitaIn) => api.post<Cita>('/citas', datos),
     editar: (id: number, cambios: CitaUpdate) => api.patch<Cita>(`/citas/${id}`, cambios),
+    /** Manda (o reenvía) por Gmail el recordatorio de una cita. 409 si el paciente no tiene correo; 503 si Gmail no está configurado. */
+    enviarRecordatorio: (id: number) => api.post<Cita>(`/citas/${id}/recordatorio`),
+    /** Manda los recordatorios pendientes de las próximas 24 h (el backend también lo hace solo cada 15 min). */
+    enviarRecordatorios: () => api.post<RecordatoriosOut>('/citas/recordatorios/enviar'),
   },
 
   bitacora: {

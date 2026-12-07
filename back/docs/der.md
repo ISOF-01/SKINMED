@@ -165,7 +165,7 @@ erDiagram
 
 | Tabla | Para qué sirve | Pantallas |
 |---|---|---|
-| usuarios | Médicos que entran al sistema; su nombre y cédula se imprimen en cada nota | Inicio de sesión, Registro, Perfil del médico, Salida del modo captura |
+| usuarios | Médicos que entran al sistema; su nombre y cédula se imprimen en cada nota | Inicio de sesión, Usuarios (administrador), Perfil del médico, Salida del modo captura |
 | pacientes | Datos generales; folio y fecha se generan solos | Alta de paciente, Lista de pacientes, Ficha del paciente por pasos |
 | historias_clinicas | Apartados de la NOM-004 (una por paciente) | Historia clínica |
 | notas_evolucion | Cada consulta. No se editan: una corrección es una nota nueva con `corrige_nota_id` | Nueva consulta, Vista del expediente |

@@ -9,16 +9,22 @@ import type { Tratamiento } from '@/features/consentimientos/tipos'
  *   autorización regresa a /captura/:id, la pantalla sabe que ya terminó y muestra la salida.
  */
 export interface SesionCaptura {
+  /** '' mientras el paciente nuevo no guarda su primer paso (todavía no existe en el backend). */
   sesionId: string
   tratamiento: Tratamiento | null
   ficha: boolean
   etapa: 'entrega' | 'ficha' | 'firmas'
+  /** Solo en la sesión 'nuevo': id del paciente que se dio de alta en esta captura. */
+  pacienteId?: number
 }
 
-const clave = (pacienteId: number) => `captura:${pacienteId}`
+/** `'nuevo'` = captura de un paciente que todavía no existe (botón "Nuevo paciente"). */
+export type ClaveCaptura = number | 'nuevo'
+
+const clave = (pacienteId: ClaveCaptura) => `captura:${pacienteId}`
 
 export const sesionCaptura = {
-  leer(pacienteId: number): SesionCaptura | null {
+  leer(pacienteId: ClaveCaptura): SesionCaptura | null {
     try {
       const crudo = sessionStorage.getItem(clave(pacienteId))
       return crudo ? (JSON.parse(crudo) as SesionCaptura) : null
@@ -26,11 +32,32 @@ export const sesionCaptura = {
       return null
     }
   },
-  guardar(pacienteId: number, sesion: SesionCaptura) {
+  guardar(pacienteId: ClaveCaptura, sesion: SesionCaptura) {
     sessionStorage.setItem(clave(pacienteId), JSON.stringify(sesion))
   },
-  borrar(pacienteId: number) {
+  borrar(pacienteId: ClaveCaptura) {
     sessionStorage.removeItem(clave(pacienteId))
+  },
+  /**
+   * Rutas de la captura en curso en esta pestaña (la primera es a donde se regresa), o null si no hay.
+   * Mientras el paciente tiene la tablet, RequiereSesion no deja abrir ninguna otra pantalla del sistema,
+   * ni siquiera escribiendo la dirección: solo se sale con la contraseña del médico.
+   */
+  rutasActivas(): string[] | null {
+    try {
+      for (const k of Object.keys(sessionStorage)) {
+        if (!k.startsWith('captura:')) continue
+        const id = k.slice('captura:'.length)
+        if (id === 'nuevo') {
+          const creado = sesionCaptura.leer('nuevo')?.pacienteId
+          return creado ? [`/captura/${creado}`, '/captura/nuevo'] : ['/captura/nuevo']
+        }
+        if (/^\d+$/.test(id)) return [`/captura/${id}`]
+      }
+    } catch {
+      // Sin sessionStorage no hay captura que proteger.
+    }
+    return null
   },
 }
 

@@ -73,23 +73,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/registro": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Crea una cuenta nueva de médico */
-        post: operations["registro_api_auth_registro_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/auth/verificar-contrasena": {
         parameters: {
             query?: never;
@@ -214,6 +197,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/citas/recordatorios/enviar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Envía por Gmail los recordatorios pendientes de las citas de las próximas horas (RECORDATORIO_HORAS_ANTES, 24 por defecto). El backend también lo hace solo cada 15 minutos */
+        post: operations["enviar_recordatorios_api_citas_recordatorios_enviar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/citas/revaloraciones-pendientes": {
         parameters: {
             query?: never;
@@ -246,6 +246,23 @@ export interface paths {
         head?: never;
         /** Reprograma, cancela o marca como atendida una cita */
         patch: operations["editar_cita_api_citas__cita_id__patch"];
+        trace?: never;
+    };
+    "/api/citas/{cita_id}/recordatorio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Envía ahora por Gmail el recordatorio de una cita (o lo reenvía). 409 si el paciente no tiene correo o la cita no está programada; 502 si Gmail no lo acepta */
+        post: operations["enviar_recordatorio_api_citas__cita_id__recordatorio_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/consentimientos/{consentimiento_id}/firma": {
@@ -415,6 +432,23 @@ export interface paths {
         };
         /** Historia clínica en PDF con el formato en papel (Hoja 1 y Hoja 2) */
         get: operations["descargar_historia_pdf_api_pacientes__paciente_id__historia_clinica_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pacientes/{paciente_id}/historia-clinica/versiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Versiones anteriores de la historia clínica (cómo estaba antes de cada cambio), la más reciente primero */
+        get: operations["versiones_historia_api_pacientes__paciente_id__historia_clinica_versiones_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -711,6 +745,8 @@ export interface components {
             tipo: "tratamiento" | "fotografia" | "ficha";
             /** Tratamiento */
             tratamiento: string | null;
+            /** Vigente Hasta */
+            readonly vigente_hasta: string | null;
         };
         /** Drogas */
         Drogas: {
@@ -940,6 +976,29 @@ export interface components {
             temperatura_c: number | null;
             /** Tipo Piel */
             tipo_piel: ("normal" | "seca" | "grasa" | "mixta" | "sensible") | null;
+        };
+        /**
+         * HistoriaVersionOut
+         * @description Cómo estaba la historia clínica ANTES de un cambio: `datos` es la copia completa y `campos`, lo que se cambió.
+         */
+        HistoriaVersionOut: {
+            /** Campos */
+            campos: string[];
+            /** Datos */
+            datos: {
+                [key: string]: unknown;
+            };
+            /**
+             * Fecha
+             * Format: date-time
+             */
+            fecha: string;
+            /** Historia Id */
+            historia_id: number;
+            /** Id */
+            id: number;
+            /** Usuario Id */
+            usuario_id: number;
         };
         /** LoginIn */
         LoginIn: {
@@ -1320,23 +1379,23 @@ export interface components {
             /** Zona */
             zona: string;
         };
-        /** RegistroIn */
-        RegistroIn: {
-            /** Cedula Profesional */
-            cedula_profesional?: string | null;
-            /** Codigo Registro */
-            codigo_registro?: string | null;
-            /** Contraseña */
-            "contrase\u00F1a": string;
-            /** Correo */
-            correo: string;
+        /**
+         * RecordatoriosOut
+         * @description Resultado de enviar los recordatorios pendientes por Gmail.
+         */
+        RecordatoriosOut: {
+            /** Enviados */
+            enviados: number;
             /**
-             * Especialidad
-             * @description Por defecto, Dermatología
+             * Fallidos
+             * @description Gmail no aceptó el correo; se reintenta en la siguiente revisión
              */
-            especialidad?: string | null;
-            /** Nombre */
-            nombre: string;
+            fallidos: number;
+            /**
+             * Sin Correo
+             * @description Citas que no se avisaron porque el paciente no tiene correo
+             */
+            sin_correo: number;
         };
         /** SesionFotoIn */
         SesionFotoIn: {
@@ -1647,39 +1706,6 @@ export interface operations {
             };
         };
     };
-    registro_api_auth_registro_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegistroIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UsuarioOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     verificar_contrasena_api_auth_verificar_contrasena_post: {
         parameters: {
             query?: never;
@@ -1956,6 +1982,26 @@ export interface operations {
             };
         };
     };
+    enviar_recordatorios_api_citas_recordatorios_enviar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordatoriosOut"];
+                };
+            };
+        };
+    };
     revaloraciones_pendientes_api_citas_revaloraciones_pendientes_get: {
         parameters: {
             query?: never;
@@ -1990,6 +2036,37 @@ export interface operations {
                 "application/json": components["schemas"]["CitaUpdate"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitaOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enviar_recordatorio_api_citas__cita_id__recordatorio_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cita_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -2495,6 +2572,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    versiones_historia_api_pacientes__paciente_id__historia_clinica_versiones_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paciente_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoriaVersionOut"][];
+                };
             };
             /** @description Validation Error */
             422: {

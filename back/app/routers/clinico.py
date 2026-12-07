@@ -4,11 +4,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
-from app.models import HistoriaClinica, NotaEvolucion, Procedimiento, Usuario
+from app.models import HistoriaClinica, HistoriaClinicaVersion, NotaEvolucion, Procedimiento, Usuario
 from app.pdf_historia import historia_pdf
-from app.schemas import HistoriaIn, HistoriaOut, NotaIn, NotaOut
-from app.security import usuario_actual
-from app.utils import aplicar_cambios, exigir_consentimiento_tratamiento, obtener_paciente, registrar
+from app.schemas import HistoriaIn, HistoriaOut, HistoriaVersionOut, NotaIn, NotaOut
+from app.security import medico_actual
+from app.utils import (aplicar_cambios, exigir_consentimiento_tratamiento, guardar_version_historia, obtener_paciente,
+                       registrar)
 
 router = APIRouter(tags=["Expediente clínico"])
 
@@ -26,7 +27,7 @@ def _nota(db: Session, nota_id: int) -> NotaEvolucion | None:
 
 # ---------- Historia clínica (una por paciente) ----------
 @router.get("/pacientes/{paciente_id}/historia-clinica", response_model=HistoriaOut, summary="Historia clínica del paciente")
-def ver_historia(paciente_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
+def ver_historia(paciente_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(medico_actual)):
     obtener_paciente(db, paciente_id)
     historia = _historia(db, paciente_id)
     if historia is None:
@@ -39,7 +40,7 @@ def ver_historia(paciente_id: int, db: Session = Depends(get_db), usuario: Usuar
 @router.get("/pacientes/{paciente_id}/historia-clinica/pdf", response_class=Response,
             responses={200: {"content": {"application/pdf": {}}}, 404: {"description": "Sin historia clínica"}},
             summary="Historia clínica en PDF con el formato en papel (Hoja 1 y Hoja 2)")
-def descargar_historia_pdf(paciente_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
+def descargar_historia_pdf(paciente_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(medico_actual)):
     paciente = obtener_paciente(db, paciente_id)
     historia = _historia(db, paciente_id)
     if historia is None:
@@ -54,7 +55,7 @@ def descargar_historia_pdf(paciente_id: int, db: Session = Depends(get_db), usua
 @router.post("/pacientes/{paciente_id}/historia-clinica", response_model=HistoriaOut, status_code=201,
              summary="Crea la historia clínica (solo una por paciente)")
 def crear_historia(paciente_id: int, datos: HistoriaIn, db: Session = Depends(get_db),
-                   usuario: Usuario = Depends(usuario_actual)):
+                   usuario: Usuario = Depends(medico_actual)):
     obtener_paciente(db, paciente_id, escritura=True)
     if _historia(db, paciente_id):
         raise HTTPException(409, "El paciente ya tiene historia clínica; usa PATCH para modificarla")
@@ -70,22 +71,35 @@ def crear_historia(paciente_id: int, datos: HistoriaIn, db: Session = Depends(ge
 @router.patch("/pacientes/{paciente_id}/historia-clinica", response_model=HistoriaOut,
               summary="Modifica la historia clínica (queda en la bitácora)")
 def editar_historia(paciente_id: int, datos: HistoriaIn, db: Session = Depends(get_db),
-                    usuario: Usuario = Depends(usuario_actual)):
+                    usuario: Usuario = Depends(medico_actual)):
     obtener_paciente(db, paciente_id, escritura=True)
     historia = _historia(db, paciente_id)
     if historia is None:
         raise HTTPException(404, "El paciente aún no tiene historia clínica")
-    campos = aplicar_cambios(historia, datos.model_dump(mode="json", exclude_unset=True))
+    cambios = datos.model_dump(mode="json", exclude_unset=True)
+    guardar_version_historia(db, historia, usuario, cambios)  # antes de cambiar: cómo estaba
+    campos = aplicar_cambios(historia, cambios)
     if campos:
         registrar(db, usuario, "modificacion", "historias_clinicas", historia.id, paciente_id, {"campos": campos})
     db.commit()
     return _historia(db, paciente_id)
 
 
+@router.get("/pacientes/{paciente_id}/historia-clinica/versiones", response_model=list[HistoriaVersionOut],
+            summary="Versiones anteriores de la historia clínica (cómo estaba antes de cada cambio), la más reciente primero")
+def versiones_historia(paciente_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(medico_actual)):
+    obtener_paciente(db, paciente_id)
+    versiones = db.scalars(select(HistoriaClinicaVersion).where(HistoriaClinicaVersion.paciente_id == paciente_id)
+                           .order_by(HistoriaClinicaVersion.fecha.desc(), HistoriaClinicaVersion.id.desc())).all()
+    registrar(db, usuario, "consulta", "historias_clinicas_versiones", None, paciente_id)
+    db.commit()
+    return versiones
+
+
 # ---------- Notas de evolución ----------
 @router.get("/pacientes/{paciente_id}/notas", response_model=list[NotaOut],
             summary="Expediente: notas de evolución del paciente, de la más reciente a la más antigua")
-def listar_notas(paciente_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
+def listar_notas(paciente_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(medico_actual)):
     obtener_paciente(db, paciente_id)
     notas = db.scalars(select(NotaEvolucion).where(NotaEvolucion.paciente_id == paciente_id)
                        .options(selectinload(NotaEvolucion.procedimientos), selectinload(NotaEvolucion.medico))
@@ -98,7 +112,7 @@ def listar_notas(paciente_id: int, db: Session = Depends(get_db), usuario: Usuar
 @router.post("/pacientes/{paciente_id}/notas", response_model=NotaOut, status_code=201,
              summary="Nueva consulta: crea la nota con sus procedimientos (409 si alguno no tiene consentimiento firmado). Las notas no se editan")
 def crear_nota(paciente_id: int, datos: NotaIn, db: Session = Depends(get_db),
-               usuario: Usuario = Depends(usuario_actual)):
+               usuario: Usuario = Depends(medico_actual)):
     paciente = obtener_paciente(db, paciente_id, escritura=True)
     if datos.corrige_nota_id is not None:
         original = db.get(NotaEvolucion, datos.corrige_nota_id)
@@ -117,7 +131,7 @@ def crear_nota(paciente_id: int, datos: NotaIn, db: Session = Depends(get_db),
 
 
 @router.get("/notas/{nota_id}", response_model=NotaOut, summary="Detalle de una nota con sus procedimientos")
-def ver_nota(nota_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
+def ver_nota(nota_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(medico_actual)):
     nota = _nota(db, nota_id)
     if nota is None:
         raise HTTPException(404, "Nota no encontrada")

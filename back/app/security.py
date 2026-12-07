@@ -39,9 +39,19 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
-def crear_token(usuario_id: int) -> str:
+# Cabecera con un token nuevo cuando el propio usuario cambia su contraseña (el anterior deja de valer).
+CABECERA_TOKEN_NUEVO = "X-Nuevo-Token"
+
+
+def crear_token(usuario: Usuario) -> str:
     exp = datetime.now(timezone.utc) + timedelta(hours=TOKEN_HORAS)
-    return jwt.encode({"sub": str(usuario_id), "exp": exp}, SECRET_KEY, algorithm=ALGORITHM)
+    datos = {"sub": str(usuario.id), "v": usuario.version_sesion or 0, "exp": exp}
+    return jwt.encode(datos, SECRET_KEY, algorithm=ALGORITHM)
+
+
+def cerrar_otras_sesiones(usuario: Usuario) -> None:
+    """Los tokens emitidos antes dejan de valer (cambio de contraseña, cuenta desactivada)."""
+    usuario.version_sesion = (usuario.version_sesion or 0) + 1
 
 
 def usuario_actual(
@@ -56,8 +66,18 @@ def usuario_actual(
         usuario = db.get(Usuario, int(datos["sub"]))
     except (jwt.PyJWTError, KeyError, ValueError):
         raise error
-    if usuario is None or not usuario.activo:
+    if usuario is None or not usuario.activo or datos.get("v", 0) != (usuario.version_sesion or 0):
         raise error
+    return usuario
+
+
+def medico_actual(usuario: Usuario = Depends(usuario_actual)) -> Usuario:
+    """El expediente clínico (pacientes, historia, notas, consentimientos, fotos, citas, modo captura) solo es para
+    cuentas con cédula profesional: la NOM-004 pide el nombre y la cédula del médico en cada registro. Un administrador
+    con cédula también trabaja como médico; uno sin cédula solo administra cuentas y consulta la bitácora."""
+    if not (usuario.cedula_profesional or "").strip():
+        raise HTTPException(403, "Tu cuenta no tiene cédula profesional, así que no puede ver ni registrar expedientes. "
+                                 "Pídele al administrador que la agregue.")
     return usuario
 
 

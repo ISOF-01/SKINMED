@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Callout } from '@/components/ui/callout'
 import { Card } from '@/components/ui/card'
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { ApiError, mensajeDeError } from '@/lib/api'
 import { backend } from '@/lib/backend'
 import { sesion } from '@/lib/sesion'
+import { sesionCaptura } from '@/features/captura/sesionCaptura'
 import { Camera, ClipboardList, Columns2, type LucideIcon } from 'lucide-react'
 import logo from '@/assets/logo-skinmed.png'
 import emblema from '@/assets/emblema-skinmed.png'
@@ -29,7 +30,6 @@ const destinoSeguro = (siguiente: string | null) =>
 export function LoginPage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const registrado = Boolean((useLocation().state as { registroExitoso?: boolean } | null)?.registroExitoso)
   const destino = destinoSeguro(params.get('siguiente'))
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
@@ -97,9 +97,6 @@ export function LoginPage() {
             <h1 className="font-display text-2xl font-semibold">Inicio de sesión</h1>
             <p className="text-sm text-gris-500">Entra con tu correo y contraseña.</p>
           </div>
-          {registrado && !error && (
-            <Callout tipo="exito" titulo="Cuenta creada">Ya puedes iniciar sesión con tu correo y contraseña.</Callout>
-          )}
           {params.get('vencida') && !error && (
             <Callout tipo="aviso" titulo="Tu sesión terminó">Vuelve a iniciar sesión para continuar.</Callout>
           )}
@@ -121,11 +118,8 @@ export function LoginPage() {
               {enviando ? 'Entrando…' : 'Entrar'}
             </Button>
           </form>
-          <p className="text-center text-sm text-gris-700">
-            ¿No tienes cuenta?{' '}
-            <Link to="/registro" className="font-semibold text-azul-600 underline">
-              Regístrate
-            </Link>
+          <p className="text-center text-sm text-gris-500">
+            ¿No tienes cuenta? Pídela al administrador del consultorio.
           </p>
         </div>
       </Card>
@@ -133,9 +127,16 @@ export function LoginPage() {
   )
 }
 
-/** Envuelve las rutas que piden sesión: sin token, manda al inicio de sesión. */
+/**
+ * Envuelve las rutas que piden sesión: sin token, manda al inicio de sesión.
+ * Durante el modo captura (el paciente tiene la tablet con la sesión del médico abierta), cualquier otra
+ * pantalla regresa a la captura, aunque se escriba la dirección a mano: solo se sale con la contraseña.
+ */
 export function RequiereSesion({ children }: { children: React.ReactNode }) {
-  const siguiente = window.location.pathname + window.location.search
-  if (!sesion.iniciada()) return <Navigate to={`/login?siguiente=${encodeURIComponent(siguiente)}`} replace />
+  const { pathname, search } = useLocation()
+  if (!sesion.iniciada()) return <Navigate to={`/login?siguiente=${encodeURIComponent(pathname + search)}`} replace />
+  const captura = sesionCaptura.rutasActivas()
+  if (captura && !captura.some((ruta) => pathname === ruta || pathname.startsWith(`${ruta}/`)))
+    return <Navigate to={captura[0]} replace />
   return children
 }
