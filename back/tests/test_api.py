@@ -442,6 +442,31 @@ def test_fotos_exigen_consentimiento_y_un_angulo_por_sesion(client, auth):
     assert len(galeria) == 1 and len(galeria[0]["fotografias"]) == 1
 
 
+def test_dos_subidas_del_mismo_angulo_no_se_pisan(client, auth, tmp_path, monkeypatch):
+    """Simula la carrera: mientras esta subida guarda su archivo, otra subida del mismo ángulo termina primero."""
+    from app.routers import archivos
+
+    client.post("/pacientes/2/consentimientos", headers=auth, json={
+        "tipo": "fotografia", "respuesta": "acepta", "texto_carta": "Autorizo", "firma_base64": PNG})
+    sid = client.post("/pacientes/2/sesiones-foto", headers=auth, json={}).json()["id"]
+    subir = lambda datos: client.post(f"/sesiones-foto/{sid}/fotografias", headers=auth, data={"angulo": "frente"},
+                                      files={"archivo": ("f.jpg", datos, "image/jpeg")})
+    primera = JPG + b"primera"
+    guardar_real = storage.guardar
+
+    def guardar_y_ganar_la_carrera(ruta, contenido):
+        guardar_real(ruta, contenido)
+        monkeypatch.setattr(archivos.storage, "guardar", guardar_real)
+        assert subir(primera).status_code == 201  # la otra subida llega y termina antes
+
+    monkeypatch.setattr(archivos.storage, "guardar", guardar_y_ganar_la_carrera)
+    assert subir(JPG + b"segunda").status_code == 409
+    fotos = client.get("/pacientes/2/sesiones-foto", headers=auth).json()[0]["fotografias"]
+    assert len(fotos) == 1
+    assert client.get(fotos[0]["archivo_url"], headers=auth).content == primera  # la primera sigue intacta
+    assert len(list((tmp_path / "storage" / "fotos" / "2" / str(sid)).iterdir())) == 1  # sin archivo suelto
+
+
 def test_autorizacion_de_fotos_depende_de_la_ultima_respuesta(client, auth):
     base = {"tipo": "fotografia", "texto_carta": "Autorización", "firma_base64": PNG}
     firmar = lambda **extra: client.post("/pacientes/4/consentimientos", headers=auth, json={**base, **extra})

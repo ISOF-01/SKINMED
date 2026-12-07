@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Path, UploadF
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app import storage
@@ -193,14 +194,22 @@ async def subir_foto(
         raise HTTPException(422, "El archivo debe ser una imagen JPG o PNG")
     if db.scalar(select(Fotografia.id).where(Fotografia.sesion_id == sesion_id, Fotografia.angulo == angulo)):
         raise HTTPException(409, f"Esta sesión ya tiene la foto de '{angulo}'")
-    ruta = f"fotos/{sesion.paciente_id}/{sesion.id}/{angulo}.{extension}"
+    # Nombre único por subida: si dos llegan a la vez para el mismo ángulo, ninguna pisa el archivo de la otra.
+    ruta = f"fotos/{sesion.paciente_id}/{sesion.id}/{angulo}-{uuid.uuid4().hex}.{extension}"
     await run_in_threadpool(storage.guardar, ruta, contenido)  # la subida al bucket no bloquea al servidor
-    foto = Fotografia(sesion_id=sesion_id, angulo=angulo, ruta_archivo=ruta)
-    db.add(foto)
-    db.flush()
-    db.refresh(foto)
-    registrar(db, usuario, "alta", "fotografias", foto.id, sesion.paciente_id, {"angulo": angulo})
-    db.commit()
+    try:
+        foto = Fotografia(sesion_id=sesion_id, angulo=angulo, ruta_archivo=ruta)
+        db.add(foto)
+        db.flush()
+        db.refresh(foto)
+        registrar(db, usuario, "alta", "fotografias", foto.id, sesion.paciente_id, {"angulo": angulo})
+        db.commit()
+    except BaseException as e:
+        db.rollback()
+        await run_in_threadpool(storage.borrar, ruta)
+        if isinstance(e, IntegrityError):  # UNIQUE (sesion_id, angulo): la otra subida ganó
+            raise HTTPException(409, f"Esta sesión ya tiene la foto de '{angulo}'")
+        raise
     return foto
 
 
