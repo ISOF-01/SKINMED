@@ -1,0 +1,22 @@
+# El plan gratuito de Render duerme el backend tras 15 min sin peticiones, y despertarlo tarda 30-60 s.
+# Cada 10 minutos esta tarea le pide /api/salud para que no se duerma. /api/salud no toca la base de datos,
+# así que Neon sí se puede dormir y no gasta horas de cómputo de más. 24 h × 31 días = 744 h, dentro de las
+# 750 h gratis al mes de Render (solo si es el único servicio gratuito de la cuenta).
+# GitHub puede retrasar las tareas programadas unos minutos; aun así casi siempre llega antes de los 15 min.
+# Para apagarla: en GitHub → Actions → "Mantener despierto el backend" → Disable workflow.
+name: Mantener despierto el backend
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: GET /api/salud
+        run: curl -fsS --max-time 90 --retry 2 https://skinmed.onrender.com/api/salud

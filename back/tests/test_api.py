@@ -85,6 +85,23 @@ def test_login_incorrecto_y_sin_token(client):
     assert client.get("/pacientes", headers={"Authorization": "Bearer basura"}).status_code == 401
 
 
+def test_login_recifra_contrasenas_con_otro_costo(client, monkeypatch):
+    """Una contraseña guardada con bcrypt costo 12 se vuelve a guardar con el costo actual (10) al entrar."""
+    import bcrypt
+    from app import security
+    antiguo = bcrypt.hashpw(b"clave1234", bcrypt.gensalt(rounds=4)).decode()  # otro costo (4: rápido en pruebas)
+    db = next(app.dependency_overrides[get_db]())
+    db.execute(text("UPDATE usuarios SET password_hash = :h WHERE id = 1"), {"h": antiguo})
+    db.commit()
+    assert security.necesita_recifrar(antiguo)
+    r = client.post("/auth/login", json={"correo": "zaulo.alcaraz@skinmed.test", "contraseña": "clave1234"})
+    assert r.status_code == 200
+    nuevo = db.execute(text("SELECT password_hash FROM usuarios WHERE id = 1")).scalar_one()
+    db.close()
+    assert nuevo != antiguo and not security.necesita_recifrar(nuevo)
+    assert client.post("/auth/login", json={"correo": "zaulo.alcaraz@skinmed.test", "contraseña": "clave1234"}).status_code == 200
+
+
 def test_sin_registro_publico(client):
     """Las cuentas solo las crea el administrador (/admin/usuarios)."""
     datos = {"nombre": "Dra. Nueva", "correo": "nueva@skinmed.test", "contraseña": "otraclave1"}
