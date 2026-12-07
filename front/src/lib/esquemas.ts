@@ -54,6 +54,7 @@ export type Cita = S['CitaOut']
 export type CitaIn = S['CitaIn']
 export type CitaUpdate = S['CitaUpdate']
 export type RecordatoriosOut = S['RecordatoriosOut']
+export type RecordatoriosConfigOut = S['RecordatoriosConfigOut']
 export type EventoBitacora = S['BitacoraOut']
 
 /** Valores que el backend acepta (back/app/schemas.py). */

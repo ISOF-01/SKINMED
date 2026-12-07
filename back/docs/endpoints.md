@@ -36,6 +36,7 @@ La documentación interactiva (probar cada endpoint) está en `http://localhost:
 | `/citas` | GET | Agenda | `?desde=&hasta=&medico_id=&paciente_id=&estado=` | lista de citas | Agenda |
 | `/citas` | POST | Agenda cita o revaloración | `{ paciente_id, fecha_hora, tipo, medico_id?, notas? }` | cita | Agenda |
 | `/citas/{id}` | PATCH | Reprograma, cancela o marca atendida. Reprogramar deja pendiente el recordatorio | `{ fecha_hora?, tipo?, estado?, notas? }` | cita | Agenda |
+| `/citas/recordatorios/configuracion` | GET | Si los recordatorios por Gmail están activos (son opcionales) | – | `{ activos }` | Agenda (muestra u oculta los botones) |
 | `/citas/recordatorios/enviar` | POST | Envía por Gmail los recordatorios pendientes de las próximas 24 h (el backend también lo hace solo cada 15 min) | – | `{ enviados, sin_correo, fallidos }` | Agenda |
 | `/citas/{id}/recordatorio` | POST | Envía (o reenvía) por Gmail el recordatorio de una cita | id | cita | Agenda |
 | `/bitacora` | GET | Quién consultó, agregó o modificó qué | `?paciente_id=&usuario_id=&accion=&desde=&hasta=` | lista | Bitácora de cambios |

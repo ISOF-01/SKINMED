@@ -197,6 +197,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/citas/recordatorios/configuracion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Si los recordatorios por Gmail están activos (son opcionales; sin Gmail no se ofrecen) */
+        get: operations["configuracion_recordatorios_api_citas_recordatorios_configuracion_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/citas/recordatorios/enviar": {
         parameters: {
             query?: never;
@@ -1380,6 +1397,14 @@ export interface components {
             zona: string;
         };
         /**
+         * RecordatoriosConfigOut
+         * @description Si el consultorio tiene Gmail configurado. Los recordatorios son opcionales: sin Gmail, la Agenda no los ofrece.
+         */
+        RecordatoriosConfigOut: {
+            /** Activos */
+            activos: boolean;
+        };
+        /**
          * RecordatoriosOut
          * @description Resultado de enviar los recordatorios pendientes por Gmail.
          */
@@ -1978,6 +2003,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    configuracion_recordatorios_api_citas_recordatorios_configuracion_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordatoriosConfigOut"];
                 };
             };
         };

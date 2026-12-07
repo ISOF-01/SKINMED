@@ -543,6 +543,7 @@ def buzon(monkeypatch):
 
 
 def test_recordatorios_por_gmail(client, auth, buzon):
+    assert client.get("/citas/recordatorios/configuracion", headers=auth).json() == {"activos": True}
     pronto = (datetime.now(timezone.utc) + timedelta(hours=3)).isoformat()
     con = client.post("/citas", headers=auth, json={"paciente_id": 1, "fecha_hora": pronto, "tipo": "consulta"}).json()
     sin = client.post("/citas", headers=auth, json={"paciente_id": 3, "fecha_hora": pronto, "tipo": "revaloracion"}).json()
@@ -574,8 +575,11 @@ def test_recordatorios_por_gmail(client, auth, buzon):
 
 
 def test_recordatorios_sin_gmail(client, auth):
-    assert client.post("/citas/recordatorios/enviar", headers=auth).status_code == 503
+    assert client.get("/citas/recordatorios/configuracion", headers=auth).json() == {"activos": False}
+    r = client.post("/citas/recordatorios/enviar", headers=auth)
+    assert r.status_code == 503 and "GMAIL" not in r.json()["detail"]  # el médico no ve nombres de variables
     assert client.post("/citas/2/recordatorio", headers=auth).status_code == 503
+    assert client.get("/citas/recordatorios/configuracion").status_code == 401
 
 
 def test_cron_de_recordatorios(client, buzon, monkeypatch):

@@ -545,6 +545,11 @@ class CitaOut(Salida):
     notas: str | None
 
 
+class RecordatoriosConfigOut(BaseModel):
+    """Si el consultorio tiene Gmail configurado. Los recordatorios son opcionales: sin Gmail, la Agenda no los ofrece."""
+    activos: bool
+
+
 class RecordatoriosOut(BaseModel):
     """Resultado de enviar los recordatorios pendientes por Gmail."""
     enviados: int

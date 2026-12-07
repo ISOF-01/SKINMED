@@ -29,6 +29,9 @@ export function AgendaPage() {
   const [aviso, setAviso] = useState<{ tipo: 'exito' | 'aviso' | 'error'; texto: string } | null>(null)
   const [enviando, setEnviando] = useState(false)
   const pacientes = usePacientes()
+  // Recordatorios por Gmail: opcionales. Si el consultorio no configuró Gmail, no se ofrecen.
+  const configuracion = useAsync(() => backend.citas.recordatoriosConfiguracion(), [])
+  const conRecordatorios = configuracion.status === 'ok' && configuracion.data.activos
 
   const inicio = vista === 'dia' ? dia : lunesDe(dia)
   const dias = vista === 'dia' ? 1 : 7
@@ -73,9 +76,11 @@ export function AgendaPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={enviarRecordatorios} disabled={enviando}>
-            <Mail aria-hidden /> {enviando ? 'Enviando…' : 'Enviar recordatorios'}
-          </Button>
+          {conRecordatorios && (
+            <Button variant="outline" onClick={enviarRecordatorios} disabled={enviando}>
+              <Mail aria-hidden /> {enviando ? 'Enviando…' : 'Enviar recordatorios'}
+            </Button>
+          )}
           <Button onClick={() => setNueva(true)}>
             <Plus aria-hidden /> Nueva cita
           </Button>
@@ -139,7 +144,7 @@ export function AgendaPage() {
       {citas.status === 'error' && <ErrorCarga error={citas.error} onReintentar={citas.recargar} />}
       {citas.status === 'ok' &&
         (vista === 'dia' ? (
-          <ListaDia citas={citas.data} nombre={pacientes.nombre} onCambio={citas.recargar} />
+          <ListaDia citas={citas.data} nombre={pacientes.nombre} onCambio={citas.recargar} conRecordatorios={conRecordatorios} />
         ) : (
           <div className="grid gap-3 landscape:grid-cols-7">
             {Array.from({ length: 7 }, (_, i) => sumarDiasA(inicio, i)).map((d) => {
@@ -179,18 +184,38 @@ export function AgendaPage() {
   )
 }
 
-function ListaDia({ citas, nombre, onCambio }: { citas: Cita[]; nombre: (id: number) => string; onCambio: () => void }) {
+function ListaDia({
+  citas,
+  nombre,
+  onCambio,
+  conRecordatorios,
+}: {
+  citas: Cita[]
+  nombre: (id: number) => string
+  onCambio: () => void
+  conRecordatorios: boolean
+}) {
   if (citas.length === 0) return <Card className="p-8 text-center text-sm text-gris-500">No hay citas este día.</Card>
   return (
     <Card className="divide-y divide-gris-100 p-0">
       {citas.map((c) => (
-        <FilaCita key={c.id} cita={c} nombre={nombre(c.paciente_id)} onCambio={onCambio} />
+        <FilaCita key={c.id} cita={c} nombre={nombre(c.paciente_id)} onCambio={onCambio} conRecordatorios={conRecordatorios} />
       ))}
     </Card>
   )
 }
 
-function FilaCita({ cita, nombre, onCambio }: { cita: Cita; nombre: string; onCambio: () => void }) {
+function FilaCita({
+  cita,
+  nombre,
+  onCambio,
+  conRecordatorios,
+}: {
+  cita: Cita
+  nombre: string
+  onCambio: () => void
+  conRecordatorios: boolean
+}) {
   const [reprogramar, setReprogramar] = useState(false)
   const [fecha, setFecha] = useState(diaEnZona(cita.fecha_hora))
   const [hora, setHora] = useState(horaEnZona(cita.fecha_hora))
@@ -252,7 +277,7 @@ function FilaCita({ cita, nombre, onCambio }: { cita: Cita; nombre: string; onCa
             <Button size="sm" variant="ghost" disabled={guardando} onClick={() => setReprogramar((v) => !v)}>
               Reprogramar
             </Button>
-            {futura && (
+            {futura && conRecordatorios && (
               <Button size="sm" variant="ghost" disabled={guardando} onClick={recordar}>
                 <Mail aria-hidden /> {cita.recordatorio_enviado ? 'Reenviar' : 'Recordatorio'}
               </Button>
