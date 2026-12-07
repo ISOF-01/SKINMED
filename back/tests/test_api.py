@@ -519,6 +519,13 @@ def test_citas(client, auth):
     assert client.patch(f"/citas/{cid}", headers=auth, json={"estado": "cancelada"}).json()["estado"] == "cancelada"
     assert client.patch(f"/citas/{cid}", headers=auth, json={"estado": "perdida"}).status_code == 422
     assert client.post("/citas", headers=auth, json={"paciente_id": 4, "fecha_hora": "2027-01-15T10:30:00", "tipo": "otra"}).status_code == 422
+    # Días que ya pasaron: ni agendar ni reprogramar. Hoy sí, aunque la hora ya haya pasado.
+    ayer = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
+    r = client.post("/citas", headers=auth, json={"paciente_id": 4, "fecha_hora": ayer, "tipo": "consulta"})
+    assert r.status_code == 422 and "ya pasó" in r.json()["detail"]
+    assert client.patch(f"/citas/{cid}", headers=auth, json={"fecha_hora": ayer}).status_code == 422
+    ahora = datetime.now(timezone.utc).isoformat()
+    assert client.post("/citas", headers=auth, json={"paciente_id": 4, "fecha_hora": ahora, "tipo": "consulta"}).status_code == 201
     assert client.post("/citas", headers=auth, json={"paciente_id": 4, "fecha_hora": "2027-01-15T10:30:00", "tipo": "consulta", "medico_id": 99}).status_code == 422
     assert client.patch("/citas/999", headers=auth, json={"notas": "x"}).status_code == 404
 
