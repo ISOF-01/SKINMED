@@ -10,6 +10,20 @@ from app.utils import aplicar_cambios, obtener_paciente, registrar
 
 router = APIRouter(prefix="/pacientes", tags=["Pacientes"])
 
+# En la tablet es común escribir sin acentos: "lizarraga" debe encontrar a "Lizárraga" y "pena" a "Peña".
+# Mayúsculas acentuadas incluidas: con el locale C, lower() de PostgreSQL solo cambia las letras ASCII.
+_CON_ACENTO = "áéíóúüàèìòùäëïöñÁÉÍÓÚÜÀÈÌÒÙÄËÏÖÑ"
+_SIN_ACENTO = "aeiouuaeiouaeion" * 2
+
+
+def sin_acentos(texto: str) -> str:
+    return texto.lower().translate(str.maketrans(_CON_ACENTO, _SIN_ACENTO))
+
+
+def _sin_acentos_sql(columna):
+    """Lo mismo en PostgreSQL, sin depender de la extensión unaccent."""
+    return func.translate(func.lower(columna), _CON_ACENTO, _SIN_ACENTO)
+
 
 @router.get("", response_model=list[PacienteListItem],
             summary="Lista de pacientes (con última visita y próxima revaloración)")
@@ -39,10 +53,11 @@ def listar(
         stmt = stmt.where(Paciente.activo == activo)
     if q:
         # % y _ son comodines de LIKE: se escapan para que "%" o "_" se busquen como texto.
-        texto = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        texto = sin_acentos(q.strip()).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         patron = f"%{texto}%"
-        stmt = stmt.where(or_(func.concat(Paciente.nombre, " ", Paciente.apellidos).ilike(patron, escape="\\"),
-                              Paciente.folio.ilike(patron, escape="\\")))
+        nombre = _sin_acentos_sql(func.concat(Paciente.nombre, " ", Paciente.apellidos))
+        stmt = stmt.where(or_(nombre.like(patron, escape="\\"),
+                              _sin_acentos_sql(Paciente.folio).like(patron, escape="\\")))
     stmt = stmt.order_by(Paciente.apellidos, Paciente.nombre).limit(limit).offset(offset)
     return [PacienteListItem(**PacienteOut.model_validate(p).model_dump(), proxima_revaloracion=prox, ultima_visita=ult)
             for p, prox, ult in db.execute(stmt).all()]

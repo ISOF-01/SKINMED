@@ -187,6 +187,13 @@ def test_lista_busqueda_y_proxima_revaloracion(client, auth):
     assert client.get("/pacientes", headers=auth, params={"q": "Castro"}).json()[0]["proxima_revaloracion"] is None
 
 
+def test_busqueda_sin_acentos_ni_mayusculas(client, auth):
+    buscar = lambda q: [p["folio"] for p in client.get("/pacientes", headers=auth, params={"q": q}).json()]
+    assert buscar("lopez garcia") == buscar("LÓPEZ GARCÍA") == buscar("López") == ["PAC-000001"]
+    assert buscar("maria") == ["PAC-000001"]  # María
+    assert buscar("pac-000001") == ["PAC-000001"]
+
+
 def test_busqueda_trata_los_comodines_como_texto(client, auth):
     buscar = lambda q: client.get("/pacientes", headers=auth, params={"q": q}).json()
     assert buscar("%") == [] and buscar("_") == [] and buscar("\\") == []  # antes "%" y "_" traían a todos
