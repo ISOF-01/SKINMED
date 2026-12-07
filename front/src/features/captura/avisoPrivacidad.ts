@@ -1,23 +1,23 @@
 /**
  * Aviso de privacidad integral que el paciente lee y acepta en el paso 3 de la ficha (modo captura).
  *
- * BORRADOR para revisión del consultorio y de su asesor legal (LFPDPPP publicada en el DOF el 20 de marzo
- * de 2025). Los datos de CONSULTORIO entre corchetes los tiene que llenar el consultorio antes de usarlo
- * con pacientes reales.
+ * Pendiente de revisión del Dr. Alcaraz y de su asesor legal (LFPDPPP publicada en el DOF el 20 de marzo
+ * de 2025). Los datos del responsable salen de la carta de consentimiento y la historia clínica en papel.
+ * El domicilio, correo y teléfono del consultorio no venían en ningún documento: en vez de inventarlos, el
+ * aviso dirige los trámites al consultorio en persona. Si el consultorio los da, agrégalos en CONSULTORIO.
  *
  * El texto completo se guarda dentro de la firma de la ficha (consentimiento tipo 'ficha'): así queda
  * constancia de qué versión aceptó cada paciente. Si cambia el texto, sube VERSION_AVISO.
  */
 
-export const VERSION_AVISO = 'Borrador 1 · 6 de diciembre de 2026'
+export const VERSION_AVISO = 'Última actualización: 6 de diciembre de 2026'
 
-/** Datos del responsable. Pendientes: los tiene que dar el consultorio. */
+/** Datos del responsable, tal como vienen en la carta de consentimiento en papel. */
 export const CONSULTORIO = {
-  responsable: '[NOMBRE DEL MÉDICO O DE LA EMPRESA RESPONSABLE]',
+  responsable: 'Dr. Zaulo Emmanuel Alcaraz Hernández',
+  cedulas: '5833903 y 12986346',
   nombreComercial: 'SKINMED',
-  domicilio: '[DOMICILIO COMPLETO DEL CONSULTORIO]',
-  correo: '[CORREO PARA ASUNTOS DE PRIVACIDAD]',
-  telefono: '[TELÉFONO DEL CONSULTORIO]',
+  ciudad: 'Los Mochis, Sinaloa',
 }
 
 export interface SeccionAviso {
@@ -32,8 +32,8 @@ export function seccionesDelAviso(c = CONSULTORIO): SeccionAviso[] {
     {
       titulo: '1. Quién es responsable de tus datos',
       parrafos: [
-        `${c.responsable}, que atiende con el nombre comercial ${c.nombreComercial}, con domicilio en ${c.domicilio}, es responsable del uso y protección de tus datos personales, de acuerdo con la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.`,
-        `Para cualquier asunto sobre tus datos puedes escribir a ${c.correo}, llamar al ${c.telefono} o acudir al consultorio.`,
+        `El ${c.responsable}, médico con cédulas profesionales ${c.cedulas}, que atiende con el nombre comercial ${c.nombreComercial} en su consultorio de ${c.ciudad}, es el responsable del uso y protección de tus datos personales, de acuerdo con la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.`,
+        'Para cualquier asunto sobre tus datos puedes acudir al consultorio donde recibes tu atención o comentarlo directamente con el doctor en tu consulta.',
       ],
     },
     {
@@ -68,14 +68,14 @@ export function seccionesDelAviso(c = CONSULTORIO): SeccionAviso[] {
       titulo: '6. Cuánto tiempo los guardamos y cómo los protegemos',
       parrafos: [
         'Conservamos tu expediente clínico al menos cinco años desde tu última atención, como lo pide la NOM-004-SSA3-2012. Después, tus datos se bloquean y se suprimen.',
-        'Solo el personal médico autorizado, con su propia contraseña, puede ver tu expediente. El sistema registra quién consulta o modifica cada dato, y las fotografías y firmas se guardan en un almacenamiento privado.',
+        'Solo el médico y el personal autorizado, cada uno con su propia contraseña, pueden ver tu expediente. El sistema registra quién consulta o modifica cada dato, y las fotografías y firmas se guardan en un almacenamiento privado.',
       ],
     },
     {
       titulo: '7. Tus derechos (ARCO) y cómo retirar tu consentimiento',
       parrafos: [
         'Tienes derecho a conocer qué datos tenemos y cómo los usamos (Acceso), a pedir que se corrijan si están mal o incompletos (Rectificación), a pedir que se eliminen (Cancelación) y a oponerte a un uso específico (Oposición). También puedes retirar tu consentimiento.',
-        `Para hacerlo, envía tu solicitud a ${c.correo} o entrégala en el consultorio, con tu nombre, una identificación oficial (o la de tu representante legal), qué derecho quieres ejercer y sobre qué datos. Te responderemos en un plazo máximo de 20 días hábiles.`,
+        `Para hacerlo, entrega en el consultorio una solicitud por escrito dirigida al ${c.responsable}, con tu nombre, una copia de tu identificación oficial (o la de tu representante legal), qué derecho quieres ejercer y sobre qué datos, y cómo quieres recibir la respuesta. Te responderemos en un plazo máximo de 20 días hábiles.`,
         'Ten en cuenta que no podemos eliminar tu expediente clínico antes del plazo que exige la norma sanitaria, y que si retiras tu consentimiento para el uso de tus datos de salud, es posible que no podamos seguir atendiéndote.',
       ],
     },
