@@ -159,11 +159,12 @@ export function Camara({
       )}
     >
       <header className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-        <p className="font-semibold">
+        <p className="shrink-0 whitespace-nowrap font-semibold">
           {ANGULOS[actual].label} · {actual + 1} de 3
         </p>
         <div className="flex min-w-0 items-center gap-3">
-          <p className="truncate font-mono text-gris-300">
+          {/* En teléfono no cabe: el folio ya está en el encabezado de la página. */}
+          <p className={cn('truncate font-mono text-gris-300', !completa && 'max-sm:hidden')}>
             {completa && paciente ? `${paciente} · ` : ''}
             {folio}
           </p>
@@ -180,7 +181,7 @@ export function Camara({
               className="text-blanco hover:bg-blanco/10"
             >
               {completa ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
-              {completa ? 'Salir' : 'Pantalla completa'}
+              <span className={completa ? undefined : 'max-sm:hidden'}>{completa ? 'Salir' : 'Pantalla completa'}</span>
             </Button>
           )}
         </div>

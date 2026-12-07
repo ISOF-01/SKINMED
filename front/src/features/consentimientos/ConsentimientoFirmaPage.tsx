@@ -155,7 +155,7 @@ export function ConsentimientoFirmaPage() {
       <article
         tabIndex={0}
         aria-label="Carta de consentimiento"
-        className="overflow-y-auto rounded-lg border border-gris-100 bg-blanco p-6"
+        className="overflow-y-auto rounded-lg border border-gris-100 bg-blanco p-6 max-sm:shrink-0 max-sm:overflow-visible max-sm:p-4"
       >
         <h1 className="text-2xl font-bold">{ENCABEZADO_CARTA.titulo}</h1>
         <p className="mt-1 font-semibold">{ENCABEZADO_CARTA.subtitulo}</p>
@@ -169,7 +169,7 @@ export function ConsentimientoFirmaPage() {
         ))}
       </article>
 
-      <div className="grid max-h-full gap-4 overflow-y-auto rounded-lg border border-gris-100 bg-blanco p-6 portrait:grid-cols-2 landscape:content-start">
+      <div className="grid max-h-full gap-4 overflow-y-auto rounded-lg border border-gris-100 bg-blanco p-6 landscape:content-start max-sm:max-h-none max-sm:shrink-0 max-sm:overflow-visible max-sm:p-4 sm:portrait:grid-cols-2">
         <div className="flex flex-col gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-gris-700">Paciente</p>

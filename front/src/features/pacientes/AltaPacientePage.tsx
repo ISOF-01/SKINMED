@@ -580,7 +580,7 @@ export function AltaPacientePage({
         )}
 
         {/* Barra inferior de acciones */}
-        <div className="rounded-md border border-gris-100 bg-blanco px-4 py-3 sm:px-6 sm:py-3.5 flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-gris-100 bg-blanco px-4 py-3 sm:gap-4 sm:px-6 sm:py-3.5">
           <div className="flex items-center gap-2">
             <Button type="button" variant="outline" onClick={handleSalir}>
               {editando ? 'Cancelar' : 'Salir'}

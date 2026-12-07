@@ -20,12 +20,24 @@ h3 {
 
 .app {
   display: flex;
+  flex-direction: column;
   min-height: 100vh;
 }
 
+/* Teléfono: menos margen y espacio abajo para el menú fijo (64 px + la barra del sistema). */
 .contenido {
   flex: 1;
-  padding: var(--espacio-24);
+  padding: 16px 16px calc(88px + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 640px) {
+  .app {
+    flex-direction: row;
+  }
+
+  .contenido {
+    padding: var(--espacio-24);
+  }
 }
 
 .en-construccion {
