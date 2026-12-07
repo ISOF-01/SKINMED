@@ -187,6 +187,13 @@ def test_lista_busqueda_y_proxima_revaloracion(client, auth):
     assert client.get("/pacientes", headers=auth, params={"q": "Castro"}).json()[0]["proxima_revaloracion"] is None
 
 
+def test_busqueda_trata_los_comodines_como_texto(client, auth):
+    buscar = lambda q: client.get("/pacientes", headers=auth, params={"q": q}).json()
+    assert buscar("%") == [] and buscar("_") == [] and buscar("\\") == []  # antes "%" y "_" traían a todos
+    assert [p["folio"] for p in buscar("PAC-00000_")] == []
+    assert [p["folio"] for p in buscar("PAC-000001")] == ["PAC-000001"]
+
+
 def test_alta_baja_y_sin_borrado(client, auth):
     r = client.post("/pacientes", headers=auth, json={"nombre": "Luis", "apellidos": "Pérez", "sexo": "M",
                                                        "estado_civil": "Casado(a)", "contacto_emergencia": "Ana Pérez · 667 765 4321"})
