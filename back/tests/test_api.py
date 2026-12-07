@@ -705,6 +705,27 @@ def test_bitacora_registra_consultas_y_cambios(client, auth):
     assert client.get("/bitacora", headers=auth, params={"accion": "inventada"}).status_code == 422
 
 
+def test_bitacora_no_repite_la_misma_consulta(client, auth):
+    consultas = lambda: [f for f in client.get("/bitacora", headers=auth, params={"paciente_id": 3}).json()
+                         if f["accion"] == "consulta" and f["tabla"] == "pacientes" and f["registro_id"] == 3]
+    for _ in range(4):  # recargar el expediente varias veces
+        client.get("/pacientes/3", headers=auth)
+    assert len(consultas()) == 1
+    # Otro médico sí queda anotado
+    laura = client.post("/auth/login", json={"correo": "laura.mendez@skinmed.test", "contraseña": "clave1234"}).json()
+    client.get("/pacientes/3", headers={"Authorization": f"Bearer {laura['access_token']}"})
+    assert len(consultas()) == 2
+    # Los cambios y las consultas con detalle (PDF) se anotan siempre
+    client.patch("/pacientes/3", headers=auth, json={"telefono": "6670000001"})
+    client.patch("/pacientes/3", headers=auth, json={"telefono": "6670000002"})
+    filas = client.get("/bitacora", headers=auth, params={"paciente_id": 3}).json()
+    assert len([f for f in filas if f["accion"] == "modificacion" and f["tabla"] == "pacientes"]) == 2
+    client.get("/pacientes/1/historia-clinica/pdf", headers=auth)
+    client.get("/pacientes/1/historia-clinica/pdf", headers=auth)
+    pdfs = [f for f in client.get("/bitacora", headers=auth, params={"paciente_id": 1}).json() if f["detalle"] == {"pdf": True}]
+    assert len(pdfs) == 2
+
+
 def test_salud(client):
     assert client.get("/salud").json() == {"estado": "ok"}
 
