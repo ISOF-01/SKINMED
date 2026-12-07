@@ -81,7 +81,7 @@ neon link --project-id purple-brook-58364611 --branch production
 | `CRON_SECRET` | Solo si el backend no corre siempre (p. ej. Vercel): clave del cron que envía los recordatorios (ver abajo) | sin cron |
 
 ## Recordatorios de citas por Gmail
-El backend le escribe al paciente (al correo de su ficha) un día antes de cada cita programada. Revisa cada 15 minutos mientras está corriendo; en la Agenda también hay un botón para mandarlos en el momento o reenviar el de una cita.
+El backend le escribe al paciente (al correo de su ficha) **un solo correo por cita**, un día antes. Cada 15 minutos revisa qué citas ya están a menos de 24 h y aún no tienen recordatorio; la cita queda marcada y no se repite; en la Agenda también hay un botón para mandarlos en el momento o reenviar el de una cita.
 
 1. En la cuenta de Gmail del consultorio activa la **verificación en 2 pasos**.
 2. Crea una **contraseña de aplicación** en https://myaccount.google.com/apppasswords (nombre: SKINMED). Google muestra 16 letras.
