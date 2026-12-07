@@ -527,8 +527,33 @@ def test_revaloraciones_pendientes(client, auth):
     pendientes = client.get("/citas/revaloraciones-pendientes", headers=auth).json()
     assert pendientes and all(c["tipo"] == "revaloracion" and c["estado"] == "programada" for c in pendientes)
     assert [c["fecha_hora"] for c in pendientes] == sorted(c["fecha_hora"] for c in pendientes)
-    client.patch(f"/citas/{pendientes[0]['id']}", headers=auth, json={"estado": "atendida"})
+    primera = f"/citas/{pendientes[0]['id']}"
+    # Una cita de un día que todavía no llega no puede estar atendida
+    r = client.patch(primera, headers=auth, json={"estado": "atendida"})
+    assert r.status_code == 409 and "todavía no llega" in r.json()["detail"]
+    hace_un_rato = (datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat()
+    assert client.patch(primera, headers=auth, json={"fecha_hora": hace_un_rato, "estado": "atendida"}).status_code == 200
     assert len(client.get("/citas/revaloraciones-pendientes", headers=auth).json()) == len(pendientes) - 1
+
+
+def test_fotos_de_seguimiento_cierran_la_revaloracion_de_hoy(client, auth):
+    client.post("/pacientes/2/consentimientos", headers=auth, json={
+        "tipo": "fotografia", "respuesta": "acepta", "texto_carta": "Autorizo", "firma_base64": PNG})
+    cita = next(c for c in client.get("/citas", headers=auth, params={"paciente_id": 2}).json() if c["tipo"] == "revaloracion")
+    estado = lambda: next(c for c in client.get("/citas", headers=auth, params={"paciente_id": 2}).json()
+                          if c["id"] == cita["id"])["estado"]
+    # Fotos "antes" de una consulta: no cierran nada
+    assert client.post("/pacientes/2/sesiones-foto", headers=auth, json={"nota_id": 2}).status_code == 201
+    # Seguimiento con la revaloración todavía en el futuro: tampoco
+    assert client.post("/pacientes/2/sesiones-foto", headers=auth, json={}).status_code == 201
+    assert estado() == "programada"
+    # El día de la revaloración, las fotos de seguimiento la marcan como atendida y queda en la bitácora
+    client.patch(f"/citas/{cita['id']}", headers=auth,
+                 json={"fecha_hora": (datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat()})
+    assert client.post("/pacientes/2/sesiones-foto", headers=auth, json={}).status_code == 201
+    assert estado() == "atendida"
+    registro = client.get("/bitacora", headers=auth, params={"paciente_id": 2}).json()
+    assert any(f["detalle"] == {"campos": ["estado"], "motivo": "fotos de revaloración"} for f in registro)
 
 
 @pytest.fixture()

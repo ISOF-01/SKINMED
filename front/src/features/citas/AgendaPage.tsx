@@ -222,6 +222,8 @@ function FilaCita({
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const futura = new Date(cita.fecha_hora).getTime() > Date.now()
+  // Una cita de un día que todavía no llega no puede estar atendida (el backend también lo rechaza).
+  const yaLlego = diaEnZona(cita.fecha_hora) <= diaEnZona()
 
   async function recordar() {
     setGuardando(true)
@@ -271,9 +273,11 @@ function FilaCita({
         <BadgeEstado estado={cita.estado} />
         {cita.estado === 'programada' && (
           <div className="flex flex-wrap gap-1">
-            <Button size="sm" variant="ghost" disabled={guardando} onClick={() => cambiar({ estado: 'atendida' })}>
-              Atendida
-            </Button>
+            {yaLlego && (
+              <Button size="sm" variant="ghost" disabled={guardando} onClick={() => cambiar({ estado: 'atendida' })}>
+                Atendida
+              </Button>
+            )}
             <Button size="sm" variant="ghost" disabled={guardando} onClick={() => setReprogramar((v) => !v)}>
               Reprogramar
             </Button>

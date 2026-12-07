@@ -1,9 +1,31 @@
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import vigencia
-from app.models import Bitacora, Consentimiento, HistoriaClinica, HistoriaClinicaVersion, Paciente, Usuario
+from app.models import Bitacora, Cita, Consentimiento, HistoriaClinica, HistoriaClinicaVersion, Paciente, Usuario
+
+ZONA_CONSULTORIO = ZoneInfo("America/Mazatlan")
+
+
+def fin_de_hoy() -> datetime:
+    """Medianoche de mañana en hora del consultorio: lo que es antes, ya es hoy o pasado."""
+    manana = datetime.now(ZONA_CONSULTORIO).date() + timedelta(days=1)
+    return datetime.combine(manana, time(0), ZONA_CONSULTORIO)
+
+
+def cerrar_revaloraciones_de_hoy(db: Session, usuario: Usuario, paciente_id: int, motivo: str) -> list[int]:
+    """Marca como atendidas las revaloraciones programadas del paciente para hoy o días anteriores
+    (el paciente ya vino). Las de días que aún no llegan se quedan como están."""
+    citas = db.scalars(select(Cita).where(Cita.paciente_id == paciente_id, Cita.tipo == "revaloracion",
+                                          Cita.estado == "programada", Cita.fecha_hora < fin_de_hoy())).all()
+    for cita in citas:
+        cita.estado = "atendida"
+        registrar(db, usuario, "modificacion", "citas", cita.id, paciente_id, {"campos": ["estado"], "motivo": motivo})
+    return [c.id for c in citas]
 
 
 def obtener_paciente(db: Session, paciente_id: int, escritura: bool = False) -> Paciente:

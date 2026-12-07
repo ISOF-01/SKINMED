@@ -17,7 +17,7 @@ from app.database import get_db
 from app.models import Consentimiento, Fotografia, NotaEvolucion, Paciente, SesionFoto, Usuario
 from app.schemas import ConsentimientoIn, ConsentimientoOut, FotografiaOut, SesionFotoIn, SesionFotoOut
 from app.security import medico_actual
-from app.utils import exigir_autorizacion_fotos, obtener_paciente, registrar
+from app.utils import cerrar_revaloraciones_de_hoy, exigir_autorizacion_fotos, obtener_paciente, registrar
 
 router = APIRouter(tags=["Consentimientos y fotografías"])
 
@@ -167,6 +167,9 @@ def crear_sesion(paciente_id: int, datos: SesionFotoIn, db: Session = Depends(ge
     db.add(sesion)
     db.flush()
     registrar(db, usuario, "alta", "sesiones_foto", sesion.id, paciente_id)
+    if datos.nota_id is None:
+        # Fotos de seguimiento: el paciente vino a su revaloración, así que la cita de hoy ya está atendida.
+        cerrar_revaloraciones_de_hoy(db, usuario, paciente_id, "fotos de revaloración")
     db.commit()
     return db.scalar(select(SesionFoto).where(SesionFoto.id == sesion.id)
                      .options(selectinload(SesionFoto.fotografias)).execution_options(populate_existing=True))
