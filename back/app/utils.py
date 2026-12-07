@@ -1,9 +1,31 @@
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import vigencia
-from app.models import Bitacora, Consentimiento, HistoriaClinica, HistoriaClinicaVersion, Paciente, Usuario
+from app.models import Bitacora, Cita, Consentimiento, HistoriaClinica, HistoriaClinicaVersion, Paciente, Usuario
+
+ZONA_CONSULTORIO = ZoneInfo("America/Mazatlan")
+
+
+def fin_de_hoy() -> datetime:
+    """Medianoche de mañana en hora del consultorio: lo que es antes, ya es hoy o pasado."""
+    manana = datetime.now(ZONA_CONSULTORIO).date() + timedelta(days=1)
+    return datetime.combine(manana, time(0), ZONA_CONSULTORIO)
+
+
+def cerrar_revaloraciones_de_hoy(db: Session, usuario: Usuario, paciente_id: int, motivo: str) -> list[int]:
+    """Marca como atendidas las revaloraciones programadas del paciente para hoy o días anteriores
+    (el paciente ya vino). Las de días que aún no llegan se quedan como están."""
+    citas = db.scalars(select(Cita).where(Cita.paciente_id == paciente_id, Cita.tipo == "revaloracion",
+                                          Cita.estado == "programada", Cita.fecha_hora < fin_de_hoy())).all()
+    for cita in citas:
+        cita.estado = "atendida"
+        registrar(db, usuario, "modificacion", "citas", cita.id, paciente_id, {"campos": ["estado"], "motivo": motivo})
+    return [c.id for c in citas]
 
 
 def obtener_paciente(db: Session, paciente_id: int, escritura: bool = False) -> Paciente:
@@ -69,9 +91,27 @@ def guardar_version_historia(db: Session, historia: HistoriaClinica, usuario: Us
     return campos
 
 
+# Una misma consulta repetida en este lapso no se vuelve a anotar (abrir el expediente pide varias cosas a la vez
+# y cada pantalla se recarga; sin esto, un paciente en 10 minutos llenaba la bitácora con 137 "Consultó").
+VENTANA_CONSULTAS = timedelta(minutes=10)
+
+
 def registrar(db: Session, usuario: Usuario, accion: str, tabla: str, registro_id: int | None = None,
               paciente_id: int | None = None, detalle: dict | None = None) -> None:
-    """Agrega un renglón a la bitácora (quién consultó, agregó o modificó qué). No guarda valores clínicos."""
+    """Agrega un renglón a la bitácora (quién consultó, agregó o modificó qué). No guarda valores clínicos.
+    Las altas y modificaciones se anotan siempre; una consulta simple (sin detalle) no se repite si el mismo
+    usuario ya consultó lo mismo en los últimos 10 minutos. Las consultas con detalle (PDF, modo captura) sí."""
+    if accion == "consulta" and detalle is None:
+        ya = db.scalar(select(Bitacora.id).where(
+            Bitacora.usuario_id == usuario.id, Bitacora.accion == "consulta", Bitacora.tabla == tabla,
+            Bitacora.paciente_id.is_(None) if paciente_id is None else Bitacora.paciente_id == paciente_id,
+            Bitacora.registro_id.is_(None) if registro_id is None else Bitacora.registro_id == registro_id,
+            # detalle=None se guarda como null de JSON (no NULL de SQL): coalesce cubre los dos casos.
+            func.coalesce(func.jsonb_typeof(Bitacora.detalle), "null") == "null",
+            Bitacora.fecha > func.now() - VENTANA_CONSULTAS,
+        ).limit(1))
+        if ya is not None:
+            return
     db.add(Bitacora(usuario_id=usuario.id, paciente_id=paciente_id, accion=accion, tabla=tabla,
                     registro_id=registro_id, detalle=detalle))
 

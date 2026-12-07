@@ -114,6 +114,7 @@ Crean y borran sus propios esquemas (`skinmed_test`, `skinmed_api_test`); no toc
 - Usar HTTPS: el expediente clínico es información sensible.
 - Todos los médicos ven todos los pacientes (no hay asignación por médico). El expediente clínico solo lo ven las cuentas **con cédula profesional** (NOM-004): un administrador sin cédula solo administra cuentas y consulta la bitácora.
 - Tras 5 contraseñas incorrectas seguidas se bloquea 15 minutos (login, salida del modo captura y cambio de contraseña); el contador vive en memoria de cada proceso. Cambiar la contraseña o desactivar una cuenta cierra sus sesiones abiertas en otros dispositivos. No hay recuperación de contraseña: el administrador pone una temporal en Usuarios.
+- La bitácora anota siempre las altas, los cambios y las descargas (PDF). Una consulta simple que el mismo usuario repite en menos de 10 minutos (recargar el expediente, por ejemplo) se anota una sola vez.
 - La historia clínica guarda una copia de cómo estaba antes de cada cambio (`GET /pacientes/{id}/historia-clinica/versiones`).
 - Las cartas de consentimiento de tratamiento vencen a los 365 días (`CONSENTIMIENTO_VIGENCIA_DIAS`), y por tratamiento cuenta la más reciente: si el paciente firmó después un rechazo, ya no cubre.
 - Firmas y fotos viven en el bucket privado `uploads` de Neon (rama `production`). El servidor necesita las 4 variables `AWS_*`; si usan `storage/` en disco, debe respaldarse junto con la base.

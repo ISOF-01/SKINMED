@@ -30,12 +30,13 @@ La documentación interactiva (probar cada endpoint) está en `http://localhost:
 | `/consentimientos/{id}/testigos/{1\|2}/firma` | GET | Imagen de la firma de un testigo | id, número | PNG | Consentimientos firmados |
 | `/consentimientos/{id}/pdf` | GET | Carta firmada en PDF (texto, datos y firmas) | id | PDF | Consentimientos firmados |
 | `/pacientes/{id}/sesiones-foto` | GET | Galería (antes y después) | id | sesiones con sus fotos | Galería, Comparación |
-| `/pacientes/{id}/sesiones-foto` | POST | Abre sesión (exige consentimiento de fotografía) | `{ nota_id? }` | sesión | Captura de fotografías |
+| `/pacientes/{id}/sesiones-foto` | POST | Abre sesión (exige consentimiento de fotografía). Sin `nota_id` (seguimiento) marca como atendidas las revaloraciones programadas de hoy o antes | `{ nota_id? }` | sesión | Captura de fotografías |
 | `/sesiones-foto/{id}/fotografias` | POST | Sube una foto (multipart) | `angulo` + `archivo` (JPG/PNG, máx. 10 MB) | foto | Captura de fotografías |
 | `/fotografias/{id}/archivo` | GET | Imagen de la foto | id | JPG/PNG | Galería, Comparación |
 | `/citas` | GET | Agenda | `?desde=&hasta=&medico_id=&paciente_id=&estado=` | lista de citas | Agenda |
 | `/citas` | POST | Agenda cita o revaloración | `{ paciente_id, fecha_hora, tipo, medico_id?, notas? }` | cita | Agenda |
-| `/citas/{id}` | PATCH | Reprograma, cancela o marca atendida. Reprogramar deja pendiente el recordatorio | `{ fecha_hora?, tipo?, estado?, notas? }` | cita | Agenda |
+| `/citas/{id}` | PATCH | Reprograma, cancela o marca atendida (409 si la cita es de un día que todavía no llega). Reprogramar deja pendiente el recordatorio | `{ fecha_hora?, tipo?, estado?, notas? }` | cita | Agenda |
+| `/citas/recordatorios/configuracion` | GET | Si los recordatorios por Gmail están activos (son opcionales) | – | `{ activos }` | Agenda (muestra u oculta los botones) |
 | `/citas/recordatorios/enviar` | POST | Envía por Gmail los recordatorios pendientes de las próximas 24 h (el backend también lo hace solo cada 15 min) | – | `{ enviados, sin_correo, fallidos }` | Agenda |
 | `/citas/{id}/recordatorio` | POST | Envía (o reenvía) por Gmail el recordatorio de una cita | id | cita | Agenda |
 | `/bitacora` | GET | Quién consultó, agregó o modificó qué | `?paciente_id=&usuario_id=&accion=&desde=&hasta=` | lista | Bitácora de cambios |

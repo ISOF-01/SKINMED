@@ -24,6 +24,7 @@ import type {
   PacienteIn,
   PacienteListItem,
   PacienteUpdate,
+  RecordatoriosConfigOut,
   RecordatoriosOut,
   SesionFoto,
   SesionFotoIn,
@@ -145,6 +146,8 @@ export const backend = {
     enviarRecordatorio: (id: number) => api.post<Cita>(`/citas/${id}/recordatorio`),
     /** Manda los recordatorios pendientes de las próximas 24 h (el backend también lo hace solo cada 15 min). */
     enviarRecordatorios: () => api.post<RecordatoriosOut>('/citas/recordatorios/enviar'),
+    /** Si Gmail está configurado. Los recordatorios son opcionales: sin Gmail la Agenda no los ofrece. */
+    recordatoriosConfiguracion: () => api.get<RecordatoriosConfigOut>('/citas/recordatorios/configuracion'),
   },
 
   bitacora: {

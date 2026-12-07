@@ -187,6 +187,13 @@ def test_lista_busqueda_y_proxima_revaloracion(client, auth):
     assert client.get("/pacientes", headers=auth, params={"q": "Castro"}).json()[0]["proxima_revaloracion"] is None
 
 
+def test_busqueda_sin_acentos_ni_mayusculas(client, auth):
+    buscar = lambda q: [p["folio"] for p in client.get("/pacientes", headers=auth, params={"q": q}).json()]
+    assert buscar("lopez garcia") == buscar("LÓPEZ GARCÍA") == buscar("López") == ["PAC-000001"]
+    assert buscar("maria") == ["PAC-000001"]  # María
+    assert buscar("pac-000001") == ["PAC-000001"]
+
+
 def test_busqueda_trata_los_comodines_como_texto(client, auth):
     buscar = lambda q: client.get("/pacientes", headers=auth, params={"q": q}).json()
     assert buscar("%") == [] and buscar("_") == [] and buscar("\\") == []  # antes "%" y "_" traían a todos
@@ -520,8 +527,33 @@ def test_revaloraciones_pendientes(client, auth):
     pendientes = client.get("/citas/revaloraciones-pendientes", headers=auth).json()
     assert pendientes and all(c["tipo"] == "revaloracion" and c["estado"] == "programada" for c in pendientes)
     assert [c["fecha_hora"] for c in pendientes] == sorted(c["fecha_hora"] for c in pendientes)
-    client.patch(f"/citas/{pendientes[0]['id']}", headers=auth, json={"estado": "atendida"})
+    primera = f"/citas/{pendientes[0]['id']}"
+    # Una cita de un día que todavía no llega no puede estar atendida
+    r = client.patch(primera, headers=auth, json={"estado": "atendida"})
+    assert r.status_code == 409 and "todavía no llega" in r.json()["detail"]
+    hace_un_rato = (datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat()
+    assert client.patch(primera, headers=auth, json={"fecha_hora": hace_un_rato, "estado": "atendida"}).status_code == 200
     assert len(client.get("/citas/revaloraciones-pendientes", headers=auth).json()) == len(pendientes) - 1
+
+
+def test_fotos_de_seguimiento_cierran_la_revaloracion_de_hoy(client, auth):
+    client.post("/pacientes/2/consentimientos", headers=auth, json={
+        "tipo": "fotografia", "respuesta": "acepta", "texto_carta": "Autorizo", "firma_base64": PNG})
+    cita = next(c for c in client.get("/citas", headers=auth, params={"paciente_id": 2}).json() if c["tipo"] == "revaloracion")
+    estado = lambda: next(c for c in client.get("/citas", headers=auth, params={"paciente_id": 2}).json()
+                          if c["id"] == cita["id"])["estado"]
+    # Fotos "antes" de una consulta: no cierran nada
+    assert client.post("/pacientes/2/sesiones-foto", headers=auth, json={"nota_id": 2}).status_code == 201
+    # Seguimiento con la revaloración todavía en el futuro: tampoco
+    assert client.post("/pacientes/2/sesiones-foto", headers=auth, json={}).status_code == 201
+    assert estado() == "programada"
+    # El día de la revaloración, las fotos de seguimiento la marcan como atendida y queda en la bitácora
+    client.patch(f"/citas/{cita['id']}", headers=auth,
+                 json={"fecha_hora": (datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat()})
+    assert client.post("/pacientes/2/sesiones-foto", headers=auth, json={}).status_code == 201
+    assert estado() == "atendida"
+    registro = client.get("/bitacora", headers=auth, params={"paciente_id": 2}).json()
+    assert any(f["detalle"] == {"campos": ["estado"], "motivo": "fotos de revaloración"} for f in registro)
 
 
 @pytest.fixture()
@@ -536,6 +568,7 @@ def buzon(monkeypatch):
 
 
 def test_recordatorios_por_gmail(client, auth, buzon):
+    assert client.get("/citas/recordatorios/configuracion", headers=auth).json() == {"activos": True}
     pronto = (datetime.now(timezone.utc) + timedelta(hours=3)).isoformat()
     con = client.post("/citas", headers=auth, json={"paciente_id": 1, "fecha_hora": pronto, "tipo": "consulta"}).json()
     sin = client.post("/citas", headers=auth, json={"paciente_id": 3, "fecha_hora": pronto, "tipo": "revaloracion"}).json()
@@ -567,8 +600,11 @@ def test_recordatorios_por_gmail(client, auth, buzon):
 
 
 def test_recordatorios_sin_gmail(client, auth):
-    assert client.post("/citas/recordatorios/enviar", headers=auth).status_code == 503
+    assert client.get("/citas/recordatorios/configuracion", headers=auth).json() == {"activos": False}
+    r = client.post("/citas/recordatorios/enviar", headers=auth)
+    assert r.status_code == 503 and "GMAIL" not in r.json()["detail"]  # el médico no ve nombres de variables
     assert client.post("/citas/2/recordatorio", headers=auth).status_code == 503
+    assert client.get("/citas/recordatorios/configuracion").status_code == 401
 
 
 def test_cron_de_recordatorios(client, buzon, monkeypatch):
@@ -667,6 +703,27 @@ def test_bitacora_registra_consultas_y_cambios(client, auth):
     assert ("modificacion", "pacientes") in acciones and ("consulta", "pacientes") in acciones
     assert [f for f in filas if f["detalle"] == {"campos": ["telefono"]}]  # guarda qué campo, no el valor
     assert client.get("/bitacora", headers=auth, params={"accion": "inventada"}).status_code == 422
+
+
+def test_bitacora_no_repite_la_misma_consulta(client, auth):
+    consultas = lambda: [f for f in client.get("/bitacora", headers=auth, params={"paciente_id": 3}).json()
+                         if f["accion"] == "consulta" and f["tabla"] == "pacientes" and f["registro_id"] == 3]
+    for _ in range(4):  # recargar el expediente varias veces
+        client.get("/pacientes/3", headers=auth)
+    assert len(consultas()) == 1
+    # Otro médico sí queda anotado
+    laura = client.post("/auth/login", json={"correo": "laura.mendez@skinmed.test", "contraseña": "clave1234"}).json()
+    client.get("/pacientes/3", headers={"Authorization": f"Bearer {laura['access_token']}"})
+    assert len(consultas()) == 2
+    # Los cambios y las consultas con detalle (PDF) se anotan siempre
+    client.patch("/pacientes/3", headers=auth, json={"telefono": "6670000001"})
+    client.patch("/pacientes/3", headers=auth, json={"telefono": "6670000002"})
+    filas = client.get("/bitacora", headers=auth, params={"paciente_id": 3}).json()
+    assert len([f for f in filas if f["accion"] == "modificacion" and f["tabla"] == "pacientes"]) == 2
+    client.get("/pacientes/1/historia-clinica/pdf", headers=auth)
+    client.get("/pacientes/1/historia-clinica/pdf", headers=auth)
+    pdfs = [f for f in client.get("/bitacora", headers=auth, params={"paciente_id": 1}).json() if f["detalle"] == {"pdf": True}]
+    assert len(pdfs) == 2
 
 
 def test_salud(client):

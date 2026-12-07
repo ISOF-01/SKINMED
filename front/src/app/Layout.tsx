@@ -6,7 +6,7 @@ import { backend } from '@/lib/backend'
 import { sesion } from '@/lib/sesion'
 import { borrarTodosLosBorradores } from '@/features/expediente/borrador'
 import { useAsync } from '@/lib/useAsync'
-import { cn } from '@/lib/utils'
+import { cn, iniciales } from '@/lib/utils'
 
 type Seccion = 'inicio' | 'pacientes' | 'citas' | 'bitacora' | 'usuarios' | 'perfil'
 
@@ -20,14 +20,6 @@ function seccionActiva(ruta: string): Seccion | null {
   if (ruta.startsWith('/pacientes')) return 'pacientes'
   return null
 }
-
-const iniciales = (nombre: string) =>
-  nombre
-    .replace(/^(dr|dra)\.?\s+/i, '')
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? '')
-    .join('')
 
 /** Solo para el administrador: crear y administrar las cuentas del sistema. */
 const USUARIOS = { clave: 'usuarios' as Seccion, to: '/usuarios', label: 'Usuarios', Icono: ShieldCheck }
