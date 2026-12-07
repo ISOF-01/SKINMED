@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Path, UploadF
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app import storage
@@ -69,21 +70,29 @@ def crear_consentimiento(paciente_id: int, datos: ConsentimientoIn, db: Session 
         if texto is not None:
             firmas[f"testigo{n}"] = _decodificar_firma(texto)
     rutas = {}
-    for quien, contenido in firmas.items():
-        rutas[quien] = f"firmas/{paciente_id}/{uuid.uuid4().hex}.png"
-        storage.guardar(rutas[quien], contenido)
-    consentimiento = Consentimiento(paciente_id=paciente_id, medico_id=usuario.id, tipo=datos.tipo,
-                                    tratamiento=datos.tratamiento, respuesta=datos.respuesta,
-                                    texto_carta=datos.texto_carta, firma_ruta=rutas["paciente"],
-                                    medico_nombre=usuario.nombre, medico_cedula=usuario.cedula_profesional,
-                                    lugar=datos.lugar,
-                                    testigo1_nombre=datos.testigo1_nombre, testigo1_firma_ruta=rutas.get("testigo1"),
-                                    testigo2_nombre=datos.testigo2_nombre, testigo2_firma_ruta=rutas.get("testigo2"))
-    db.add(consentimiento)
-    db.flush()
-    db.refresh(consentimiento)
-    registrar(db, usuario, "alta", "consentimientos", consentimiento.id, paciente_id, {"tipo": datos.tipo})
-    db.commit()
+    try:
+        for quien, contenido in firmas.items():
+            ruta = f"firmas/{paciente_id}/{uuid.uuid4().hex}.png"
+            storage.guardar(ruta, contenido)
+            rutas[quien] = ruta
+        consentimiento = Consentimiento(paciente_id=paciente_id, medico_id=usuario.id, tipo=datos.tipo,
+                                        tratamiento=datos.tratamiento, respuesta=datos.respuesta,
+                                        texto_carta=datos.texto_carta, firma_ruta=rutas["paciente"],
+                                        medico_nombre=usuario.nombre, medico_cedula=usuario.cedula_profesional,
+                                        lugar=datos.lugar,
+                                        testigo1_nombre=datos.testigo1_nombre, testigo1_firma_ruta=rutas.get("testigo1"),
+                                        testigo2_nombre=datos.testigo2_nombre, testigo2_firma_ruta=rutas.get("testigo2"))
+        db.add(consentimiento)
+        db.flush()
+        db.refresh(consentimiento)
+        registrar(db, usuario, "alta", "consentimientos", consentimiento.id, paciente_id, {"tipo": datos.tipo})
+        db.commit()
+    except BaseException:
+        # Si la carta no quedó en la base, sus firmas no deben quedar sueltas en el almacenamiento.
+        db.rollback()
+        for ruta in rutas.values():
+            storage.borrar(ruta)
+        raise
     return consentimiento
 
 
@@ -185,14 +194,22 @@ async def subir_foto(
         raise HTTPException(422, "El archivo debe ser una imagen JPG o PNG")
     if db.scalar(select(Fotografia.id).where(Fotografia.sesion_id == sesion_id, Fotografia.angulo == angulo)):
         raise HTTPException(409, f"Esta sesión ya tiene la foto de '{angulo}'")
-    ruta = f"fotos/{sesion.paciente_id}/{sesion.id}/{angulo}.{extension}"
+    # Nombre único por subida: si dos llegan a la vez para el mismo ángulo, ninguna pisa el archivo de la otra.
+    ruta = f"fotos/{sesion.paciente_id}/{sesion.id}/{angulo}-{uuid.uuid4().hex}.{extension}"
     await run_in_threadpool(storage.guardar, ruta, contenido)  # la subida al bucket no bloquea al servidor
-    foto = Fotografia(sesion_id=sesion_id, angulo=angulo, ruta_archivo=ruta)
-    db.add(foto)
-    db.flush()
-    db.refresh(foto)
-    registrar(db, usuario, "alta", "fotografias", foto.id, sesion.paciente_id, {"angulo": angulo})
-    db.commit()
+    try:
+        foto = Fotografia(sesion_id=sesion_id, angulo=angulo, ruta_archivo=ruta)
+        db.add(foto)
+        db.flush()
+        db.refresh(foto)
+        registrar(db, usuario, "alta", "fotografias", foto.id, sesion.paciente_id, {"angulo": angulo})
+        db.commit()
+    except BaseException as e:
+        db.rollback()
+        await run_in_threadpool(storage.borrar, ruta)
+        if isinstance(e, IntegrityError):  # UNIQUE (sesion_id, angulo): la otra subida ganó
+            raise HTTPException(409, f"Esta sesión ya tiene la foto de '{angulo}'")
+        raise
     return foto
 
 

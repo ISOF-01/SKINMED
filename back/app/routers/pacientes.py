@@ -38,9 +38,11 @@ def listar(
     if activo is not None:
         stmt = stmt.where(Paciente.activo == activo)
     if q:
-        patron = f"%{q.strip()}%"
-        stmt = stmt.where(or_(func.concat(Paciente.nombre, " ", Paciente.apellidos).ilike(patron),
-                              Paciente.folio.ilike(patron)))
+        # % y _ son comodines de LIKE: se escapan para que "%" o "_" se busquen como texto.
+        texto = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        patron = f"%{texto}%"
+        stmt = stmt.where(or_(func.concat(Paciente.nombre, " ", Paciente.apellidos).ilike(patron, escape="\\"),
+                              Paciente.folio.ilike(patron, escape="\\")))
     stmt = stmt.order_by(Paciente.apellidos, Paciente.nombre).limit(limit).offset(offset)
     return [PacienteListItem(**PacienteOut.model_validate(p).model_dump(), proxima_revaloracion=prox, ultima_visita=ult)
             for p, prox, ult in db.execute(stmt).all()]

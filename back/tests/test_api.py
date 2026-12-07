@@ -187,6 +187,13 @@ def test_lista_busqueda_y_proxima_revaloracion(client, auth):
     assert client.get("/pacientes", headers=auth, params={"q": "Castro"}).json()[0]["proxima_revaloracion"] is None
 
 
+def test_busqueda_trata_los_comodines_como_texto(client, auth):
+    buscar = lambda q: client.get("/pacientes", headers=auth, params={"q": q}).json()
+    assert buscar("%") == [] and buscar("_") == [] and buscar("\\") == []  # antes "%" y "_" traían a todos
+    assert [p["folio"] for p in buscar("PAC-00000_")] == []
+    assert [p["folio"] for p in buscar("PAC-000001")] == ["PAC-000001"]
+
+
 def test_alta_baja_y_sin_borrado(client, auth):
     r = client.post("/pacientes", headers=auth, json={"nombre": "Luis", "apellidos": "Pérez", "sexo": "M",
                                                        "estado_civil": "Casado(a)", "contacto_emergencia": "Ana Pérez · 667 765 4321"})
@@ -320,6 +327,23 @@ def test_consentimientos(client, auth):
     assert len(client.get("/pacientes/4/consentimientos", headers=auth).json()) == 1
 
 
+def test_si_falla_la_base_no_quedan_firmas_sueltas(client, auth, tmp_path, monkeypatch):
+    from app.routers import archivos
+
+    def falla(*args, **kwargs):
+        raise RuntimeError("la base se cayó")
+
+    monkeypatch.setattr(archivos, "registrar", falla)
+    datos = {"tipo": "tratamiento", "tratamiento": "Peeling", "texto_carta": "Acepto", "firma_base64": PNG,
+             "testigo1_nombre": "Ana", "testigo1_firma_base64": PNG}
+    with pytest.raises(RuntimeError):
+        client.post("/pacientes/4/consentimientos", headers=auth, json=datos)
+    carpeta = tmp_path / "storage" / "firmas" / "4"
+    assert not carpeta.exists() or not any(carpeta.iterdir())
+    monkeypatch.undo()
+    assert client.get("/pacientes/4/consentimientos", headers=auth).json() == []
+
+
 def _png_real() -> str:
     from io import BytesIO
 
@@ -423,6 +447,31 @@ def test_fotos_exigen_consentimiento_y_un_angulo_por_sesion(client, auth):
     assert subir("perfil_derecho", b"esto no es una imagen").status_code == 422
     galeria = client.get("/pacientes/2/sesiones-foto", headers=auth).json()
     assert len(galeria) == 1 and len(galeria[0]["fotografias"]) == 1
+
+
+def test_dos_subidas_del_mismo_angulo_no_se_pisan(client, auth, tmp_path, monkeypatch):
+    """Simula la carrera: mientras esta subida guarda su archivo, otra subida del mismo ángulo termina primero."""
+    from app.routers import archivos
+
+    client.post("/pacientes/2/consentimientos", headers=auth, json={
+        "tipo": "fotografia", "respuesta": "acepta", "texto_carta": "Autorizo", "firma_base64": PNG})
+    sid = client.post("/pacientes/2/sesiones-foto", headers=auth, json={}).json()["id"]
+    subir = lambda datos: client.post(f"/sesiones-foto/{sid}/fotografias", headers=auth, data={"angulo": "frente"},
+                                      files={"archivo": ("f.jpg", datos, "image/jpeg")})
+    primera = JPG + b"primera"
+    guardar_real = storage.guardar
+
+    def guardar_y_ganar_la_carrera(ruta, contenido):
+        guardar_real(ruta, contenido)
+        monkeypatch.setattr(archivos.storage, "guardar", guardar_real)
+        assert subir(primera).status_code == 201  # la otra subida llega y termina antes
+
+    monkeypatch.setattr(archivos.storage, "guardar", guardar_y_ganar_la_carrera)
+    assert subir(JPG + b"segunda").status_code == 409
+    fotos = client.get("/pacientes/2/sesiones-foto", headers=auth).json()[0]["fotografias"]
+    assert len(fotos) == 1
+    assert client.get(fotos[0]["archivo_url"], headers=auth).content == primera  # la primera sigue intacta
+    assert len(list((tmp_path / "storage" / "fotos" / "2" / str(sid)).iterdir())) == 1  # sin archivo suelto
 
 
 def test_autorizacion_de_fotos_depende_de_la_ultima_respuesta(client, auth):
@@ -546,6 +595,30 @@ def test_modo_captura(client, auth):
     assert fin["detalle"] == {"modo_captura": "fin"}
 
 
+def test_sesion_de_captura_firmada(client, auth, monkeypatch):
+    from app.routers import captura
+
+    sid = client.post("/captura/sesiones/1/iniciar", headers=auth).json()["sesion_id"]
+    ficha = lambda s, h=auth: client.put(f"/captura/sesiones/{s}/ficha", headers=h, json={"telefono": "6670000000"})
+    assert ficha(sid).status_code == 200
+    # No se puede inventar ni pasar a otro paciente: la firma ya no coincide
+    otro_paciente = "2-" + sid.split("-", 1)[1]
+    assert ficha(otro_paciente).status_code == 403
+    assert client.put(f"/captura/sesiones/{otro_paciente}/antecedentes", headers=auth, json={}).status_code == 403
+    assert ficha(sid[:-1] + ("0" if sid[-1] != "0" else "1")).status_code == 403
+    assert ficha("1-" + "a" * 32).status_code == 422  # el formato viejo ya no sirve para escribir
+    # Solo el médico que entregó la tablet
+    laura = client.post("/auth/login", json={"correo": "laura.mendez@skinmed.test", "contraseña": "clave1234"}).json()
+    assert ficha(sid, {"Authorization": f"Bearer {laura['access_token']}"}).status_code == 403
+    # Vencida: ya no guarda, pero el médico siempre puede recuperar la tablet
+    monkeypatch.setattr(captura, "DURACION_SEGUNDOS", -1)
+    vencida = client.post("/captura/sesiones/1/iniciar", headers=auth).json()["sesion_id"]
+    r = ficha(vencida)
+    assert r.status_code == 403 and "venció" in r.json()["detail"]
+    r = client.post(f"/captura/sesiones/{vencida}/finalizar", headers=auth, json={"contraseña": "clave1234"})
+    assert r.json() == {"finalizada": True, "paciente_id": 1}
+
+
 def test_antecedentes_en_modo_captura(client, auth):
     # Paciente 4 sin historia: la crea con lo que contestó el paciente, a nombre del médico
     sid = client.post("/captura/sesiones/4/iniciar", headers=auth).json()["sesion_id"]
@@ -574,7 +647,7 @@ def test_antecedentes_en_modo_captura(client, auth):
     assert client.put(f"/captura/sesiones/{sid}/antecedentes", headers=auth,
                       json={"heredofamiliares": repetidas}).status_code == 422
     assert client.put("/captura/sesiones/abc/antecedentes", headers=auth, json={}).status_code == 422
-    assert client.put("/captura/sesiones/999-x/antecedentes", headers=auth, json={}).status_code == 404
+    assert client.put("/captura/sesiones/999-x/antecedentes", headers=auth, json={}).status_code == 422
     assert client.put(f"/captura/sesiones/{sid}/antecedentes", json={}).status_code == 401
 
 
@@ -608,6 +681,7 @@ def test_historia_clinica_pdf(client, auth):
     r = client.get("/pacientes/1/historia-clinica/pdf", headers=auth)
     assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
     assert 'filename="historia-clinica-PAC-000001.pdf"' in r.headers["content-disposition"]
+    assert r.headers["cache-control"] == "private, no-store"  # datos clínicos: ni el navegador ni un proxy lo guardan
     hojas = PdfReader(io.BytesIO(r.content)).pages
     assert len(hojas) == 2
     hoja1, hoja2 = (" ".join(p.extract_text().split()) for p in hojas)
