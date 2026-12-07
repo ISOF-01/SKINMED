@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
@@ -42,6 +43,8 @@ app = FastAPI(
 cors_raw = os.getenv("CORS_ORIGINS") or os.getenv("CORS_ORIGIN", "*")
 origenes = [o.strip() for o in cors_raw.split(",") if o.strip()]
 # expose_headers: el frontend lee el token nuevo que manda el backend cuando el usuario cambia su contraseña.
+# Comprime las respuestas grandes (listas de pacientes, bitácora): varias veces menos datos por la red.
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(CORSMiddleware, allow_origins=origenes, allow_methods=["*"], allow_headers=["*"],
                    expose_headers=["X-Nuevo-Token"])
 
