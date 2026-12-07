@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Callout } from '@/components/ui/callout'
@@ -33,8 +33,10 @@ export function LoginPage() {
   const destino = destinoSeguro(params.get('siguiente'))
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
+  // Mientras entra, la navegación la decide entrar() (el administrador va a Usuarios, no a destino).
+  const entrando = useRef(false)
 
-  if (sesion.iniciada()) return <Navigate to={destino} replace />
+  if (sesion.iniciada() && !entrando.current) return <Navigate to={destino} replace />
 
   async function entrar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -46,12 +48,14 @@ export function LoginPage() {
         correo: String(datos.get('correo')).trim(),
         contraseña: String(datos.get('contraseña')),
       })
-      sesion.guardar(respuesta.access_token)
       // Una cuenta sin cédula (administración) no entra al expediente: va directo a su pantalla, sin que el
-      // Inicio del médico alcance a pedir datos clínicos que el backend le negaría.
-      const yo = await backend.auth.yo().catch(() => null)
-      const sinExpediente = yo !== null && !yo.cedula_profesional?.trim()
-      navigate(sinExpediente && destino === '/' ? (yo.rol === 'admin' ? '/usuarios' : '/perfil') : destino, { replace: true })
+      // Inicio del médico alcance a pedir datos clínicos que el backend le negaría. El login ya trae el usuario.
+      const { usuario } = respuesta
+      const sinExpediente = !usuario.cedula_profesional?.trim()
+      const a = sinExpediente && destino === '/' ? (usuario.rol === 'admin' ? '/usuarios' : '/perfil') : destino
+      entrando.current = true
+      sesion.guardar(respuesta.access_token)
+      navigate(a, { replace: true })
     } catch (err) {
       setError(
         err instanceof ApiError && err.status === 401
